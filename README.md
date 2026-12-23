@@ -6,7 +6,7 @@ Ideate is an offline Rust app for discovering games, apps and tools. Browse for 
 
 **Source preview.** The generator, CLI, terminal deck, native desktop app, local Collection, batch search and read-only MCP server are implemented. AI features are optional. See [validation](docs/validation.md) for exactly what has run and [the roadmap](ROADMAP.md) for open work.
 
-![Ideate showing The 67 Inning in neutral dark mode](docs/screenshots/discover.png)
+![Ideate showing Gravity Is a Subscription in neutral dark mode](docs/screenshots/discover.png)
 
 ## Install the latest release
 
@@ -92,7 +92,7 @@ Pi, Hermes, Codex, Antigravity, Claude Code and Grok Build are [integration targ
 
 ## Native appearance
 
-![Ideate showing Terms and Conditions Apply in neutral light mode](docs/screenshots/light.png)
+![Ideate showing Shadow Department in neutral light mode](docs/screenshots/light.png)
 
 The native desktop app follows your system appearance in grayscale by default. Use the **Settings** gear to choose Light or Dark, reduce motion or explore [eight palettes and custom themes](docs/themes.md), including three inspired by Sanzo Wada. The [transparent mark](assets/mark.png) pulses on a new roll and celebrates Keep.
 

@@ -277,6 +277,12 @@ fn install_fonts(ctx: &egui::Context) {
 }
 
 fn headline(ui: &Ui, text: &str, size: f32) -> RichText {
+    if ui.style().text_styles[&egui::TextStyle::Body].family == egui::FontFamily::Monospace {
+        return RichText::new(text)
+            .monospace()
+            .size(size * 0.9)
+            .color(ui.visuals().hyperlink_color);
+    }
     let family = egui::FontFamily::Name("headline".into());
     let label = RichText::new(text).size(size);
     if ui.fonts(|fonts| fonts.families().contains(&family)) {
@@ -307,6 +313,7 @@ fn main() -> eframe::Result {
             install_fonts(&cc.egui_ctx);
             let session = Session::open().map_err(std::io::Error::other)?;
             let mut app = Desktop::new(session);
+            cc.egui_ctx.set_theme(app.mode);
             app.batch =
                 Batch::from_args(std::env::args_os().skip(1)).map_err(std::io::Error::other)?;
             app.preview.directory = std::env::var_os("IDEATE_PREVIEWS")
@@ -476,8 +483,8 @@ impl Palette {
             (Self::Paper, true) => [0x211b17, 0x2d2620, 0xfff4db, 0xf5b584],
             (Self::Graphite, false) => [0xeff1f6, 0xfcfdff, 0x1e273b, 0x3a53a0],
             (Self::Graphite, true) => [0x12151d, 0x1e2330, 0xe7edf9, 0xabc0ff],
-            (Self::Green, false) => [0xf2f8ee, 0xfcfff9, 0x132615, 0x216327],
-            (Self::Green, true) => [0x09150c, 0x102016, 0xe4fbe8, 0x8ced93],
+            (Self::Green, false) => [0xffffff, 0xf7f7f7, 0x09210e, 0x00651b],
+            (Self::Green, true) => [0x000000, 0x050805, 0x79ff88, 0x32ff48],
             (Self::Amber, false) => [0xf9f3e4, 0xfffcf1, 0x271d11, 0x784511],
             (Self::Amber, true) => [0x15110a, 0x241e11, 0xffefcf, 0xffc465],
             (Self::Custom { light, .. }, false) => light,
@@ -492,12 +499,13 @@ impl Palette {
         style.spacing.item_spacing = vec2(10., 9.);
         style.spacing.button_padding = vec2(12., 7.);
         style.spacing.interact_size.y = 30.;
-        style
-            .text_styles
-            .insert(egui::TextStyle::Body, egui::FontId::proportional(15.));
-        style
-            .text_styles
-            .insert(egui::TextStyle::Button, egui::FontId::proportional(14.));
+        let font = if self == Self::Green {
+            egui::FontId::monospace
+        } else {
+            egui::FontId::proportional
+        };
+        style.text_styles.insert(egui::TextStyle::Body, font(15.));
+        style.text_styles.insert(egui::TextStyle::Button, font(14.));
         let v = &mut style.visuals;
         v.panel_fill = canvas;
         v.window_fill = surface;
@@ -1766,6 +1774,14 @@ mod tests {
         app.settings = Some(path.clone());
         app.restore_appearance(&ctx).unwrap();
         assert!(!path.exists());
+        assert_eq!(app.appearance().mode, "System");
+        assert_eq!(app.appearance().palette, "Neutral");
+        for dark in [false, true] {
+            for color in app.palette.colors(dark) {
+                assert_eq!(color.r(), color.g());
+                assert_eq!(color.g(), color.b());
+            }
+        }
         for (mode, palette, reduce) in [
             (ThemePreference::Dark, Palette::Green, true),
             (ThemePreference::Light, Palette::Amber, false),
