@@ -1,0 +1,56 @@
+# Optional models and overnight review
+
+[Overview](../README.md) | [Skill](../skills/ideate/SKILL.md) | [Harness evidence](research/integrations.md)
+
+## Start with what you own
+
+No model is needed for generation, recommendations, variations, review, export or the offline shortlist. Prebuilt binaries include the optional adapters. In a source build, enable `--features desktop,local-ai`.
+
+Open **Local AI** in the desktop app and request detection, or run `ideate models`. These checks look for tool filenames on PATH and query the local Ollama model list. They do not start servers, download weights or choose a paid route. A binary can be installed while its server is stopped.
+
+- Point `IDEATE_MODELS` to one directory containing GGUF files. For a split model, choose its shard directory. `IDEATE_LLAMA_CPP` accepts an executable or bin directory. Detection lists names only. Loading and managing weights remains the runtime's job.
+- For [Ollama](https://docs.ollama.com/api/tags), use an exact installed tag. Run a local-only instance with [cloud disabled](https://docs.ollama.com/faq). Override the loopback port with `--port`.
+- For [llama.cpp](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md), serve a compatible GGUF with a short alias such as `studio` on 127.0.0.1. Supply `--model llamacpp:studio --port 8080`. The alias must appear in the server's model list. Verify support for chat and JSON output before curation.
+- For Pi, Hermes, Codex, Antigravity, Claude Code or Grok Build, use [the portable skill](harness-adapters.md) with your host. Host subscriptions, model APIs, web tools and image quotas may be billed separately. Ideate neither borrows credentials nor assumes remaining allowance.
+
+**No surprise spend.** Direct adapters accept only loopback, disable HTTP proxies and redirects, and never switch providers. A local endpoint can itself forward requests. Use only a trusted, local-only service, preferably with outbound access blocked. For hosted work use a host with an enforceable zero additional spend limit. If the host cannot enforce that, keep the task offline. An external provider's billing policy is outside Ideate's control.
+
+## Candidates reviewed December 23, 2026
+
+Try an already installed model before choosing new weights. The figures below are published artifact sizes. Allow additional RAM or VRAM for runtime state, context, images, drivers and the OS. These suggestions are hypotheses to test on your own machine.
+
+| Use | Example tag | Published size |
+| --- | --- | ---: |
+| Short rewrites on smaller systems | [qwen3.5:2b](https://ollama.com/library/qwen3.5/tags) | 2.7 to 3.1 GB |
+| First choice for a small shortlist | [gemma4:e4b](https://ollama.com/library/gemma4/tags) | 6.6 to 9.5 GB |
+| Longer critique on a larger workstation | [gemma4:26b](https://ollama.com/library/gemma4/tags) | 16 to 19 GB |
+| Large local research or planning candidate | [qwen4:35b-a3b](https://ollama.com/library/qwen4/tags), [December release](https://github.com/QwenLM/Qwen4) | 37 GB |
+
+Update this table when supported tags, licenses or local runtimes change. Keep the review date and artifact source. Never change a pinned model automatically. Compare on the same eight cards, checking invented capabilities, repetition, actionable tests, response latency and peak memory. A large context limit is no guarantee the machine can use it efficiently.
+
+## Batch workflow
+
+```sh
+ideate batch --path overnight --seed 42 --count 1000 --top 12
+ideate-desktop --batch overnight
+ideate-desktop --batch overnight --finalists
+```
+
+The first command writes a manifest, raw JSONL chunks of up to 100 receipts, individual finalists, a summary and an index explaining each selection. It accepts 1 to 10,000 attempts and 1 to 100 finalists. Repeat the same command to resume on storage supporting hard links. Different inputs or damaged chunks fail. The first occurrence of each core concept competes on new family, tone, platform and route. This measures breadth. It cannot predict the best game.
+
+Use Previous and Skip to navigate the batch. Keep saves to your normal Collection. Reopening starts at the beginning. No background scheduling or network is required. If you want AI help, run one of the next steps **only with an appropriate local server already running**.
+
+```sh
+ideate assist --idea overnight/finalists/001.json --model gemma4:e4b --locale es
+ideate curate --path overnight --model gemma4:e4b --take 3
+```
+
+Use the exact model name reported by detection. Locale is a generation request, not a translation certification. Curation compares up to 32 finalists in one prompt and selects up to 20. The model returns indices and reasons. Out-of-range or repeated indices fail. Read `overnight/previews/picks.json` for the ranking and open the finalists again to see notes next to matching cards. Existing picks are preserved. The original offline index remains available.
+
+## Images
+
+A text model does not render the mockups. A compatible local [Stable Diffusion WebUI API](https://github.com/AUTOMATIC1111/stable-diffusion-webui/wiki/API) can generate concept art. Default port 7860. Use trusted weights and check licenses. Never run an untrusted extension or expose an unauthenticated service publicly.
+
+On a new batch, add `--images 2` to the curate command for the top two choices. The default is zero. Use `--image-port` for that server. If image work fails after text selection, keep the picks and retry individual missing PNGs with `ideate preview --idea CARD.json --output NEW.png --port 7860`. The adapter expects a 768 by 512 PNG. No overwrite.
+
+The desktop looks for `<card-id>.png` and `<card-id>.json` under the batch's previews directory or `IDEATE_PREVIEWS`. A supplied image must be at most 8 MiB and 2048 by 2048. A critique file has a text field and should carry the matching parent ID. AI content is illustrative. Never use it to certify a stack or release a project.

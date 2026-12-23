@@ -1,0 +1,769 @@
+[
+  {
+    "id": "babylonjs",
+    "kinds": [
+      "game"
+    ],
+    "languages": [
+      "javascript"
+    ],
+    "targets": [
+      "web"
+    ],
+    "capabilities": [
+      "3d",
+      "materials",
+      "lighting"
+    ],
+    "requires": [
+      "Ship browser assets and choose a rendering budget appropriate for the target GPU."
+    ],
+    "limits": [
+      "High-cost lighting and post-processing effects need measured frame times on the minimum device."
+    ],
+    "sources": [
+      "https://www.babylonjs.com/games/"
+    ],
+    "test": "Load a reflective room and rotate a mirror to reveal a clue. Verify readability with expensive post-processing disabled."
+  },
+  {
+    "id": "defold-lua",
+    "kinds": [
+      "game"
+    ],
+    "languages": [
+      "lua"
+    ],
+    "targets": [
+      "windows",
+      "macos",
+      "linux",
+      "android",
+      "ios",
+      "web"
+    ],
+    "capabilities": [
+      "2d",
+      "scripting"
+    ],
+    "requires": [
+      "Use Lua 5.1-compatible gameplay code. Qualify each native extension for its export targets."
+    ],
+    "limits": [
+      "HTML5 uses Lua 5.1.4 and iOS restricts JIT compilation. Do not rely on desktop LuaJIT behavior."
+    ],
+    "sources": [
+      "https://defold.com/",
+      "https://defold.com/manuals/lua/"
+    ],
+    "test": "Run a fixed sequence of 200 spawn events in each bundle. Compare counts and measure the slowest frame during the final wave."
+  },
+  {
+    "id": "ebitengine",
+    "kinds": [
+      "game"
+    ],
+    "languages": [
+      "go"
+    ],
+    "targets": [
+      "windows",
+      "macos",
+      "linux",
+      "android",
+      "ios",
+      "web"
+    ],
+    "capabilities": [
+      "2d",
+      "wasm"
+    ],
+    "requires": [
+      "Use Go and configure the export path for each target. Browser deployment needs WebAssembly."
+    ],
+    "limits": [
+      "The desktop compiler requirements depend on the engine release. Qualify mobile tooling separately."
+    ],
+    "sources": [
+      "https://ebitengine.org/"
+    ],
+    "test": "Run 300 simulation ticks with recorded input and compare final positions across a native build and the browser."
+  },
+  {
+    "id": "godot-4-csharp",
+    "kinds": [
+      "game"
+    ],
+    "languages": [
+      "csharp"
+    ],
+    "targets": [
+      "windows",
+      "macos",
+      "linux"
+    ],
+    "capabilities": [
+      "2d",
+      "3d",
+      "scene-editor",
+      "dotnet"
+    ],
+    "requires": [
+      "Use the .NET edition of Godot with a compatible .NET SDK and export templates."
+    ],
+    "limits": [
+      "Godot 4 cannot export C# games to the web. This route omits experimental Android and iOS support."
+    ],
+    "sources": [
+      "https://docs.godotengine.org/en/stable/tutorials/scripting/c_sharp/",
+      "https://docs.godotengine.org/en/stable/tutorials/scripting/c_sharp/c_sharp_basics.html"
+    ],
+    "test": "Export a C# scene with a collectible. Start outside the editor on each target and verify one pickup changes the score exactly once."
+  },
+  {
+    "id": "godot-4-gdscript",
+    "kinds": [
+      "game"
+    ],
+    "languages": [
+      "gdscript"
+    ],
+    "targets": [
+      "windows",
+      "macos",
+      "linux",
+      "android",
+      "ios",
+      "web"
+    ],
+    "capabilities": [
+      "2d",
+      "3d",
+      "scene-editor"
+    ],
+    "requires": [
+      "Install export templates matching the engine version.",
+      "Use macOS with Xcode for an iOS export."
+    ],
+    "limits": [
+      "Web builds require the Compatibility renderer, WebAssembly and WebGL 2. Test browser audio after a user gesture."
+    ],
+    "sources": [
+      "https://docs.godotengine.org/en/stable/tutorials/export/index.html",
+      "https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_web.html",
+      "https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_ios.html",
+      "https://docs.godotengine.org/en/stable/tutorials/scripting/c_sharp/"
+    ],
+    "test": "Play the same five moves in a packaged puzzle and a browser export. Compare the final board and confirm the victory sound plays."
+  },
+  {
+    "id": "haxeflixel",
+    "kinds": [
+      "game"
+    ],
+    "languages": [
+      "haxe"
+    ],
+    "targets": [
+      "windows",
+      "macos",
+      "linux",
+      "android",
+      "ios",
+      "web"
+    ],
+    "capabilities": [
+      "2d",
+      "sprites"
+    ],
+    "requires": [
+      "Set up HaxeFlixel and the compilers required for each output. Map each gameplay action to available controls."
+    ],
+    "limits": [
+      "Keyboard-only input can block mobile play even when the project builds successfully."
+    ],
+    "sources": [
+      "https://haxeflixel.com/documentation/multiple-platforms/"
+    ],
+    "test": "Clear one scrolling level with keys and again with touch, including restarting after a failed jump."
+  },
+  {
+    "id": "ink-web",
+    "kinds": [
+      "game"
+    ],
+    "languages": [
+      "ink"
+    ],
+    "targets": [
+      "web"
+    ],
+    "capabilities": [
+      "interactive-fiction",
+      "branching-dialogue"
+    ],
+    "requires": [
+      "Compile the Ink story to JSON and ship a compatible inkjs runtime with the browser presentation."
+    ],
+    "limits": [
+      "The JavaScript port can lag the main Ink engine. Lock compiler and reader versions together."
+    ],
+    "sources": [
+      "https://github.com/inkle/ink"
+    ],
+    "test": "Compile a story with a conditional choice and verify the browser hides it until a clue is collected."
+  },
+  {
+    "id": "korge",
+    "kinds": [
+      "game"
+    ],
+    "languages": [
+      "kotlin"
+    ],
+    "targets": [
+      "android",
+      "ios",
+      "web"
+    ],
+    "capabilities": [
+      "multiplatform",
+      "wasm"
+    ],
+    "requires": [
+      "Pin the KorGE Gradle plugin and configure Android, native iOS or a browser backend."
+    ],
+    "limits": [
+      "A JVM development run does not exercise Kotlin native or browser bindings. Check every shared dependency."
+    ],
+    "sources": [
+      "https://github.com/korlibs/korge"
+    ],
+    "test": "Load a common art asset, drag three pieces into place and compare completion state across the selected exports."
+  },
+  {
+    "id": "libgdx",
+    "kinds": [
+      "game"
+    ],
+    "languages": [
+      "java"
+    ],
+    "targets": [
+      "windows",
+      "macos",
+      "linux",
+      "android",
+      "ios",
+      "web"
+    ],
+    "capabilities": [
+      "2d",
+      "3d",
+      "opengl"
+    ],
+    "requires": [
+      "Create target launchers sharing one game module and confirm a compatible graphics backend for each."
+    ],
+    "limits": [
+      "Check every third-party Java library against the browser and mobile builds. Desktop success covers only one backend."
+    ],
+    "sources": [
+      "https://libgdx.com/"
+    ],
+    "test": "Replay a seeded card shuffle on each backend. Compare deck order after ten draws and confirm every texture loads."
+  },
+  {
+    "id": "love2d",
+    "kinds": [
+      "game"
+    ],
+    "languages": [
+      "lua"
+    ],
+    "targets": [
+      "windows",
+      "macos",
+      "linux",
+      "android",
+      "ios"
+    ],
+    "capabilities": [
+      "2d",
+      "scripting"
+    ],
+    "requires": [
+      "Bundle Lua game code and assets with a target-compatible LÖVE runtime."
+    ],
+    "limits": [
+      "Mobile packaging differs between Android and iOS. Test touch controls separately from keyboard movement."
+    ],
+    "sources": [
+      "https://love2d.org/"
+    ],
+    "test": "Distribute a one-screen rhythm game, trigger four notes and check that audio resumes after leaving and reopening the game."
+  },
+  {
+    "id": "monogame",
+    "kinds": [
+      "game"
+    ],
+    "languages": [
+      "csharp"
+    ],
+    "targets": [
+      "windows",
+      "macos",
+      "linux",
+      "android",
+      "ios"
+    ],
+    "capabilities": [
+      "2d",
+      "3d",
+      "dotnet",
+      "gamepad"
+    ],
+    "requires": [
+      "Choose a target project and package assets with a compatible content pipeline."
+    ],
+    "limits": [
+      "MonoGame expects a code-driven workflow. Budget for any level editing or authoring tools."
+    ],
+    "sources": [
+      "https://docs.monogame.net/articles/tutorials/building_2d_games/01_what_is_monogame/"
+    ],
+    "test": "Build a sprite arena from a clean checkout. Load the packaged texture, pause using a controller and resume without a lost input event."
+  },
+  {
+    "id": "phaser",
+    "kinds": [
+      "game"
+    ],
+    "languages": [
+      "javascript",
+      "typescript"
+    ],
+    "targets": [
+      "web"
+    ],
+    "capabilities": [
+      "2d",
+      "physics",
+      "canvas",
+      "webgl"
+    ],
+    "requires": [
+      "Bundle the game assets and configure keyboard or touch input for the chosen browsers."
+    ],
+    "limits": [
+      "This route covers browser delivery. Test the required effects separately on Canvas and WebGL before promising a fallback."
+    ],
+    "sources": [
+      "https://github.com/phaserjs/phaser"
+    ],
+    "test": "Load a tile map, jump onto a moving platform and reach the exit with touch alone and again with a keyboard."
+  },
+  {
+    "id": "pico-8",
+    "kinds": [
+      "game"
+    ],
+    "languages": [
+      "p8-lua"
+    ],
+    "targets": [
+      "windows",
+      "macos",
+      "linux",
+      "web"
+    ],
+    "capabilities": [
+      "retro",
+      "pixel-art",
+      "fantasy-console"
+    ],
+    "requires": [
+      "Require access to the paid PICO-8 creation tools for this export route. Verify that the project budget permits the license."
+    ],
+    "limits": [
+      "P8 Lua is a dialect with cartridge limits. Do not assume arbitrary Lua code or libraries work unchanged."
+    ],
+    "sources": [
+      "https://www.lexaloffle.com/pico-8.php?page=1"
+    ],
+    "test": "Export a cartridge to HTML5 and a native build. Finish a single dungeon room and check that restarting restores all pickups."
+  },
+  {
+    "id": "pixijs",
+    "kinds": [
+      "game"
+    ],
+    "languages": [
+      "javascript"
+    ],
+    "targets": [
+      "web"
+    ],
+    "capabilities": [
+      "2d",
+      "sprites",
+      "webgl",
+      "webgpu"
+    ],
+    "requires": [
+      "Bundle the renderer and textures and provide game rules, input routing and simulation timing."
+    ],
+    "limits": [
+      "Renderer fallback can change effect support. Confirm texture recovery after graphics context loss."
+    ],
+    "sources": [
+      "https://pixijs.com/",
+      "https://pixijs.com/guides/components/renderers/"
+    ],
+    "test": "Drag 20 cards between piles, interrupt rendering, then verify all cards redraw in order and remain selectable."
+  },
+  {
+    "id": "playcanvas",
+    "kinds": [
+      "game"
+    ],
+    "languages": [
+      "javascript"
+    ],
+    "targets": [
+      "web"
+    ],
+    "capabilities": [
+      "3d",
+      "webgpu",
+      "webgl"
+    ],
+    "requires": [
+      "Bundle the engine and assets for a browser with WebGPU or WebGL 2."
+    ],
+    "limits": [
+      "Validate custom shaders on the fallback renderer. Native app distribution needs a separate route."
+    ],
+    "sources": [
+      "https://playcanvas.com/products/engine"
+    ],
+    "test": "Load a model, turn a light on and compare material visibility with WebGPU available and with WebGL 2 fallback forced."
+  },
+  {
+    "id": "pygame",
+    "kinds": [
+      "game"
+    ],
+    "languages": [
+      "python"
+    ],
+    "targets": [
+      "windows",
+      "macos",
+      "linux"
+    ],
+    "capabilities": [
+      "2d",
+      "audio",
+      "input"
+    ],
+    "requires": [
+      "Install a compatible Python and Pygame release. Test the exact interpreter version and package game assets explicitly."
+    ],
+    "limits": [
+      "A working developer environment does not establish a portable standalone build. Development documentation may describe unreleased APIs."
+    ],
+    "sources": [
+      "https://github.com/pygame/pygame/blob/main/README.rst",
+      "https://www.pygame.org/hifi.html"
+    ],
+    "test": "Start a packaged memory game on a clean target, match two tiles and verify the score survives a restart."
+  },
+  {
+    "id": "pyxel",
+    "kinds": [
+      "game"
+    ],
+    "languages": [
+      "python"
+    ],
+    "targets": [
+      "windows",
+      "macos",
+      "linux",
+      "web"
+    ],
+    "capabilities": [
+      "retro",
+      "pixel-art",
+      "audio"
+    ],
+    "requires": [
+      "Use a supported Python environment or the web runtime and package sprites and sounds with the game."
+    ],
+    "limits": [
+      "Plan art and audio around the default 16-color palette and four sound channels. Check browser compatibility for any extra modules."
+    ],
+    "sources": [
+      "https://github.com/kitao/pyxel/blob/main/docs/user-guide.md"
+    ],
+    "test": "Complete a one-screen rescue, trigger music and two effects together and verify the player remains distinguishable in every tile."
+  },
+  {
+    "id": "raylib",
+    "kinds": [
+      "game"
+    ],
+    "languages": [
+      "c"
+    ],
+    "targets": [
+      "windows",
+      "macos",
+      "linux",
+      "android",
+      "web"
+    ],
+    "capabilities": [
+      "2d",
+      "3d",
+      "low-level"
+    ],
+    "requires": [
+      "Use a target-specific C build and supported graphics backend. Prepare the web toolchain for HTML5."
+    ],
+    "limits": [
+      "Plan a code-driven workflow. The library provides no integrated visual scene editor."
+    ],
+    "sources": [
+      "https://github.com/raysan5/raylib",
+      "https://www.raylib.com/"
+    ],
+    "test": "Render a rotating maze, drive a ball into the goal and confirm the same collision outcome at two display refresh rates."
+  },
+  {
+    "id": "renpy",
+    "kinds": [
+      "game"
+    ],
+    "languages": [
+      "renpy"
+    ],
+    "targets": [
+      "windows",
+      "macos",
+      "linux",
+      "android",
+      "ios"
+    ],
+    "capabilities": [
+      "visual-novel",
+      "branching-dialogue"
+    ],
+    "requires": [
+      "Write story files in Ren'Py script. Budget for any additional Python logic and package all referenced media."
+    ],
+    "limits": [
+      "Python extensions require target-specific checks. Confirm minimum OS versions against the chosen engine release."
+    ],
+    "sources": [
+      "https://www.renpy.org/index.html"
+    ],
+    "test": "Branch into two endings, save immediately before the choice, restart the application and reach the alternate ending from the save."
+  },
+  {
+    "id": "sdl3",
+    "kinds": [
+      "game"
+    ],
+    "languages": [
+      "c",
+      "cpp"
+    ],
+    "targets": [
+      "windows",
+      "macos",
+      "linux",
+      "android",
+      "ios"
+    ],
+    "capabilities": [
+      "2d",
+      "input",
+      "audio",
+      "low-level"
+    ],
+    "requires": [
+      "Link SDL3 against the selected target toolchain. Supply the simulation, game loop and resource loading."
+    ],
+    "limits": [
+      "SDL2 examples may use incompatible APIs. Confirm controller mappings and audio behavior on hardware."
+    ],
+    "sources": [
+      "https://libsdl.org/",
+      "https://wiki.libsdl.org/SDL3/README-platforms"
+    ],
+    "test": "Play a sound on a button press, disconnect and reconnect a controller, then verify one press still yields one sound."
+  },
+  {
+    "id": "sfml",
+    "kinds": [
+      "game"
+    ],
+    "languages": [
+      "cpp"
+    ],
+    "targets": [
+      "windows",
+      "macos",
+      "linux",
+      "android",
+      "ios"
+    ],
+    "capabilities": [
+      "2d",
+      "windowing",
+      "audio"
+    ],
+    "requires": [
+      "Provide a C++ toolchain and SFML modules for the target. Check XWayland availability on Wayland desktops."
+    ],
+    "limits": [
+      "The built-in graphics API focuses on 2D. A custom 3D renderer adds independent requirements."
+    ],
+    "sources": [
+      "https://www.sfml-dev.org/faq/general/"
+    ],
+    "test": "Resize a sprite puzzle between two aspect ratios and confirm clicks still select the visible tiles at all four corners."
+  },
+  {
+    "id": "tic80",
+    "kinds": [
+      "game"
+    ],
+    "languages": [
+      "lua",
+      "javascript"
+    ],
+    "targets": [
+      "windows",
+      "macos",
+      "linux",
+      "web"
+    ],
+    "capabilities": [
+      "retro",
+      "pixel-art",
+      "fantasy-console"
+    ],
+    "requires": [
+      "Author a cartridge within the 240 by 136 display and base 16-color palette. Check binding-specific callbacks."
+    ],
+    "limits": [
+      "Text cartridge export has edition restrictions. Confirm the chosen distribution format before planning source control."
+    ],
+    "sources": [
+      "https://tic80.com/learn"
+    ],
+    "test": "Export a tiny maze cartridge and verify that the last tile, score and exit remain visible and reachable on each build."
+  },
+  {
+    "id": "unity-6-player",
+    "kinds": [
+      "game"
+    ],
+    "languages": [
+      "csharp"
+    ],
+    "targets": [
+      "windows",
+      "macos",
+      "linux",
+      "android",
+      "ios",
+      "ipados"
+    ],
+    "capabilities": [
+      "2d",
+      "3d",
+      "scene-editor"
+    ],
+    "requires": [
+      "Install the chosen Unity 6 target module and its platform toolchain. Check each player CPU and graphics API against the chosen release."
+    ],
+    "limits": [
+      "The cited Unity 6.0 requirements distinguish editor and player support. Check binary plug-ins for the target CPU, including Arm devices."
+    ],
+    "sources": [
+      "https://docs.unity3d.com/6000.0/Documentation/Manual/system-requirements.html",
+      "https://docs.unity3d.com/6000.0/Documentation/Manual/scripting.html"
+    ],
+    "test": "Build one arena, collect a key and reload the scene. Verify input and state reset in each installed player on the lowest supported device."
+  },
+  {
+    "id": "unity-6-web",
+    "kinds": [
+      "game"
+    ],
+    "languages": [
+      "csharp"
+    ],
+    "targets": [
+      "web"
+    ],
+    "capabilities": [
+      "2d",
+      "3d",
+      "scene-editor",
+      "webgl",
+      "wasm"
+    ],
+    "requires": [
+      "Use a supported browser with WebGL 2 and WebAssembly. Serve the exported player over HTTP for testing."
+    ],
+    "limits": [
+      "Native player plug-ins and mobile browser behavior require separate qualification. Record the exact browser and device."
+    ],
+    "sources": [
+      "https://docs.unity3d.com/6000.0/Documentation/Manual/webgl-browsercompatibility.html",
+      "https://docs.unity3d.com/6000.0/Documentation/Manual/scripting.html"
+    ],
+    "test": "Open a cold browser session, measure time to the first playable frame and finish one level using only the intended controls."
+  },
+  {
+    "id": "unreal-5",
+    "kinds": [
+      "game"
+    ],
+    "languages": [
+      "cpp"
+    ],
+    "targets": [
+      "windows",
+      "macos",
+      "linux",
+      "android",
+      "ios",
+      "ipados",
+      "tvos"
+    ],
+    "capabilities": [
+      "3d",
+      "scene-editor",
+      "visual-scripting"
+    ],
+    "requires": [
+      "Prepare the C++ toolchain, required platform SDKs and a cooked content build for each target."
+    ],
+    "limits": [
+      "Rendering features such as Lumen have separate hardware requirements. A mobile package needs its own visual and performance budget."
+    ],
+    "sources": [
+      "https://dev.epicgames.com/documentation/unreal-engine/packaging-your-project?lang=en-US",
+      "https://dev.epicgames.com/documentation/unreal-engine/blueprint-foundations?lang=en-US",
+      "https://dev.epicgames.com/documentation/unreal-engine/hardware-and-software-specifications-for-unreal-engine"
+    ],
+    "test": "Package a single room with a C++ switch and a Blueprint door. Verify collision and lighting on the slowest target without editor assets."
+  }
+]

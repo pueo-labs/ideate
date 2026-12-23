@@ -1,0 +1,1768 @@
+#![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
+
+use eframe::egui::{
+    self, Button, Color32, Frame, Key, RichText, Stroke, ThemePreference, Ui, vec2,
+};
+use ideate::{Card, Filter, Session, routes};
+use std::{
+    collections::{BTreeSet, VecDeque},
+    ffi::OsString,
+    io::Read,
+    path::{Path, PathBuf},
+};
+
+fn read_bounded(path: &Path, limit: u64) -> Result<Vec<u8>, String> {
+    let meta = path.symlink_metadata().map_err(|e| e.to_string())?;
+    if !meta.is_file() || meta.len() > limit {
+        return Err("Expected a bounded regular file".into());
+    }
+    let mut data = Vec::new();
+    std::fs::File::open(path)
+        .and_then(|f| f.take(limit + 1).read_to_end(&mut data))
+        .map_err(|e| e.to_string())?;
+    if data.len() as u64 > limit {
+        return Err("File exceeds size limit".into());
+    }
+    Ok(data)
+}
+
+// Keep at most one raw card in memory, even for a long overnight run.
+struct Batch {
+    dir: PathBuf,
+    ranked: Option<Vec<Card>>,
+    count: usize,
+    index: usize,
+    current: Result<Option<Card>, String>,
+    // Some for a batch Keep, None for a removal in Collection. Skip is navigation.
+    history: VecDeque<Option<usize>>,
+}
+
+impl Batch {
+    fn from_args(mut args: impl Iterator<Item = OsString>) -> Result<Option<Self>, String> {
+        let mut dir = None;
+        let mut finalists = false;
+        const USAGE: &str = "Use ideate-desktop --batch PATH [--finalists]";
+        while let Some(arg) = args.next() {
+            if arg == "--batch" && dir.is_none() {
+                let path = args
+                    .next()
+                    .filter(|v| !v.is_empty() && v != "--finalists")
+                    .ok_or(USAGE)?;
+                dir = Some(PathBuf::from(path));
+            } else if arg == "--finalists" && !finalists {
+                finalists = true;
+            } else {
+                return Err(USAGE.into());
+            }
+        }
+        let Some(dir) = dir else {
+            return if finalists {
+                Err(USAGE.into())
+            } else {
+                Ok(None)
+            };
+        };
+        let ranked = finalists.then(|| ideate::finalists(&dir)).transpose()?;
+        let count = if let Some(cards) = &ranked {
+            cards.len()
+        } else {
+            #[derive(serde::Deserialize)]
+            struct Manifest {
+                count: usize,
+            }
+            serde_json::from_slice::<Manifest>(&read_bounded(&dir.join("manifest.json"), 65536)?)
+                .map_err(|e| e.to_string())?
+                .count
+        };
+        if count == 0 {
+            return Err("The batch is empty".into());
+        }
+        let mut review = Self {
+            dir,
+            ranked,
+            count,
+            index: 0,
+            current: Ok(None),
+            history: VecDeque::new(),
+        };
+        review.seek(0);
+        review.current.as_ref().map_err(Clone::clone)?;
+        Ok(Some(review))
+    }
+    fn seek(&mut self, index: usize) {
+        self.index = index.min(self.count);
+        self.current = if self.index == self.count {
+            Ok(None)
+        } else if let Some(cards) = &self.ranked {
+            Ok(Some(cards[self.index].clone()))
+        } else {
+            ideate::batch_card(&self.dir, self.index).map(Some)
+        };
+    }
+    fn remember(&mut self, index: Option<usize>) {
+        if self.history.len() == 10 {
+            self.history.pop_front();
+        }
+        self.history.push_back(index);
+    }
+    fn act(&mut self, session: &mut Session, action: Action) -> Result<&'static str, String> {
+        match action {
+            Action::Keep => {
+                let card = self
+                    .current
+                    .as_ref()
+                    .map_err(Clone::clone)?
+                    .as_ref()
+                    .ok_or("Batch complete")?;
+                session.keep_card(card.clone())?;
+                self.remember(Some(self.index));
+                self.seek(self.index + 1);
+                Ok("Saved to Collection")
+            }
+            Action::Delete => {
+                if !matches!(self.current, Ok(Some(_))) {
+                    return Err("No card to skip".into());
+                }
+                self.seek(self.index + 1);
+                Ok("Skipped")
+            }
+            Action::Previous => {
+                self.seek(self.index.saturating_sub(1));
+                Ok("")
+            }
+            Action::Remove(index) => {
+                session.remove(index)?;
+                self.remember(None);
+                Ok("Removed from Collection")
+            }
+            Action::Undo => {
+                session.undo()?;
+                if let Some(Some(index)) = self.history.pop_back() {
+                    self.seek(index);
+                }
+                Ok("Decision undone")
+            }
+            _ => Err("This batch has a fixed set of cards".into()),
+        }
+    }
+}
+
+fn decode_preview(bytes: &[u8]) -> Option<egui::ColorImage> {
+    // PNG signature and mandatory first IHDR chunk. Bound dimensions before allocating pixels.
+    if !bytes.starts_with(b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR") {
+        return None;
+    }
+    let width = u32::from_be_bytes(bytes.get(16..20)?.try_into().ok()?);
+    let height = u32::from_be_bytes(bytes.get(20..24)?.try_into().ok()?);
+    if !(1..=2048).contains(&width) || !(1..=2048).contains(&height) {
+        return None;
+    }
+    let image = eframe::icon_data::from_png_bytes(bytes).ok()?;
+    Some(egui::ColorImage::from_rgba_unmultiplied(
+        [width as usize, height as usize],
+        &image.rgba,
+    ))
+}
+
+fn critique(data: &[u8], id: &str) -> Option<String> {
+    let v: serde_json::Value = serde_json::from_slice(data).ok()?;
+    if v.get("parent").is_some_and(|p| p.as_str() != Some(id)) {
+        return None;
+    }
+    let text = v.get("text")?.as_str()?.trim();
+    (!text.is_empty() && text.len() <= 8192).then(|| text.to_owned())
+}
+
+type Stamp = Option<(u64, std::time::SystemTime)>;
+
+#[derive(Default)]
+struct Preview {
+    directory: Option<PathBuf>,
+    key: Option<(String, Stamp, Stamp)>,
+    image: Option<egui::TextureHandle>,
+    text: Option<String>,
+}
+impl Preview {
+    fn show(&mut self, ui: &mut Ui, id: &str) {
+        let Some(dir) = &self.directory else { return };
+        if id.is_empty()
+            || id.len() > 128
+            || !id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
+        {
+            self.key = None;
+            self.image = None;
+            self.text = None;
+            return;
+        }
+        let png = dir.join(format!("{id}.png"));
+        let json = dir.join(format!("{id}.json"));
+        let stamp = |p: &Path| -> Stamp {
+            let m = p.symlink_metadata().ok()?;
+            if !m.is_file() {
+                return None;
+            }
+            Some((m.len(), m.modified().ok()?))
+        };
+        let key = (id.to_owned(), stamp(&png), stamp(&json));
+        if self.key.as_ref() != Some(&key) {
+            self.image = key
+                .1
+                .and_then(|_| read_bounded(&png, 8 * 1024 * 1024).ok())
+                .and_then(|bytes| decode_preview(&bytes))
+                .map(|image| {
+                    ui.ctx()
+                        .load_texture(id, image, egui::TextureOptions::LINEAR)
+                });
+            self.text = key
+                .2
+                .and_then(|_| read_bounded(&json, 65536).ok())
+                .and_then(|bytes| critique(&bytes, id));
+            self.key = Some(key);
+        }
+        if let Some(image) = &self.image {
+            ui.add(
+                egui::Image::new(image)
+                    .max_size(vec2(ui.available_width(), 220.))
+                    .corner_radius(8)
+                    .alt_text("Concept preview"),
+            );
+            ui.weak("Concept preview");
+        }
+        if let Some(text) = &self.text {
+            ui.collapsing("Model critique (unverified)", |ui| ui.label(text));
+        }
+    }
+}
+
+fn main() -> eframe::Result {
+    let mark = eframe::icon_data::from_png_bytes(include_bytes!("../../assets/mark.png"))
+        .expect("embedded Ideate mark must be a valid PNG");
+    let pixels = egui::ColorImage::from_rgba_unmultiplied(
+        [mark.width as usize, mark.height as usize],
+        &mark.rgba,
+    );
+    let options = eframe::NativeOptions {
+        viewport: egui::ViewportBuilder::default()
+            .with_icon(mark)
+            .with_inner_size([940., 720.])
+            .with_min_inner_size([420., 380.]),
+        ..Default::default()
+    };
+    eframe::run_native(
+        "Ideate",
+        options,
+        Box::new(move |cc| {
+            let session = Session::open().map_err(std::io::Error::other)?;
+            let mut app = Desktop::new(session);
+            app.batch =
+                Batch::from_args(std::env::args_os().skip(1)).map_err(std::io::Error::other)?;
+            app.preview.directory = std::env::var_os("IDEATE_PREVIEWS")
+                .filter(|v| !v.is_empty())
+                .map(PathBuf::from)
+                .or_else(|| app.batch.as_ref().map(|b| b.dir.join("previews")));
+            app.logo = Some(cc.egui_ctx.load_texture(
+                "Ideate",
+                pixels,
+                egui::TextureOptions::LINEAR,
+            ));
+            if let Some(path) = std::env::var_os("IDEATE_PALETTE") {
+                match read_palette(path.into()) {
+                    Ok(palette) => {
+                        app.custom = Some(palette);
+                        app.palette = palette;
+                    }
+                    Err(error) => app.notice = format!("Could not load local palette. {error}"),
+                }
+            }
+            app.settings = Some(
+                ideate::home()
+                    .map_err(std::io::Error::other)?
+                    .join("appearance.json"),
+            );
+            if let Err(error) = app.restore_appearance(&cc.egui_ctx) {
+                app.notice = format!("Could not restore appearance. {error}");
+            }
+            Ok(Box::new(app))
+        }),
+    )
+}
+
+#[derive(Default, Clone, Copy, PartialEq)]
+enum Palette {
+    #[default]
+    Neutral,
+    Paper,
+    Graphite,
+    Green,
+    Amber,
+    Custom {
+        light: [u32; 4],
+        dark: [u32; 4],
+    },
+}
+
+const MODES: [(ThemePreference, &str); 3] = [
+    (ThemePreference::System, "System"),
+    (ThemePreference::Light, "Light"),
+    (ThemePreference::Dark, "Dark"),
+];
+const PALETTES: [(Palette, &str); 5] = [
+    (Palette::Neutral, "Neutral"),
+    (Palette::Paper, "Paper"),
+    (Palette::Graphite, "Graphite"),
+    (Palette::Green, "Green glow"),
+    (Palette::Amber, "Amber"),
+];
+
+#[derive(serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Appearance {
+    mode: String,
+    palette: String,
+    reduced_motion: bool,
+}
+
+impl Appearance {
+    fn store(&self, path: &Path) -> std::io::Result<()> {
+        use std::{fs, io::Write};
+        if let Some(dir) = path.parent() {
+            fs::create_dir_all(dir)?;
+        }
+        let bytes = serde_json::to_vec_pretty(self)?;
+        let tmp = path.with_extension(format!("{}.tmp", std::process::id()));
+        let mut file = fs::File::create_new(&tmp)?;
+        let write = file.write_all(&bytes).and_then(|_| file.sync_all());
+        drop(file);
+        let result = write.and_then(|_| fs::rename(&tmp, path));
+        if result.is_err() {
+            let _ = fs::remove_file(tmp);
+        }
+        result
+    }
+}
+
+fn rgb(value: u32) -> Color32 {
+    Color32::from_rgb((value >> 16) as u8, (value >> 8) as u8, value as u8)
+}
+
+fn contrast(a: Color32, b: Color32) -> f32 {
+    fn luminance(color: Color32) -> f32 {
+        let [r, g, b, _] = egui::Rgba::from(color).to_array();
+        0.2126 * r + 0.7152 * g + 0.0722 * b
+    }
+    let (a, b) = (luminance(a), luminance(b));
+    (a.max(b) + 0.05) / (a.min(b) + 0.05)
+}
+
+fn read_palette(path: std::path::PathBuf) -> Result<Palette, String> {
+    let file = std::fs::File::open(path).map_err(|e| e.to_string())?;
+    let mut data = Vec::new();
+    file.take(4097)
+        .read_to_end(&mut data)
+        .map_err(|e| e.to_string())?;
+    parse_palette(&data)
+}
+
+fn parse_palette(data: &[u8]) -> Result<Palette, String> {
+    #[derive(serde::Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct Pair {
+        light: [String; 4],
+        dark: [String; 4],
+    }
+
+    fn colors(values: [String; 4]) -> Result<[u32; 4], String> {
+        let mut out = [0; 4];
+        for (slot, s) in out.iter_mut().zip(values) {
+            let hex = s.strip_prefix('#').ok_or("Expected #RRGGBB colors")?;
+            if hex.len() != 6 || !hex.bytes().all(|ch| ch.is_ascii_hexdigit()) {
+                return Err("Expected #RRGGBB colors".into());
+            }
+            *slot = u32::from_str_radix(hex, 16).map_err(|e| e.to_string())?;
+        }
+        let [canvas, surface, ink, accent] = out.map(rgb);
+        for bg in [canvas, surface] {
+            if [ink, accent, ink.lerp_to_gamma(surface, 0.30)]
+                .into_iter()
+                .any(|fg| contrast(fg, bg) < 4.5)
+            {
+                return Err("Text contrast must be at least 4.5 to 1.".into());
+            }
+        }
+        Ok(out)
+    }
+    if data.len() > 4096 {
+        return Err("Palette exceeds 4096 bytes.".into());
+    }
+    let p: Pair = serde_json::from_slice(data).map_err(|e| e.to_string())?;
+    Ok(Palette::Custom {
+        light: colors(p.light)?,
+        dark: colors(p.dark)?,
+    })
+}
+
+impl Palette {
+    fn apply(self, ui: &mut Ui) {
+        // Canvas, card, ink, accent. One palette works in both lighting modes.
+        let dark = ui.visuals().dark_mode;
+        let [canvas, surface, ink, accent] = match (self, dark) {
+            (Self::Neutral, false) => [0xf3f5f3, 0xffffff, 0x1a2422, 0x186455],
+            (Self::Neutral, true) => [0x141716, 0x1e2422, 0xf0f5f1, 0x96d8c2],
+            (Self::Paper, false) => [0xf3ede3, 0xfffbf2, 0x34271b, 0x984522],
+            (Self::Paper, true) => [0x211b17, 0x2d2620, 0xfff4db, 0xf5b584],
+            (Self::Graphite, false) => [0xeff1f6, 0xfcfdff, 0x1e273b, 0x3a53a0],
+            (Self::Graphite, true) => [0x12151d, 0x1e2330, 0xe7edf9, 0xabc0ff],
+            (Self::Green, false) => [0xf2f8ee, 0xfcfff9, 0x132615, 0x216327],
+            (Self::Green, true) => [0x09150c, 0x102016, 0xe4fbe8, 0x8ced93],
+            (Self::Amber, false) => [0xf9f3e4, 0xfffcf1, 0x271d11, 0x784511],
+            (Self::Amber, true) => [0x15110a, 0x241e11, 0xffefcf, 0xffc465],
+            (Self::Custom { light, .. }, false) => light,
+            (Self::Custom { dark, .. }, true) => dark,
+        }
+        .map(rgb);
+
+        let style = ui.style_mut();
+        style.spacing.item_spacing = vec2(10., 9.);
+        style.spacing.button_padding = vec2(12., 7.);
+        style.spacing.interact_size.y = 30.;
+        style
+            .text_styles
+            .insert(egui::TextStyle::Body, egui::FontId::proportional(15.));
+        style
+            .text_styles
+            .insert(egui::TextStyle::Button, egui::FontId::proportional(14.));
+        let v = &mut style.visuals;
+        v.panel_fill = canvas;
+        v.window_fill = surface;
+        v.override_text_color = Some(ink);
+        v.hyperlink_color = accent;
+        v.weak_text_color = Some(ink.lerp_to_gamma(surface, 0.30));
+        v.selection.bg_fill = surface.lerp_to_gamma(accent, 0.16);
+        v.selection.stroke = Stroke::new(1.5, accent);
+        v.widgets.noninteractive.bg_stroke = Stroke::new(1., surface.lerp_to_gamma(ink, 0.16));
+        v.widgets.active.fg_stroke.color = ink;
+        v.widgets.inactive.weak_bg_fill = surface.lerp_to_gamma(ink, 0.07);
+        v.widgets.hovered.bg_stroke = v.selection.stroke;
+        v.widgets.active.bg_stroke = v.selection.stroke;
+    }
+}
+
+fn primary(ui: &mut Ui, title: &str) -> bool {
+    let bg = ui.visuals().hyperlink_color;
+    let text = RichText::new(title)
+        .color(ui.visuals().window_fill)
+        .strong();
+    ui.add(
+        Button::new(text)
+            .fill(bg)
+            .min_size(vec2(104., 38.))
+            .corner_radius(7),
+    )
+    .clicked()
+}
+
+fn panel(ui: &Ui) -> Frame {
+    Frame::new()
+        .fill(ui.visuals().window_fill)
+        .stroke(ui.visuals().widgets.noninteractive.bg_stroke)
+        .corner_radius(14)
+        .inner_margin(if ui.available_width() < 520. { 16 } else { 28 })
+}
+
+fn tag(ui: &mut Ui, label: &str) {
+    ui.label(
+        RichText::new(label.to_uppercase())
+            .size(12.)
+            .monospace()
+            .color(ui.visuals().hyperlink_color),
+    );
+}
+
+fn shiny(ui: &mut Ui) {
+    let (area, _) = ui.allocate_exact_size(vec2(34., 20.), egui::Sense::hover());
+    let color = ui.visuals().hyperlink_color;
+    for (x, y, r) in [(7., 12., 4.), (18., 8., 7.), (29., 13., 3.)] {
+        let center = area.min + vec2(x, y);
+        for delta in [vec2(r * 0.8, 0.), vec2(0., r)] {
+            ui.painter()
+                .line_segment([center - delta, center + delta], Stroke::new(1.5, color));
+        }
+    }
+    tag(ui, "Shiny");
+}
+
+fn details(ui: &mut Ui, card: &Card) {
+    if !card.lens.trim().is_empty() {
+        ui.strong("Creative lens");
+        ui.label(&card.lens);
+    }
+    for (heading, text) in [
+        ("Who it's for", &card.user),
+        ("Why it works", &card.why),
+        ("First build", &card.slice),
+        ("Try it", &card.test),
+        ("Platform check", &card.route.test),
+    ] {
+        ui.strong(heading);
+        ui.label(text);
+    }
+    ui.strong("Requirements and tradeoffs");
+    for note in card.route.requires.iter().chain(&card.route.limits) {
+        ui.label(note);
+    }
+    ui.strong("Sources");
+    for url in &card.route.sources {
+        // URLs remain selectable text. Browsing is always a separate action.
+        ui.add(egui::Label::new(url).wrap().selectable(true));
+    }
+    ui.weak(&card.start);
+    ui.weak(format!("Card {}  /  Seed {}", card.id, card.seed));
+}
+
+fn pitch(ui: &mut Ui, card: &Card, compact: bool) {
+    ui.horizontal_wrapped(|ui| {
+        tag(ui, &card.tone);
+        ui.weak(&card.kind);
+        if card.shiny {
+            shiny(ui);
+        }
+        ui.weak(format!(
+            "{}  /  {}  /  {}",
+            card.language, card.platform, card.route.id
+        ));
+    });
+    let large = !compact && ui.available_width() > 480.;
+    if !compact {
+        ui.add_space(8.);
+    }
+    ui.label(
+        RichText::new(&card.title)
+            .strong()
+            .size(if large { 36. } else { 23. }),
+    );
+    ui.label(RichText::new(&card.premise).size(if compact { 15. } else { 19. }));
+    if !compact {
+        ui.add_space(12.);
+    }
+    if compact {
+        ui.collapsing("Build details and sources", |ui| details(ui, card));
+    }
+}
+
+fn toggle_csv(field: &mut String, entry: &str) {
+    let mut values: BTreeSet<_> = field
+        .split(',')
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .collect();
+    if !values.remove(entry) {
+        values.insert(entry);
+    }
+    *field = values.into_iter().collect::<Vec<_>>().join(",");
+}
+
+fn picker<'a>(
+    ui: &mut Ui,
+    name: &str,
+    field: &mut String,
+    items: impl IntoIterator<Item = &'a str>,
+    many: bool,
+) {
+    let mut combo = egui::ComboBox::from_label(name)
+        .width(185.)
+        .truncate()
+        .selected_text(
+            if field.is_empty() {
+                "Any"
+            } else {
+                field.as_str()
+            }
+            .to_owned(),
+        );
+    if many {
+        combo = combo.close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside);
+    }
+    combo
+        .show_ui(ui, |ui| {
+            if ui.selectable_label(field.is_empty(), "Any").clicked() {
+                field.clear();
+            }
+            for value in items.into_iter().collect::<BTreeSet<_>>() {
+                if ui
+                    .selectable_label(field.split(',').any(|entry| entry == value), value)
+                    .clicked()
+                {
+                    if many {
+                        toggle_csv(field, value);
+                    } else {
+                        *field = value.to_owned();
+                    }
+                }
+            }
+        })
+        .response
+        .on_hover_text(if field.is_empty() {
+            "Any"
+        } else {
+            field.as_str()
+        });
+}
+
+fn filters(ui: &mut Ui, draft: &mut Filter) -> bool {
+    panel(ui)
+        .show(ui, |ui| {
+            ui.heading("Filters");
+            ui.label("Choose a starting point or leave it open for a surprise.");
+            let catalog = routes();
+            picker(
+                ui,
+                "Start with",
+                &mut draft.start,
+                ["name", "stack", "platform", "language", "constraint"],
+                false,
+            );
+            picker(
+                ui,
+                "Tone",
+                &mut draft.tone,
+                ["grounded", "twisted", "wild"],
+                false,
+            );
+            picker(ui, "Era", &mut draft.era, ["modern", "retro"], false);
+            picker(
+                ui,
+                "Family",
+                &mut draft.family,
+                [
+                    "grid",
+                    "arcade",
+                    "spatial",
+                    "narrative",
+                    "data",
+                    "utility",
+                    "device",
+                    "service",
+                    "audio",
+                    "sketch",
+                ],
+                false,
+            );
+            picker(
+                ui,
+                "Kind",
+                &mut draft.kind,
+                catalog.iter().flat_map(|r| &r.kinds).map(String::as_str),
+                false,
+            );
+            picker(
+                ui,
+                "Platforms (all)",
+                &mut draft.platform,
+                catalog.iter().flat_map(|r| &r.targets).map(String::as_str),
+                true,
+            );
+            picker(
+                ui,
+                "Languages (any)",
+                &mut draft.language,
+                catalog
+                    .iter()
+                    .flat_map(|r| &r.languages)
+                    .map(String::as_str),
+                true,
+            );
+            picker(
+                ui,
+                "Stacks (any)",
+                &mut draft.stack,
+                catalog.iter().map(|r| r.id.as_str()),
+                true,
+            );
+            picker(
+                ui,
+                "Capabilities (all)",
+                &mut draft.capability,
+                catalog
+                    .iter()
+                    .flat_map(|r| &r.capabilities)
+                    .map(String::as_str),
+                true,
+            );
+            let candidates = catalog.iter().filter(|route| draft.matches(route)).count();
+            ui.weak(format!(
+                "{candidates} matching stacks before pitch and tone checks"
+            ));
+            ui.horizontal_wrapped(|ui| {
+                let apply = primary(ui, "Apply filters");
+                if ui.button("Reset").clicked() {
+                    *draft = Filter::default();
+                }
+                apply
+            })
+            .inner
+        })
+        .inner
+}
+
+#[derive(Debug, PartialEq, Eq, Copy, Clone)]
+enum Action {
+    Previous,
+    Keep,
+    Delete,
+    Undo,
+    More,
+    Filters,
+    Apply,
+    Remove(usize),
+}
+
+fn shortcut(key: Key, reviewing: bool) -> Option<Action> {
+    match key {
+        Key::U => Some(Action::Undo),
+        Key::F if reviewing => Some(Action::Filters),
+        Key::K if reviewing => Some(Action::Keep),
+        Key::D if reviewing => Some(Action::Delete),
+        Key::M if reviewing => Some(Action::More),
+        _ => None,
+    }
+}
+
+fn matches_search(card: &Card, query: &str, shiny_only: bool) -> bool {
+    (!shiny_only || card.shiny)
+        && (query.is_empty()
+            || [
+                &card.title,
+                &card.lens,
+                &card.premise,
+                &card.id,
+                &card.user,
+                &card.language,
+                &card.platform,
+                &card.route.id,
+                &card.tone,
+            ]
+            .into_iter()
+            .chain(&card.route.kinds)
+            .any(|s| s.to_lowercase().contains(query)))
+}
+
+#[cfg(feature = "local-ai")]
+mod local_panel {
+    use super::*;
+    use std::sync::mpsc::{self, Receiver, TryRecvError};
+
+    enum Reply {
+        Models(Vec<String>, Vec<String>),
+        Suggestion(String, String, Result<String, String>),
+    }
+
+    pub(super) struct Panel {
+        port: u16,
+        model: String,
+        locale: String,
+        models: Vec<String>,
+        pending: Option<Receiver<Reply>>,
+        status: String,
+        suggestion: Option<(String, String, Result<String, String>)>,
+    }
+    impl Default for Panel {
+        fn default() -> Self {
+            Self {
+                port: 11434,
+                model: String::new(),
+                locale: "en".into(),
+                models: Vec::new(),
+                pending: None,
+                status: String::new(),
+                suggestion: None,
+            }
+        }
+    }
+    impl Panel {
+        fn start(&mut self, ctx: &egui::Context, job: impl FnOnce() -> Reply + Send + 'static) {
+            if self.pending.is_some() {
+                return;
+            }
+            let (tx, rx) = mpsc::channel();
+            let ctx = ctx.clone();
+            match std::thread::Builder::new()
+                .name("ideate-local".into())
+                .spawn(move || {
+                    let _ = tx.send(job());
+                    ctx.request_repaint();
+                }) {
+                Ok(_) => self.pending = Some(rx),
+                Err(error) => self.status = error.to_string(),
+            }
+        }
+        pub(super) fn poll(&mut self, ctx: &egui::Context) {
+            let Some(rx) = &self.pending else { return };
+            match rx.try_recv() {
+                Ok(Reply::Models(models, runtimes)) => {
+                    let mut tags = models;
+                    tags.sort();
+                    tags.dedup();
+                    self.status = if tags.is_empty() {
+                        "No installed tags found. Check Ollama and the port.".to_string()
+                    } else {
+                        format!("{} installed tags", tags.len())
+                    };
+                    if !runtimes.is_empty() {
+                        let summary = runtimes.join(", ");
+                        self.status.push_str(" · ");
+                        self.status.extend(summary.chars().take(160));
+                    }
+                    self.models = tags;
+                }
+                Ok(Reply::Suggestion(id, model, result)) => {
+                    let result = result.and_then(|response| {
+                        critique(response.as_bytes(), &id)
+                            .ok_or_else(|| "Invalid or mismatched model response".to_string())
+                    });
+                    self.suggestion = Some((id, model, result));
+                    self.status.clear();
+                }
+                Err(TryRecvError::Disconnected) => self.status = "Local worker stopped".into(),
+                Err(TryRecvError::Empty) => {
+                    ctx.request_repaint_after(std::time::Duration::from_millis(250));
+                    return;
+                }
+            }
+            self.pending = None;
+        }
+        pub(super) fn menu(&mut self, ui: &mut Ui, card: Option<&Card>) {
+            use egui::containers::menu::{MenuButton, MenuConfig};
+            let _ = MenuButton::new("Local AI")
+                .config(
+                    MenuConfig::new().close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside),
+                )
+                .ui(ui, |ui| self.controls(ui, card));
+            if self.pending.is_some() {
+                ui.weak(&self.status);
+            }
+        }
+        fn controls(&mut self, ui: &mut Ui, card: Option<&Card>) {
+            ui.set_width(280.);
+            ui.strong("Local AI");
+            ui.label("Discover lists Ollama tags and local tools.");
+            ui.label("Ask sends this pitch to the local server.");
+            ui.add_enabled_ui(self.pending.is_none(), |ui| self.inputs(ui, card));
+        }
+        fn inputs(&mut self, ui: &mut Ui, card: Option<&Card>) {
+            ui.horizontal(|ui| {
+                ui.label("127.0.0.1 port");
+                if ui
+                    .add(egui::DragValue::new(&mut self.port).range(1..=65535))
+                    .changed()
+                {
+                    self.models.clear();
+                    self.status.clear();
+                }
+            });
+            if ui.button("Discover installed models").clicked() {
+                let port = self.port;
+                self.status = "Checking local tools...".into();
+                self.start(ui.ctx(), move || {
+                    Reply::Models(
+                        ideate::local::detect(port),
+                        ideate::local::installed_runtimes(),
+                    )
+                });
+            }
+            if !self.status.is_empty() {
+                ui.weak(&self.status);
+            }
+            if !self.models.is_empty() {
+                egui::ScrollArea::vertical()
+                    .max_height(114.)
+                    .id_salt("models")
+                    .show(ui, |ui| {
+                        for model in &self.models {
+                            if ui.selectable_label(self.model == *model, model).clicked() {
+                                self.model.clone_from(model);
+                            }
+                        }
+                    });
+            }
+            let label = ui.label("Model tag");
+            ui.add(
+                egui::TextEdit::singleline(&mut self.model)
+                    .hint_text("name:tag or llamacpp:alias")
+                    .char_limit(180),
+            )
+            .labelled_by(label.id);
+            let locale = ui.label("Response language");
+            ui.add(
+                egui::TextEdit::singleline(&mut self.locale)
+                    .hint_text("en")
+                    .char_limit(32),
+            )
+            .labelled_by(locale.id);
+            let ready =
+                card.is_some() && !self.model.trim().is_empty() && !self.locale.trim().is_empty();
+            if ui
+                .add_enabled(ready, Button::new("Ask for a twist and a playtest"))
+                .clicked()
+                && let Some(card) = card.cloned()
+            {
+                let model = self.model.trim().to_owned();
+                let locale = self.locale.trim().to_owned();
+                let port = self.port;
+                self.status = "Waiting for local model...".into();
+                self.suggestion = None;
+                self.start(ui.ctx(), move || {
+                    let result = ideate::local::assist(&card, &model, port, &locale);
+                    Reply::Suggestion(card.id, model, result)
+                });
+                ui.close();
+            }
+        }
+        fn matching(&self, id: &str) -> Option<(&str, &Result<String, String>)> {
+            self.suggestion
+                .as_ref()
+                .filter(|(parent, _, _)| parent == id)
+                .map(|(_, model, text)| (model.as_str(), text))
+        }
+        pub(super) fn show(&self, ui: &mut Ui, id: &str) {
+            if let Some((model, result)) = self.matching(id) {
+                ui.separator();
+                match result {
+                    Ok(text) => {
+                        ui.strong(format!("Local proposal · {model} · Unverified"));
+                        ui.label(text);
+                    }
+                    Err(error) => {
+                        ui.strong("Local model unavailable");
+                        ui.label(error);
+                    }
+                }
+            }
+        }
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+        #[test]
+        fn idle_and_completed_jobs_are_card_specific() {
+            let ctx = egui::Context::default();
+            let mut panel = Panel::default();
+            // Opening the UI should never enqueue a request.
+            ctx.run_ui(egui::RawInput::default(), |ui| panel.menu(ui, None))
+                .textures_delta
+                .clear();
+            assert!(panel.pending.is_none());
+            let deliver = |p: &mut Panel, reply| {
+                let (tx, rx) = mpsc::channel();
+                p.pending = Some(rx);
+                tx.send(reply).unwrap();
+                p.poll(&ctx);
+                assert!(p.pending.is_none());
+            };
+            deliver(
+                &mut panel,
+                Reply::Models(vec!["a".into(), "a".into()], vec!["ollama".into()]),
+            );
+            assert_eq!(panel.models, ["a"]);
+            assert!(panel.model.is_empty());
+            let session = Session::new(72, Filter::default()).unwrap();
+            panel.model = "a".into();
+            ctx.run_ui(egui::RawInput::default(), |ui| {
+                panel.controls(ui, Some(&session.current));
+            })
+            .textures_delta
+            .clear();
+            assert!(panel.pending.is_none());
+            let response = Ok(r#"{"parent":"first","text":"Give the vase a vote."}"#.to_owned());
+            deliver(
+                &mut panel,
+                Reply::Suggestion("first".into(), "a".into(), response.clone()),
+            );
+            assert!(panel.matching("second").is_none());
+            assert_eq!(
+                panel.matching("first").unwrap().1.as_deref().unwrap(),
+                "Give the vase a vote."
+            );
+            deliver(
+                &mut panel,
+                Reply::Suggestion("second".into(), "a".into(), response),
+            );
+            assert!(panel.matching("second").unwrap().1.is_err());
+            assert!(panel.matching("first").is_none());
+        }
+
+        #[test]
+        fn worker_accepts_only_one_job_at_a_time() {
+            let ctx = egui::Context::default();
+            let mut panel = Panel::default();
+            panel.start(&ctx, || Reply::Models(vec!["first".into()], vec![]));
+            panel.start(&ctx, || Reply::Models(vec!["second".into()], vec![]));
+            let until = std::time::Instant::now() + std::time::Duration::from_secs(3);
+            while panel.pending.is_some() && std::time::Instant::now() < until {
+                panel.poll(&ctx);
+                std::thread::yield_now();
+            }
+            assert_eq!(panel.models, ["first"]);
+        }
+    }
+}
+
+struct Desktop {
+    session: Session,
+    settings: Option<PathBuf>,
+    #[cfg(feature = "local-ai")]
+    local: local_panel::Panel,
+    batch: Option<Batch>,
+    preview: Preview,
+    palette: Palette,
+    mode: ThemePreference,
+    collection: bool,
+    draft: Option<Filter>,
+    query: String,
+    shiny_only: bool,
+    notice: String,
+    custom: Option<Palette>,
+    logo: Option<egui::TextureHandle>,
+    reduced_motion: bool,
+    reveal: Option<std::time::Instant>,
+    celebrate: bool,
+}
+
+impl Desktop {
+    fn new(session: Session) -> Self {
+        Self {
+            session,
+            settings: None,
+            #[cfg(feature = "local-ai")]
+            local: local_panel::Panel::default(),
+            batch: None,
+            preview: Preview::default(),
+            palette: Palette::Neutral,
+            mode: ThemePreference::System,
+            collection: false,
+            draft: None,
+            query: String::new(),
+            shiny_only: false,
+            notice: String::new(),
+            custom: None,
+            logo: None,
+            reduced_motion: false,
+            reveal: None,
+            celebrate: false,
+        }
+    }
+
+    fn appearance(&self) -> Appearance {
+        Appearance {
+            mode: MODES
+                .iter()
+                .find(|(mode, _)| *mode == self.mode)
+                .map_or("System", |(_, name)| *name)
+                .into(),
+            palette: PALETTES
+                .iter()
+                .find(|(palette, _)| *palette == self.palette)
+                .map_or("Local palette", |(_, name)| *name)
+                .into(),
+            reduced_motion: self.reduced_motion,
+        }
+    }
+
+    fn restore_appearance(&mut self, ctx: &egui::Context) -> Result<(), String> {
+        let Some(path) = &self.settings else {
+            return Ok(());
+        };
+        if !path.try_exists().map_err(|e| e.to_string())? {
+            return Ok(());
+        }
+        let state: Appearance =
+            serde_json::from_slice(&read_bounded(path, 4096)?).map_err(|e| e.to_string())?;
+        self.mode = MODES
+            .into_iter()
+            .find(|(_, name)| *name == state.mode)
+            .map_or(ThemePreference::System, |(mode, _)| mode);
+        self.palette = if state.palette == "Local palette" {
+            self.custom.unwrap_or_default()
+        } else {
+            PALETTES
+                .into_iter()
+                .find(|(_, name)| *name == state.palette)
+                .map_or(Palette::Neutral, |(palette, _)| palette)
+        };
+        self.reduced_motion = state.reduced_motion;
+        ctx.set_theme(self.mode);
+        Ok(())
+    }
+
+    fn act(&mut self, action: Action) {
+        let (result, success) = if let Some(batch) = &mut self.batch {
+            match batch.act(&mut self.session, action) {
+                Ok(message) => (Ok(()), message),
+                Err(e) => (Err(e), ""),
+            }
+        } else {
+            match action {
+                Action::Previous => return,
+                Action::Keep => (self.session.decide(true), "Saved to Collection"),
+                Action::Delete => (self.session.decide(false), "Deleted"),
+                Action::More => (self.session.more(), "Showing a variation"),
+                Action::Remove(index) => (self.session.remove(index), "Removed from Collection"),
+                Action::Undo => (self.session.undo(), "Decision undone"),
+                Action::Filters => {
+                    self.draft = if self.draft.is_some() {
+                        None
+                    } else {
+                        Some(self.session.filter.clone())
+                    };
+                    self.notice.clear();
+                    return;
+                }
+                Action::Apply => {
+                    let Some(filter) = self.draft.clone() else {
+                        return;
+                    };
+                    let result = self.session.configure(filter);
+                    if result.is_ok() {
+                        self.draft = None;
+                    }
+                    (result, "Filters applied")
+                }
+            }
+        };
+        self.celebrate = result.is_ok() && action == Action::Keep;
+        if result.is_ok()
+            && (self.celebrate
+                || (self.batch.is_none()
+                    && matches!(action, Action::Delete | Action::More | Action::Apply)))
+            && !self.reduced_motion
+        {
+            self.reveal = Some(std::time::Instant::now());
+        }
+        self.notice = result.err().unwrap_or_else(|| success.to_owned());
+    }
+
+    fn header(&mut self, ui: &mut Ui, action: &mut Option<Action>) {
+        ui.horizontal_wrapped(|ui| {
+            if let Some(texture) = &self.logo {
+                let (rect, _) = ui.allocate_exact_size(vec2(32., 32.), egui::Sense::hover());
+                let color = ui.visuals().hyperlink_color;
+                if let Some(start) = self.reveal {
+                    let t = start.elapsed().as_secs_f32() / 0.42;
+                    if t < 1. && !self.reduced_motion {
+                        let pulse = (t * std::f32::consts::PI).sin();
+                        for radius in [17., 20., 23.] {
+                            ui.painter().circle_filled(
+                                rect.center(),
+                                radius,
+                                color.gamma_multiply(0.07 * pulse),
+                            );
+                        }
+                        if self.celebrate {
+                            for direction in [vec2(0.6, -0.8), vec2(1., 0.), vec2(-0.8, 0.6)] {
+                                let center = rect.center() + direction * (16. + 11. * t);
+                                for delta in [vec2(3., 0.), vec2(0., 3.)] {
+                                    ui.painter().line_segment(
+                                        [center - delta, center + delta],
+                                        Stroke::new(1.6, color.gamma_multiply(pulse)),
+                                    );
+                                }
+                            }
+                        }
+                        ui.ctx().request_repaint();
+                    } else {
+                        self.reveal = None;
+                    }
+                }
+                ui.painter().image(
+                    texture.id(),
+                    rect,
+                    egui::Rect::from_min_max(egui::pos2(0., 0.), egui::pos2(1., 1.)),
+                    color,
+                );
+            }
+            ui.label(RichText::new("Ideate").size(22.).strong());
+            ui.add_space(10.);
+            let switched = ui
+                .selectable_value(&mut self.collection, false, "Discover")
+                .changed();
+            if ui
+                .selectable_value(
+                    &mut self.collection,
+                    true,
+                    format!("Collection  {}", self.session.saved.len()),
+                )
+                .changed()
+                || switched
+            {
+                self.draft = None;
+                self.notice.clear();
+            }
+            if ui.button("Undo  U").clicked() {
+                *action = Some(Action::Undo);
+            }
+            if !self.collection
+                && self.batch.is_none()
+                && ui
+                    .selectable_label(self.draft.is_some(), "Filters  F")
+                    .clicked()
+            {
+                *action = Some(Action::Filters);
+            }
+            #[cfg(feature = "local-ai")]
+            if !self.collection && self.draft.is_none() {
+                let card = match &self.batch {
+                    Some(batch) => batch.current.as_ref().ok().and_then(Option::as_ref),
+                    None => Some(&self.session.current),
+                };
+                self.local.menu(ui, card);
+            }
+            let before = (self.mode, self.palette, self.reduced_motion);
+            ui.menu_button("Appearance", |ui| {
+                ui.label("Mode");
+                for (mode, name) in MODES {
+                    if ui.selectable_value(&mut self.mode, mode, name).changed() {
+                        ui.ctx().set_theme(mode);
+                    }
+                }
+                ui.separator();
+                ui.label("Palette");
+                for (palette, name) in PALETTES {
+                    ui.selectable_value(&mut self.palette, palette, name);
+                }
+                if let Some(palette) = self.custom {
+                    ui.selectable_value(&mut self.palette, palette, "Local palette");
+                }
+                ui.separator();
+                ui.checkbox(&mut self.reduced_motion, "Reduce motion");
+            });
+            if before != (self.mode, self.palette, self.reduced_motion) {
+                if let Some(path) = &self.settings
+                    && let Err(error) = self.appearance().store(path)
+                {
+                    self.notice = format!("Could not save appearance. {error}");
+                }
+                ui.ctx().request_repaint();
+            }
+        });
+        ui.separator();
+        ui.weak(&self.notice);
+    }
+
+    fn discover(&mut self, ui: &mut Ui, action: &mut Option<Action>) {
+        if let Some(draft) = &mut self.draft {
+            if filters(ui, draft) {
+                *action = Some(Action::Apply);
+            }
+            return;
+        }
+        let card = if let Some(batch) = &self.batch {
+            ui.horizontal_wrapped(|ui| {
+                let label = if batch.ranked.is_some() {
+                    "Finalists"
+                } else {
+                    "Batch"
+                };
+                tag(ui, label);
+                ui.weak(format!(
+                    "{} of {}",
+                    batch.index.saturating_add(1).min(batch.count),
+                    batch.count
+                ));
+                if ui
+                    .add_enabled(batch.index > 0, Button::new("Previous"))
+                    .clicked()
+                {
+                    *action = Some(Action::Previous);
+                }
+            });
+            match &batch.current {
+                Ok(Some(card)) => card,
+                Ok(None) => {
+                    ui.heading("Review complete");
+                    ui.label("Open Collection to revisit your saved ideas.");
+                    return;
+                }
+                Err(error) => {
+                    ui.label(error);
+                    return;
+                }
+            }
+        } else {
+            ui.add_space((ui.available_height() * 0.09).clamp(8., 56.));
+            &self.session.current
+        };
+        panel(ui).show(ui, |ui| {
+            ui.set_min_width(ui.available_width());
+            pitch(ui, card, false);
+            self.preview.show(ui, &card.id);
+            #[cfg(feature = "local-ai")]
+            self.local.show(ui, &card.id);
+            ui.separator();
+            ui.horizontal_wrapped(|ui| {
+                if primary(ui, "Keep  K") {
+                    *action = Some(Action::Keep);
+                }
+                if ui
+                    .add(
+                        Button::new(if self.batch.is_some() {
+                            "Skip  D"
+                        } else {
+                            "Delete  D"
+                        })
+                        .min_size(vec2(100., 38.)),
+                    )
+                    .clicked()
+                {
+                    *action = Some(Action::Delete);
+                }
+                if self.batch.is_none() && ui.button("More like this  M").clicked() {
+                    *action = Some(Action::More);
+                }
+                if ui.button("Copy brief").clicked() {
+                    ui.ctx().copy_text(card.markdown());
+                    self.notice = "Brief copied as Markdown".into();
+                }
+            });
+            ui.add_space(4.);
+            ui.collapsing("Build details and sources", |ui| details(ui, card));
+        });
+    }
+
+    fn saved(&mut self, ui: &mut Ui, action: &mut Option<Action>) {
+        ui.horizontal_wrapped(|ui| {
+            let label = ui.label("Search");
+            ui.add(
+                egui::TextEdit::singleline(&mut self.query)
+                    .hint_text("Title, stack, platform or tone"),
+            )
+            .labelled_by(label.id);
+            ui.checkbox(&mut self.shiny_only, "Shiny only");
+            if ui.button("Clear").clicked() {
+                self.query.clear();
+                self.shiny_only = false;
+            }
+        });
+        let query = self.query.trim().to_lowercase();
+        let mut found = false;
+        for (index, card) in self.session.saved.iter().enumerate() {
+            if !matches_search(card, &query, self.shiny_only) {
+                continue;
+            }
+            found = true;
+            ui.push_id(&card.id, |ui| {
+                panel(ui).show(ui, |ui| {
+                    ui.set_min_width(ui.available_width());
+                    pitch(ui, card, true);
+                    ui.horizontal_wrapped(|ui| {
+                        if ui.button("Copy brief").clicked() {
+                            ui.ctx().copy_text(card.markdown());
+                            self.notice = "Brief copied as Markdown".into();
+                        }
+                        if ui.button("Delete").clicked() {
+                            *action = Some(Action::Remove(index));
+                        }
+                    });
+                });
+            });
+        }
+        if !found {
+            ui.add_space(30.);
+            if self.session.saved.is_empty() {
+                ui.heading("No saved ideas yet");
+                ui.label("Choose Keep on a Discover card to save it here.");
+            } else {
+                ui.heading("No matching ideas");
+            }
+        }
+    }
+
+    fn draw(&mut self, ui: &mut Ui) {
+        #[cfg(feature = "local-ai")]
+        self.local.poll(ui.ctx());
+        self.palette.apply(ui);
+        // Ignore held keys, text input and modified shortcuts to prevent accidental deletion.
+        let mut action = None;
+        if !ui.ctx().text_edit_focused() && !egui::Popup::is_any_open(ui.ctx()) {
+            action = ui.input(|i| {
+                i.events.iter().find_map(|e| match e {
+                    egui::Event::Key {
+                        key,
+                        modifiers,
+                        pressed: true,
+                        repeat: false,
+                        ..
+                    } if modifiers.is_none() => {
+                        if self.draft.is_some() {
+                            matches!(key, Key::F | Key::Escape).then_some(Action::Filters)
+                        } else {
+                            shortcut(*key, !self.collection).filter(|a| {
+                                self.batch.is_none() || !matches!(a, Action::More | Action::Filters)
+                            })
+                        }
+                    }
+                    _ => None,
+                })
+            });
+        }
+        egui::CentralPanel::default()
+            .frame(Frame::new().fill(ui.visuals().panel_fill).inner_margin(18))
+            .show(ui, |ui| {
+                self.header(ui, &mut action);
+                let scroll = egui::ScrollArea::vertical().id_salt((
+                    "ideas",
+                    self.collection,
+                    self.draft.is_some(),
+                ));
+                scroll.show(ui, |ui| {
+                    ui.vertical_centered(|ui| {
+                        ui.set_max_width(ui.available_width().min(760.));
+                        ui.vertical(|ui| {
+                            if self.collection {
+                                self.saved(ui, &mut action);
+                            } else {
+                                self.discover(ui, &mut action);
+                            }
+                        });
+                    });
+                });
+            });
+        if let Some(action) = action {
+            self.act(action);
+            ui.ctx().request_repaint();
+        }
+    }
+}
+
+impl eframe::App for Desktop {
+    fn ui(&mut self, ui: &mut Ui, _frame: &mut eframe::Frame) {
+        self.draw(ui);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn batch_review_preserves_deck_and_never_reuses_previews() {
+        let path = std::env::temp_dir().join(format!(
+            "ideate-desktop-test-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        std::fs::create_dir(&path).unwrap();
+        ideate::batch(&path, 71, Filter::default(), 4, 2).unwrap();
+        let args = [OsString::from("--batch"), path.clone().into_os_string()];
+        let mut app = Desktop::new(Session::new(5, Filter::default()).unwrap());
+        let original = app.session.current.clone();
+        app.batch = Batch::from_args(args.clone().into_iter()).unwrap();
+        let first = ideate::batch_card(&path, 0).unwrap();
+        let previews = path.join("previews");
+        std::fs::create_dir(&previews).unwrap();
+        std::fs::write(
+            previews.join(format!("{}.png", first.id)),
+            include_bytes!("../../assets/mark.png"),
+        )
+        .unwrap();
+        std::fs::write(
+            previews.join(format!("{}.json", first.id)),
+            br#"{"text":"Try it."}"#,
+        )
+        .unwrap();
+        app.preview.directory = Some(previews);
+        let ctx = egui::Context::default();
+        let render = |app: &mut Desktop| {
+            ctx.run_ui(egui::RawInput::default(), |ui| app.draw(ui))
+                .textures_delta
+                .clear()
+        };
+        render(&mut app);
+        assert!(app.preview.image.is_some());
+        assert_eq!(app.preview.text.as_deref(), Some("Try it."));
+        app.act(Action::Keep);
+        assert_eq!(app.session.saved[0], first);
+        render(&mut app);
+        assert!(app.preview.image.is_none() && app.preview.text.is_none());
+        app.act(Action::Previous);
+        app.act(Action::Keep);
+        assert!(app.notice.contains("Already"));
+        app.act(Action::Delete);
+        app.act(Action::Remove(0));
+        app.act(Action::Undo);
+        assert_eq!(app.session.saved[0], first);
+        assert_eq!(app.batch.as_ref().unwrap().index, 1);
+        app.act(Action::Undo);
+        assert_eq!(app.batch.as_ref().unwrap().index, 0);
+        assert!(app.session.saved.is_empty());
+        app.batch =
+            Batch::from_args(args.into_iter().chain([OsString::from("--finalists")])).unwrap();
+        for _ in 0..app.batch.as_ref().unwrap().count {
+            app.act(Action::Delete);
+        }
+        assert!(matches!(app.batch.as_ref().unwrap().current, Ok(None)));
+        render(&mut app);
+        assert_eq!(app.session.current, original);
+        std::fs::remove_dir_all(path).unwrap();
+    }
+
+    #[test]
+    fn reject_bad_batch_arguments_and_preview_data() {
+        assert!(Batch::from_args(std::iter::empty()).unwrap().is_none());
+        for arg in ["--finalists", "--batch", "--unknown"] {
+            assert!(Batch::from_args([OsString::from(arg)].into_iter()).is_err());
+        }
+        assert!(critique(br#"{"text":"wrong","parent":"other"}"#, "id").is_none());
+        assert!(decode_preview(b"invalid").is_none());
+        let mut header = include_bytes!("../../assets/mark.png")[..24].to_vec();
+        header[16..20].copy_from_slice(&2049u32.to_be_bytes());
+        assert!(decode_preview(&header).is_none());
+        assert!(read_bounded(Path::new("assets/mark.png"), 1).is_err());
+    }
+
+    #[test]
+    fn appearance_round_trip_never_uses_the_real_home() {
+        let dir = std::env::temp_dir().join(format!(
+            "ideate-prefs-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        std::fs::create_dir(&dir).unwrap();
+        let path = dir.join("appearance.json");
+        let ctx = egui::Context::default();
+        let mut app = Desktop::new(Session::new(43, Filter::default()).unwrap());
+        assert!(app.settings.is_none());
+        app.settings = Some(path.clone());
+        app.restore_appearance(&ctx).unwrap();
+        assert!(!path.exists());
+        for (mode, palette, reduce) in [
+            (ThemePreference::Dark, Palette::Green, true),
+            (ThemePreference::Light, Palette::Amber, false),
+        ] {
+            app.mode = mode;
+            app.palette = palette;
+            app.reduced_motion = reduce;
+            app.appearance().store(&path).unwrap();
+            app.mode = ThemePreference::System;
+            app.palette = Palette::Neutral;
+            app.reduced_motion = !reduce;
+            app.restore_appearance(&ctx).unwrap();
+            assert_eq!(app.reduced_motion, reduce);
+            assert!(app.palette == palette && app.mode == mode);
+        }
+        std::fs::write(&path, b"invalid").unwrap();
+        assert!(app.restore_appearance(&ctx).is_err());
+        std::fs::remove_file(path).unwrap();
+        std::fs::remove_dir(dir).unwrap();
+    }
+
+    #[test]
+    fn appearance_checks_include_contrast() {
+        let valid=br##"{"light":["#f3f5f3","#ffffff","#1a2422","#186455"],"dark":["#141716","#1e2422","#f0f5f1","#96d8c2"]}"##;
+        assert!(parse_palette(valid).is_ok());
+        assert!(parse_palette(&[0; 4097]).is_err());
+        let plain = std::str::from_utf8(valid).unwrap();
+        for bad in ["#ffffff", "#11z222", "not a color", "#+aaaaa"] {
+            assert!(parse_palette(plain.replace("#1a2422", bad).as_bytes()).is_err());
+        }
+    }
+
+    #[test]
+    fn filters_deduplicate_and_remove_exact_values() {
+        let mut field = "macos,linux,macos".to_string();
+        toggle_csv(&mut field, "windows");
+        assert_eq!(field, "linux,macos,windows");
+        toggle_csv(&mut field, "linux");
+        assert_eq!(field, "macos,windows");
+        assert_eq!(shortcut(Key::D, false), None);
+        assert_eq!(shortcut(Key::K, true), Some(Action::Keep));
+        assert_eq!(shortcut(Key::D, true), Some(Action::Delete));
+        assert_eq!(shortcut(Key::M, true), Some(Action::More));
+        assert_eq!(shortcut(Key::F, true), Some(Action::Filters));
+        assert_eq!(shortcut(Key::U, false), Some(Action::Undo));
+    }
+
+    #[test]
+    fn keyboard_review_survives_resize_and_theme_changes() {
+        let ctx = egui::Context::default();
+        let mut app = Desktop::new(Session::new(57, Filter::default()).unwrap());
+        let mark =
+            eframe::icon_data::from_png_bytes(include_bytes!("../../assets/mark.png")).unwrap();
+        app.logo = Some(ctx.load_texture(
+            "Ideate",
+            egui::ColorImage::from_rgba_unmultiplied(
+                [mark.width as usize, mark.height as usize],
+                &mark.rgba,
+            ),
+            egui::TextureOptions::LINEAR,
+        ));
+        let key = |app: &mut Desktop, key: Key, repeat: bool| {
+            let event = egui::Event::Key {
+                key,
+                physical_key: None,
+                pressed: true,
+                repeat,
+                modifiers: egui::Modifiers::NONE,
+            };
+            let input = egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(
+                    egui::Pos2::ZERO,
+                    vec2(420., 420.),
+                )),
+                events: vec![event],
+                ..Default::default()
+            };
+            ctx.run_ui(input, |ui| app.draw(ui)).textures_delta.clear();
+        };
+        let first = app.session.current.id.clone();
+        key(&mut app, Key::K, false);
+        assert_eq!(app.session.saved.len(), 1);
+        key(&mut app, Key::K, true);
+        assert_eq!(app.session.saved.len(), 1);
+        key(&mut app, Key::U, false);
+        assert!(app.session.saved.is_empty());
+        assert_eq!(app.session.current.id, first);
+        key(&mut app, Key::F, false);
+        assert!(app.draft.is_some());
+        key(&mut app, Key::D, false);
+        assert_eq!(app.session.current.id, first);
+        key(&mut app, Key::Escape, false);
+        assert!(app.draft.is_none());
+        for mode in [ThemePreference::Light, ThemePreference::Dark] {
+            ctx.set_theme(mode);
+            for palette in [
+                Palette::Neutral,
+                Palette::Paper,
+                Palette::Graphite,
+                Palette::Green,
+                Palette::Amber,
+            ] {
+                ctx.run_ui(egui::RawInput::default(), |ui| {
+                    palette.apply(ui);
+                    let v = ui.visuals();
+                    for bg in [v.panel_fill, v.window_fill] {
+                        assert!(contrast(v.hyperlink_color, bg) >= 4.5);
+                        assert!(contrast(v.weak_text_color(), bg) >= 4.5);
+                    }
+                    details(ui, &app.session.current);
+                })
+                .textures_delta
+                .clear();
+            }
+        }
+    }
+
+    #[test]
+    fn pointer_review_and_appearance_menu() {
+        let ctx = egui::Context::default();
+        let mut app = Desktop::new(Session::new(73, Filter::default()).unwrap());
+        let render = |app: &mut Desktop, events| {
+            let input = egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(
+                    egui::Pos2::ZERO,
+                    vec2(940., 720.),
+                )),
+                events,
+                ..Default::default()
+            };
+            let mut output = ctx.run_ui(input, |ui| app.draw(ui));
+            output.textures_delta.clear();
+            output.shapes
+        };
+        // Resolve targets from rendered labels so font and layout changes are harmless.
+        let click = |app: &mut Desktop, label: &str| {
+            render(app, vec![]);
+            let pos = render(app, vec![])
+                .iter()
+                .find_map(|item| match &item.shape {
+                    egui::Shape::Text(t) if t.galley.text() == label => {
+                        Some(t.pos + t.galley.size() * 0.5)
+                    }
+                    _ => None,
+                })
+                .unwrap_or_else(|| panic!("Missing control {label}"));
+            for pressed in [true, false] {
+                render(
+                    app,
+                    vec![
+                        egui::Event::PointerMoved(pos),
+                        egui::Event::PointerButton {
+                            pos,
+                            button: egui::PointerButton::Primary,
+                            pressed,
+                            modifiers: egui::Modifiers::NONE,
+                        },
+                    ],
+                );
+            }
+        };
+        click(&mut app, "Keep  K");
+        assert_eq!(app.session.saved.len(), 1);
+        click(&mut app, "Collection  1");
+        assert!(app.collection);
+        click(&mut app, "Copy brief");
+        assert!(app.notice.contains("copied"));
+        click(&mut app, "Delete");
+        assert!(app.session.saved.is_empty());
+        click(&mut app, "Undo  U");
+        assert_eq!(app.session.saved.len(), 1);
+        click(&mut app, "Discover");
+        click(&mut app, "Filters  F");
+        click(&mut app, "Reset");
+        click(&mut app, "Any");
+        click(&mut app, "language");
+        click(&mut app, "Apply filters");
+        assert!(app.draft.is_none());
+        assert_eq!(app.session.filter.start, "language");
+        click(&mut app, "Copy brief");
+        assert!(app.notice.contains("copied"));
+        click(&mut app, "Appearance");
+        click(&mut app, "Amber");
+        assert!(app.palette == Palette::Amber);
+    }
+
+    #[test]
+    fn discover_collection_and_filters_render_headlessly() {
+        let session = Session::new(42, Filter::default()).unwrap();
+        let mut app = Desktop::new(session);
+        let ctx = egui::Context::default();
+        let draw = |app: &mut Desktop| {
+            let mut output = ctx.run_ui(egui::RawInput::default(), |ui| app.draw(ui));
+            output.textures_delta.clear();
+            assert!(!output.shapes.is_empty());
+        };
+        draw(&mut app);
+        let original = app.session.current.id.clone();
+        app.act(Action::Keep);
+        assert_eq!(app.session.saved[0].id, original);
+        assert!(app.celebrate);
+        app.collection = true;
+        app.session.saved[0].shiny = true;
+        app.shiny_only = true;
+        draw(&mut app);
+        app.query = "no such card 12345".into();
+        draw(&mut app);
+        app.act(Action::Remove(0));
+        assert!(app.session.saved.is_empty());
+        draw(&mut app);
+        app.act(Action::Undo);
+        assert_eq!(app.session.saved.len(), 1);
+        app.collection = false;
+        app.act(Action::Filters);
+        draw(&mut app);
+        app.draft.as_mut().unwrap().language = "unknown-language".to_string();
+        app.act(Action::Apply);
+        assert!(app.draft.is_some());
+        app.act(Action::Filters);
+        app.reduced_motion = true;
+        app.reveal = None;
+        app.act(Action::Delete);
+        assert!(app.reveal.is_none());
+        draw(&mut app);
+    }
+}

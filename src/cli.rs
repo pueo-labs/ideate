@@ -1,0 +1,295 @@
+use crate::{Card, Deck, Filter, Session, routes, session::seed_now};
+use serde_json::json;
+use std::{collections::BTreeMap, fs, path::Path, process::Command};
+const HELP:&str="ideate roll | review | routes | hunt | brief | collection | validate | init | mcp
+batch --path DIR --seed N --count 1000 --top 12    --era mixed|modern|retro --family grid
+curate --path DIR --model NAME:TAG --take 3 [--images N] [--locale TAG]
+With local-ai: assist --idea CARD.json --model NAME:TAG [--locale TAG] or preview --idea CARD.json --output NEW.png
+--kind game|app|tool|service|firmware --platform ios,android --language rust,swift
+--tone grounded|twisted|wild --stack ID --capability TAG --start language|platform|stack|name|constraint
+--seed N --index N --count 1..100 --format text|markdown|json|jsonl
+hunt --max-attempts N   brief|validate --idea CARD.json   init --idea CARD.json --path NEW_DIR
+collection --format markdown   review opens an interactive local session";
+fn json<T: serde::Serialize>(v: &T) -> Result<String, String> {
+    serde_json::to_string(v).map_err(|e| e.to_string())
+}
+fn render(cards: &[Card], fmt: &str) -> Result<String, String> {
+    match fmt {
+        "json" => json(&cards),
+        "jsonl" => cards
+            .iter()
+            .map(json)
+            .collect::<Result<Vec<_>, _>>()
+            .map(|v| v.join("\n")),
+        _ => Ok(cards
+            .iter()
+            .map(Card::markdown)
+            .collect::<Vec<_>>()
+            .join("\n")),
+    }
+}
+pub fn dispatch(args: &[String]) -> Result<String, String> {
+    let cmd = args.first().map(String::as_str).unwrap_or("help");
+    if matches!(cmd, "help" | "-h" | "--help") {
+        return Ok(HELP.into());
+    }
+    let mut opts = BTreeMap::new();
+    for pair in args[1..].chunks(2) {
+        if pair.len() != 2
+            || !pair[0].starts_with("--")
+            || pair[1].trim().is_empty()
+            || pair[1].starts_with("--")
+            || opts.insert(&pair[0][2..], pair[1].as_str()).is_some()
+        {
+            return Err(format!(
+                "Expected unique --option value pairs near {}",
+                pair[0]
+            ));
+        }
+    }
+    for &key in opts.keys() {
+        let ok = match key {
+            "era" | "kind" | "platform" | "language" | "stack" | "capability" => matches!(
+                cmd,
+                "routes" | "roll" | "review" | "hunt" | "brief" | "batch"
+            ),
+            "family" | "seed" | "tone" | "start" => {
+                matches!(cmd, "roll" | "review" | "hunt" | "brief" | "batch")
+            }
+            "count" => matches!(cmd, "roll" | "batch"),
+            "top" => cmd == "batch",
+            "take" | "images" | "image-port" => cmd == "curate",
+            "index" => matches!(cmd, "roll" | "brief" | "hunt" | "init"),
+            "max-attempts" => cmd == "hunt",
+            "idea" => matches!(cmd, "validate" | "brief" | "init" | "assist" | "preview"),
+            "model" | "locale" => matches!(cmd, "assist" | "curate"),
+            "port" => matches!(cmd, "assist" | "preview" | "curate" | "models"),
+            "output" => cmd == "preview",
+            "path" => matches!(cmd, "init" | "batch" | "curate"),
+            "format" => cmd != "review" && cmd != "init",
+            _ => false,
+        };
+        if !ok {
+            return Err(format!("Unsupported option --{key} for {cmd}"));
+        }
+    }
+    let get = |k: &str| opts.get(k).copied().unwrap_or_default();
+    let number = |k: &str, default: u64| -> Result<u64, String> {
+        opts.get(k).map_or(Ok(default), |s| {
+            s.parse().map_err(|_| format!("Invalid --{k}"))
+        })
+    };
+    let fmt = get("format");
+    if !matches!(fmt, "" | "json" | "jsonl" | "text" | "markdown") {
+        return Err("Unknown format".into());
+    }
+    if cmd == "collection" {
+        return render(&Session::open()?.saved, fmt);
+    }
+    if cmd == "models" {
+        #[cfg(feature = "local-ai")]
+        {
+            let port = number("port", 11434)?.try_into().map_err(err)?;
+            let tools = crate::local::installed_runtimes();
+            let models = crate::local::detect(port);
+            if fmt == "json" {
+                return json(&json!({"runtimes":tools,"models":models,"port":port}));
+            }
+            return Ok(format!(
+                "Installed tools and files\n{}\n\nOllama on 127.0.0.1:{port}\n{}",
+                tools.join("\n"),
+                if models.is_empty() {
+                    "No local model reported. Offline generation is ready.".into()
+                } else {
+                    models.join("\n")
+                }
+            ));
+        }
+        #[cfg(not(feature = "local-ai"))]
+        return Err("Rebuild with --features local-ai".into());
+    }
+    let filter = Filter {
+        family: get("family").into(),
+        era: get("era").into(),
+        kind: get("kind").into(),
+        language: get("language").into(),
+        platform: get("platform").into(),
+        stack: get("stack").into(),
+        tone: get("tone").into(),
+        start: get("start").into(),
+        capability: get("capability").into(),
+    };
+    filter.check()?;
+    if cmd == "routes" {
+        let rows: Vec<_> = routes().iter().filter(|r| filter.matches(r)).collect();
+        return match fmt {
+            "json" => json(&rows),
+            "jsonl" => Ok(rows
+                .iter()
+                .map(json)
+                .collect::<Result<Vec<_>, _>>()?
+                .join("\n")),
+            _ => Ok(rows
+                .iter()
+                .map(|r| {
+                    format!(
+                        "{} | {} | {} | {}",
+                        r.id,
+                        r.languages.join("/"),
+                        r.targets.join(", "),
+                        r.capabilities.join(", ")
+                    )
+                })
+                .collect::<Vec<_>>()
+                .join("\n")),
+        };
+    }
+    let seed = number("seed", seed_now())?;
+    let index = number("index", 0)?;
+    if matches!(cmd, "batch" | "curate") && get("path").is_empty() {
+        return Err("Supply --path DIR".into());
+    }
+    if cmd == "batch" {
+        if !opts.contains_key("seed") {
+            return Err("Specify --seed for repeatable batches".into());
+        }
+        return crate::batch(
+            Path::new(get("path")),
+            seed,
+            filter,
+            number("count", 1000)?.try_into().map_err(err)?,
+            number("top", 12)?.try_into().map_err(err)?,
+        );
+    }
+    if cmd == "curate" {
+        #[cfg(feature = "local-ai")]
+        return crate::local::curate(
+            Path::new(get("path")),
+            get("model"),
+            number("port", 11434)?.try_into().map_err(err)?,
+            number("image-port", 7860)?.try_into().map_err(err)?,
+            number("take", 3)?,
+            number("images", 0)?,
+            opts.get("locale").copied().unwrap_or("en"),
+        );
+        #[cfg(not(feature = "local-ai"))]
+        return Err("Rebuild with --features local-ai".into());
+    }
+    if cmd == "review" {
+        #[cfg(feature = "tui")]
+        {
+            let mut s = Session::open()?;
+            if !opts.is_empty() {
+                s.restart(seed, filter)?
+            }
+            crate::tui::run(s)?;
+            return Ok(String::new());
+        }
+        #[cfg(not(feature = "tui"))]
+        return Err("Rebuild with the tui feature".into());
+    }
+    if opts.contains_key("idea") {
+        if opts.keys().any(|k| {
+            !matches!(
+                *k,
+                "idea" | "path" | "format" | "port" | "model" | "output" | "locale"
+            )
+        }) {
+            return Err("A saved card already contains its constraints".into());
+        }
+        let path = Path::new(get("idea"));
+        if path.metadata().map_err(err)?.len() > 1024 * 1024 {
+            return Err("Card exceeds 1 MiB".into());
+        }
+        let card: Card = serde_json::from_slice(&fs::read(path).map_err(err)?).map_err(err)?;
+        card.validate()?;
+        if matches!(cmd, "assist" | "preview") {
+            #[cfg(feature = "local-ai")]
+            {
+                let port = number("port", if cmd == "assist" { 11434 } else { 7860 })?
+                    .try_into()
+                    .map_err(err)?;
+                if cmd == "assist" {
+                    return crate::local::assist(
+                        &card,
+                        get("model"),
+                        port,
+                        opts.get("locale").copied().unwrap_or("en"),
+                    );
+                }
+                return crate::local::preview(&card, get("output"), port);
+            }
+            #[cfg(not(feature = "local-ai"))]
+            return Err("Rebuild with --features local-ai".into());
+        }
+        return single(cmd, &card, fmt, get("path"));
+    }
+    let deck = Deck::new(filter, seed)?;
+    match cmd {
+        "roll" => {
+            let n = number("count", 1)?;
+            if !(1..=100).contains(&n) {
+                return Err("Count must be 1..100".into());
+            }
+            let mut cards = vec![];
+            for i in 0..n {
+                let c = deck.at(index.checked_add(i).ok_or("Index overflow")?);
+                if !cards.iter().any(|x: &Card| {
+                    x.idea == c.idea
+                        && x.variation == c.variation
+                        && x.route.id == c.route.id
+                        && x.language == c.language
+                        && x.platform == c.platform
+                }) {
+                    cards.push(c)
+                }
+            }
+            render(&cards, fmt)
+        }
+        "brief" => single(cmd, &deck.at(index), fmt, ""),
+        "init" => Err("Select a card first with --idea CARD.json".into()),
+        "validate" | "assist" | "preview" => Err("Use --idea CARD.json".into()),
+        "hunt" => {
+            let n = number("max-attempts", 12000)?;
+            if !(1..=1_000_000).contains(&n) {
+                return Err("Hunt budget must be 1..1000000".into());
+            }
+            let end = index.checked_add(n).ok_or("Index overflow")?;
+            let hit = (index..end).find(|&i| deck.shiny(i));
+            let next = hit.map_or(end, |i| i + 1);
+            json(
+                &json!({"seed":seed,"attempts":next-index,"next_index":next,"reason":if hit.is_some(){"shiny"}else{"limit"},"card":hit.map(|i|deck.at(i))}),
+            )
+        }
+        _ => Err(format!("Unknown command {cmd}. Try ideate help")),
+    }
+}
+fn err(e: impl std::fmt::Display) -> String {
+    e.to_string()
+}
+fn single(cmd: &str, card: &Card, fmt: &str, path: &str) -> Result<String, String> {
+    if cmd == "init" {
+        if path.is_empty() {
+            return Err("Supply --path NEW_DIR".into());
+        }
+        let dir = Path::new(path);
+        fs::create_dir(dir).map_err(err)?;
+        fs::write(dir.join("idea.json"), json(card)?).map_err(err)?;
+        fs::write(dir.join("README.md"), card.markdown()).map_err(err)?;
+        fs::write(dir.join("RESEARCH.md"),format!("# Research plan for {}\n\nPreserve this interaction: {}\n\nBefore building, check current supported versions, target hardware, costs, licensing and alternatives. Record dates and source links.\n\n{}\n\nFirst experiment: {}\n",card.title,card.why,card.route.sources.join("\n\n"),card.test)).map_err(err)?;
+        let status = Command::new("git")
+            .current_dir(dir)
+            .args(["init", "--quiet"])
+            .status()
+            .map_err(err)?;
+        if !status.success() {
+            return Err("Files created but Git initialization failed".into());
+        }
+        return Ok(format!("Initialized {path} locally"));
+    }
+    if matches!(fmt, "json" | "jsonl") {
+        json(card)
+    } else {
+        Ok(card.markdown())
+    }
+}

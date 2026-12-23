@@ -1,0 +1,16 @@
+#![forbid(unsafe_code)]
+//! One offline generator for every interface.
+pub mod agent;
+mod batch;
+pub use batch::{batch, batch_card, finalists};
+mod cli;
+mod engine;
+mod session;
+#[cfg(feature = "tui")]
+pub mod tui;
+pub use cli::dispatch;
+pub use engine::*;
+pub use session::{Session, home};
+
+#[cfg(feature = "local-ai")]
+pub mod local;

@@ -1,0 +1,470 @@
+[
+  {
+    "id": "gfortran-arrays",
+    "kinds": [
+      "game",
+      "tool"
+    ],
+    "languages": [
+      "fortran"
+    ],
+    "targets": [
+      "windows",
+      "macos",
+      "linux"
+    ],
+    "capabilities": [
+      "simulation",
+      "numeric-arrays",
+      "turn-based",
+      "cli"
+    ],
+    "requires": [
+      "GNU Fortran and a text terminal"
+    ],
+    "limits": [
+      "Check compiler and runtime distribution for each OS. No graphical layer included."
+    ],
+    "sources": [
+      "https://fortran-lang.org/learn/os_setup/install_gfortran/",
+      "https://fortran-lang.org/learn/quickstart/arrays_strings/"
+    ],
+    "test": "Compare a fixed grid trace and conservation totals on each compiler."
+  },
+  {
+    "id": "python-tk",
+    "kinds": [
+      "app",
+      "tool"
+    ],
+    "languages": [
+      "python"
+    ],
+    "targets": [
+      "windows",
+      "macos",
+      "linux"
+    ],
+    "capabilities": [
+      "forms",
+      "widgets",
+      "desktop"
+    ],
+    "requires": [
+      "Python with Tcl/Tk"
+    ],
+    "limits": [
+      "Optional OS package. Long tasks must yield the event loop."
+    ],
+    "sources": [
+      "https://docs.python.org/3/library/tkinter.html"
+    ],
+    "test": "Check tab order and restore an edited form after closing."
+  },
+  {
+    "id": "go-cli",
+    "kinds": [
+      "tool"
+    ],
+    "languages": [
+      "go"
+    ],
+    "targets": [
+      "windows",
+      "macos",
+      "linux"
+    ],
+    "capabilities": [
+      "cli",
+      "batch"
+    ],
+    "requires": [
+      "Go toolchain with a supported target"
+    ],
+    "limits": [
+      "Check cgo separately for cross compilation."
+    ],
+    "sources": [
+      "https://go.dev/wiki/MinimumRequirements",
+      "https://pkg.go.dev/flag"
+    ],
+    "test": "Pipe UTF-8 input and check stdout, stderr and exit codes."
+  },
+  {
+    "id": "go-http",
+    "kinds": [
+      "service"
+    ],
+    "languages": [
+      "go"
+    ],
+    "targets": [
+      "windows",
+      "macos",
+      "linux"
+    ],
+    "capabilities": [
+      "http",
+      "self-hosted"
+    ],
+    "requires": [
+      "Go net/http and a listening port"
+    ],
+    "limits": [
+      "Plan timeouts, authentication and durable state."
+    ],
+    "sources": [
+      "https://pkg.go.dev/net/http",
+      "https://go.dev/wiki/MinimumRequirements"
+    ],
+    "test": "Restart during a request and retry without duplicate writes."
+  },
+  {
+    "id": "windows-winui3",
+    "kinds": [
+      "app",
+      "tool"
+    ],
+    "languages": [
+      "csharp",
+      "cpp"
+    ],
+    "targets": [
+      "windows"
+    ],
+    "capabilities": [
+      "native-ui",
+      "desktop"
+    ],
+    "requires": [
+      "Windows App SDK and supported Windows 10 or 11 build"
+    ],
+    "limits": [
+      "Verify architecture, deployment model and redistribution."
+    ],
+    "sources": [
+      "https://learn.microsoft.com/en-us/windows/apps/winui"
+    ],
+    "test": "Install on a clean Windows user profile and navigate with Narrator."
+  },
+  {
+    "id": "windows-wpf",
+    "kinds": [
+      "app",
+      "tool"
+    ],
+    "languages": [
+      "csharp"
+    ],
+    "targets": [
+      "windows"
+    ],
+    "capabilities": [
+      "forms",
+      "desktop"
+    ],
+    "requires": [
+      "Windows desktop .NET runtime or self-contained package"
+    ],
+    "limits": [
+      "Windows only. Check per-monitor scaling."
+    ],
+    "sources": [
+      "https://learn.microsoft.com/en-us/dotnet/desktop/wpf/introduction-to-wpf"
+    ],
+    "test": "Move the edit dialog between mixed-DPI displays and save."
+  },
+  {
+    "id": "mac-appkit",
+    "kinds": [
+      "app",
+      "tool"
+    ],
+    "languages": [
+      "swift",
+      "objc"
+    ],
+    "targets": [
+      "macos"
+    ],
+    "capabilities": [
+      "native-ui",
+      "desktop"
+    ],
+    "requires": [
+      "macOS SDK and Xcode"
+    ],
+    "limits": [
+      "Check sandbox permissions and distribution signing."
+    ],
+    "sources": [
+      "https://developer.apple.com/documentation/appkit"
+    ],
+    "test": "Reopen a user-selected document after relaunch and check keyboard menus."
+  },
+  {
+    "id": "avalonia-dotnet",
+    "kinds": [
+      "app",
+      "tool"
+    ],
+    "languages": [
+      "csharp"
+    ],
+    "targets": [
+      "windows",
+      "macos",
+      "linux",
+      "ios",
+      "android",
+      "web"
+    ],
+    "capabilities": [
+      "shared-ui",
+      "forms"
+    ],
+    "requires": [
+      "Compatible .NET SDK and backend"
+    ],
+    "limits": [
+      "Target support tiers differ. Check architecture, OS and browser features."
+    ],
+    "sources": [
+      "https://docs.avaloniaui.net/docs/supported-platforms"
+    ],
+    "test": "Verify text input and resizing on every selected backend."
+  },
+  {
+    "id": "javafx-27",
+    "kinds": [
+      "app",
+      "tool"
+    ],
+    "languages": [
+      "java"
+    ],
+    "targets": [
+      "windows",
+      "macos",
+      "linux"
+    ],
+    "capabilities": [
+      "forms",
+      "desktop"
+    ],
+    "requires": [
+      "JavaFX 27 and matching JDK and native modules"
+    ],
+    "limits": [
+      "Release matrix covers Linux and Windows x64 and macOS ARM64."
+    ],
+    "sources": [
+      "https://docs.oracle.com/en/java/java-components/javafx/27/release-notes/"
+    ],
+    "test": "Build a runtime image and check focus traversal on each target."
+  },
+  {
+    "id": "qt6-desktop",
+    "kinds": [
+      "app",
+      "tool"
+    ],
+    "languages": [
+      "cpp"
+    ],
+    "targets": [
+      "windows",
+      "macos",
+      "linux"
+    ],
+    "capabilities": [
+      "native-gui",
+      "widgets"
+    ],
+    "requires": [
+      "Qt 6 SDK and matching platform plugin"
+    ],
+    "limits": [
+      "Review Qt licensing, modules and runtime packaging."
+    ],
+    "sources": [
+      "https://doc.qt.io/qt-6/supported-platforms.html"
+    ],
+    "test": "Launch without an SDK on the machine and check the platform plugin."
+  },
+  {
+    "id": "web-offline",
+    "kinds": [
+      "app",
+      "tool"
+    ],
+    "languages": [
+      "javascript"
+    ],
+    "targets": [
+      "web"
+    ],
+    "capabilities": [
+      "web-ui",
+      "service-worker"
+    ],
+    "requires": [
+      "Secure context, service worker and cached assets"
+    ],
+    "limits": [
+      "Initial install needs connectivity. Browser storage can be evicted."
+    ],
+    "sources": [
+      "https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Guides/Offline_and_background_operation"
+    ],
+    "test": "Reload offline after install and handle missing cache explicitly."
+  },
+  {
+    "id": "blazor-wasm",
+    "kinds": [
+      "app",
+      "tool"
+    ],
+    "languages": [
+      "csharp"
+    ],
+    "targets": [
+      "web"
+    ],
+    "capabilities": [
+      "web-ui",
+      "wasm"
+    ],
+    "requires": [
+      "Supported browser with WebAssembly and .NET payload"
+    ],
+    "limits": [
+      "Budget startup downloads and check JS interop."
+    ],
+    "sources": [
+      "https://dotnet.microsoft.com/en-us/apps/aspnet/web-apps"
+    ],
+    "test": "Measure first interaction on a throttled connection."
+  },
+  {
+    "id": "aws-lambda",
+    "kinds": [
+      "service"
+    ],
+    "languages": [
+      "python",
+      "javascript",
+      "java",
+      "csharp"
+    ],
+    "targets": [
+      "aws"
+    ],
+    "capabilities": [
+      "managed",
+      "event"
+    ],
+    "requires": [
+      "AWS account and currently supported runtime"
+    ],
+    "limits": [
+      "Bound event duration, retries, region, storage and charges."
+    ],
+    "sources": [
+      "https://docs.aws.amazon.com/lambda/latest/dg/lambda-runtimes.html",
+      "https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-limits.html"
+    ],
+    "test": "Replay a duplicate event and verify one durable result."
+  },
+  {
+    "id": "azure-functions",
+    "kinds": [
+      "service"
+    ],
+    "languages": [
+      "python",
+      "javascript",
+      "typescript",
+      "csharp",
+      "java"
+    ],
+    "targets": [
+      "azure"
+    ],
+    "capabilities": [
+      "managed",
+      "event"
+    ],
+    "requires": [
+      "Azure subscription, supported plan and language worker"
+    ],
+    "limits": [
+      "Plan support and execution limits vary by runtime and OS."
+    ],
+    "sources": [
+      "https://learn.microsoft.com/en-us/azure/azure-functions/supported-languages",
+      "https://learn.microsoft.com/en-us/azure/azure-functions/functions-scale"
+    ],
+    "test": "Exercise a cold start and retry under the selected plan deadline."
+  },
+  {
+    "id": "cloud-run",
+    "kinds": [
+      "service"
+    ],
+    "languages": [
+      "go",
+      "rust",
+      "python",
+      "javascript",
+      "java"
+    ],
+    "targets": [
+      "gcp"
+    ],
+    "capabilities": [
+      "managed",
+      "http",
+      "container"
+    ],
+    "requires": [
+      "GCP project and compatible Linux image serving PORT on all interfaces"
+    ],
+    "limits": [
+      "Language choices assume a working container. Check deadlines, billing and external storage."
+    ],
+    "sources": [
+      "https://docs.cloud.google.com/run/docs/container-contract"
+    ],
+    "test": "Start a fresh instance on a nondefault port and recover prior results."
+  },
+  {
+    "id": "workers-edge",
+    "kinds": [
+      "service"
+    ],
+    "languages": [
+      "typescript",
+      "javascript"
+    ],
+    "targets": [
+      "cloudflare"
+    ],
+    "capabilities": [
+      "managed",
+      "http",
+      "edge"
+    ],
+    "requires": [
+      "Workers account and compatible APIs"
+    ],
+    "limits": [
+      "Check runtime limits and Node compatibility for every import."
+    ],
+    "sources": [
+      "https://developers.cloudflare.com/workers/",
+      "https://developers.cloudflare.com/workers/platform/limits/"
+    ],
+    "test": "Test request limits and consistent retry behavior without process state."
+  }
+]

@@ -1,57 +1,99 @@
 # Ideate
 
-**Find an idea worth building. Keep the good ones. Explore the rest.**
+**Wild ideas. Sensible ways to build them.**
 
-Ideate is a planned open-source, offline-first idea generator for people and coding agents. It combines curated vocabularies, seeded randomness, compatibility rules and a rapid review queue to discover plausible software projects and games. It does not require a large language model, an account, network access or a subscription. A coding harness can consume the same structured ideas and, if invited, develop them into a researched project brief.
+Ideate is an offline Rust app for discovering games, apps and tools. Browse for fun. Keep the ones you would actually play or use. When one sticks, take its rules, technical constraints and first experiment into a coding agent or build it yourself.
 
-> Status: research and design bootstrap. Commands, interfaces and schemas below are proposed contracts, not an available release.
+**Source preview.** The generator, CLI, terminal deck, native desktop app, local Collection, batch search and read-only MCP server are implemented. AI features are optional. See [validation](docs/validation.md) for exactly what has run and [the roadmap](ROADMAP.md) for open work.
 
-## How it should feel
+![Ideate showing The 67 Inning in Green glow](docs/screenshots/discover.png)
 
-1. Choose a direction, e.g. native desktop utilities, a retro game, or surprise me.
-2. Optionally constrain platform, product type, language, dependency budget, scope, genre, audience, accessibility, multiplayer and more.
-3. Roll a card. See a coherent premise, what it does, a compatible stack, why those choices fit, and a small first milestone.
-4. Lock the parts that excite you. Reroll a genre, premise or stack without discarding the rest. Every dependent change is visible.
-5. Quickly keep, cull or defer each card. After ten appealing ideas, export the backlog to JSON or Markdown. Resume later locally.
+## Install the latest release
 
-Example concept, illustrative rather than an actual generator result:
-
-**Signal Garden** · Native desktop utility · Rust · Offline
-
-A tiny audio-reactive ambient workspace that makes a living garden of abstract waveforms from locally selected sound. Start with a local input fixture, one responsive visual scene and a keyboard-accessible preset picker. Use a std-only deterministic data/scene core; qualify a native Rust GUI/audio backend as an optional layer. No hosted inference, online requirement or remote data storage.
-
-## One engine, several interfaces
-
-- **Library and CLI:** dependency-conscious Rust, portable deterministic core, batch and pipeable output. Usable without any AI.
-- **TUI:** a full keyboard-first interactive review deck with lock/reroll controls, backlog, explanation view, undo and export.
-- **Native desktop:** Windows, macOS and Linux; a real offline desktop application, not an embedded browser. Same generator and state model; evaluate lightweight Rust-native rendering before committing.
-- **Agent skill / plugin:** run the CLI through a coding harness, request JSON and keep human-selected or agent-selected cards in a local backlog.
-- **MCP:** optional local stdio adapter with typed tools. No web service and no additional model dependency.
-- **Research mode via an external harness:** optionally investigate current stacks and practices, ask consequential alignment questions, and draft a README, roadmap, source-backed research notes and proposed issues. Ideate's local generator works independently; research never runs or publishes by itself.
-
-## Proposed CLI
+**macOS or Linux** on Intel/AMD x64 or ARM64
 
 ```sh
-ideate roll --seed 42 --kind game --platform desktop --language rust --dependency-budget minimal --count 5 --format json
-ideate review --seed 42 --kind utility --format tui
-ideate reroll --idea idea.json --field premise --lock platform,stack --format json
-ideate backlog export --format markdown --output ideas.md
-ideate brief --idea kept-idea.json --format markdown
+curl -fsSL https://github.com/pueo-labs/ideate/releases/latest/download/install.sh | sh
 ```
 
-One JSON document by default in JSON mode; explicit JSONL for a stream. Machine data only on stdout; explainable errors on stderr. No timestamps in the deterministic idea identity or result content. A seed, pack digest, generator version, constraints and choices reproduce the result; explicit seeds are canonical 64-bit values, represented as 16 hex digits in JSON.
+**Windows x64** in PowerShell
 
-### Design principles
+```powershell
+irm https://github.com/pueo-labs/ideate/releases/latest/download/install.ps1 | iex
+```
 
-- Surprise without nonsense: weighted sampling of original curated content plus deterministic compatibility checks. Contradictory locks return a reason, not an arbitrary fallback.
-- Hard constraints first; soft preferences guide ranking. Show uncertainties and tradeoffs. A fit score is not a prediction of profitability, novelty, safety or product quality.
-- Prefer pure-language or small-dependency implementations where sensible, not Rust at all costs. Do not claim a std-only native GUI or hardware stack without evidence.
-- Local only. No telemetry, hidden history, provider calls, automatic package installation, generated code execution or publishing.
-- Curated, versioned data packs and cited stack capabilities; users can inspect, extend and pin packs.
-- Keyboard first, readable, undoable, reproducible. Every frontend operates on the same data structures.
+These commands run the release's [shell](install.sh) or [PowerShell](install.ps1) script. Review the scripts first if you prefer. They check both binary downloads against SHA-256 files and install under `~/.local/bin` or `%LOCALAPPDATA%\Ideate\bin`. Close Ideate before updating. The Windows installer adds its default directory to your user PATH. On Unix add the directory to PATH if necessary. Run `ideate-desktop` or `ideate review`. The binaries are unsigned. If there is no release for your system, build from source below.
 
-The optional portable [Ideate skill](skills/ideate/SKILL.md) has a documented adapter plan: Antigravity `/ideate`, Pi `/skill:ideate`, Claude Code `/ideate` and Codex `$ideate`. These are documented invocation conventions, not integration test results. Local models are a first-class optional path; a selected idea can become a project brief and, separately when requested, an actual build. No paid fallback.
+## A few cards you might get
 
-Read [architecture](docs/architecture.md), [roadmap](ROADMAP.md), [research](docs/research.md), [idea schema](schema/idea-v0.json), [optional harness workflow](docs/harness-workflow.md), and [harness adapters](docs/harness-adapters.md).
+**Last Good Take** · An audio recorder for rehearsals. Hit save *after* you finally play the solo right. Start with a rolling buffer and check that the saved clip contains the passage before the keypress.
 
-Apache-2.0. Design contributions welcome. No CI workflows are enabled at bootstrap.
+**Terms and Conditions Apply** · Every dungeon upgrade carries fine print. Unlimited arrows come with a wolf every thirty seconds. Can a player turn the wolf into an advantage?
+
+**The Floor Is Soup** · A restaurant tilts one degree each turn. Move bread baskets to absorb the flood before it reaches a critic. We [compiled a tiny Commodore 64 experiment](docs/research/legacy.md) to check whether this ridiculous premise could fit.
+
+## Build from source
+
+Use Rust 1.95 or later and the native build tools for your OS. Cargo needs the dependencies cached for an offline build. Once built, ordinary use requires no model, account, API, subscription or network.
+
+```sh
+cargo run --locked -- review
+cargo run --locked --features desktop --bin ideate-desktop
+cargo run --locked --no-default-features -- roll --seed 42 --count 10
+```
+
+For the commands below, install the binaries locally with `cargo install --locked --path . --features desktop` or use the corresponding Cargo commands. Add `local-ai` to the feature list only for the optional model commands. [Build and test instructions](docs/validation.md)
+
+## Discover and Collection
+
+**Keep** saves, **Delete** dismisses and **Undo** reverses the last ten decisions across restarts. Collection is searchable and stored locally. A deleted card never deletes a project. **More like this** searches for another pitch in the same family. Browse with the keyboard in either interface.
+
+The default aims for **3 grounded, 5 twisted and 2 wild** cards per ten. One slot tries a retro route if eligible. Change the era, limit the tone or pin any combination of filters. Leave the rest to the seed. Start with a name, language, stack, platform or creative constraint.
+
+```sh
+ideate review --kind game --platform android
+ideate roll --platform ios,android --language rust --kind game --seed 42 --count 5
+ideate roll --start language --language fortran --tone wild
+ideate roll --era retro --platform amiga
+ideate routes --platform web --kind game --format json
+ideate hunt --max-attempts 12000 --seed 42
+```
+
+A shiny gets a small star mark and a text label. The chance is one in 12,000 eligible rolls. Rarity never improves the recommendation. A replay preserves the result. [Discovery and creative methods](docs/discovery.md)
+
+## The intelligence lives in the catalog
+
+[89 original ideas, 101 variations and 95 documented routes](catalog/README.md) cover current phones and desktops, browser games, cloud and self-hosted services, boards, C64, Amiga, classic Macintosh and more. Every eligible route has prerequisites, limitations, sources and a platform test. Filters require a single route that covers every requested target. Inspect the reason to build it, the first real behavior and what could break. A documented route still needs a device test.
+
+The interface and built-in pitches are in English. Some cards draw on different languages, places and eras. [Culture and perspectives](docs/research/perspectives.md) · [Language support and gaps](docs/research/languages.md)
+
+## A thousand rolls before breakfast
+
+```sh
+ideate batch --path overnight --seed 42 --count 1000 --top 12
+ideate-desktop --batch overnight --finalists
+ideate-desktop --batch overnight
+```
+
+Use `ideate models` or the desktop Local AI menu to detect available local tools on request. The offline shortlist rewards variety. The raw batch preserves every roll. Multiple rolls can explore the same premise. Optionally ask an installed local model to select and expand a few finalists, or generate concept images through a separate local image server. [Overnight workflow, recommended models and cost controls](docs/models.md)
+
+## From a card to a project
+
+```sh
+ideate collection --format markdown
+ideate brief --seed 42 --index 0 --format json > idea.json
+ideate validate --idea idea.json
+ideate init --idea idea.json --path my-new-project
+```
+
+The last command creates a **new local Git repository** with the card, README and research plan. No remote, push, package installation or generated code execution. The [portable skill](skills/ideate/SKILL.md) instructs a coding agent to preserve the central interaction, check current language and platform guidance, document research and build through practical acceptance tests when requested.
+
+Pi, Hermes, Codex, Antigravity, Claude Code and Grok Build are [integration targets](docs/harness-adapters.md). A host controls its tools and quota. Ideate has no direct paid fallback. [Build workflow](docs/harness-workflow.md) · [MCP and integration evidence](docs/research/integrations.md)
+
+## Native appearance
+
+![Ideate showing Terms and Conditions Apply in light Amber](docs/screenshots/light.png)
+
+System, Light and Dark pair with Neutral, Paper, Graphite, Green glow and Amber. The [transparent mark](assets/mark.png) takes the palette color, rests when idle, pulses on a new roll and celebrates Keep. Reduce motion turns the effects off. Load a [custom paired palette](docs/themes.md) inspired by Omarchy. No browser wrapper.
+
+[Roadmap and issues](ROADMAP.md) · [Architecture](docs/architecture.md) · [Research library](docs/research.md) · [Card schema](schema/card-v1.json) · [Apache-2.0](LICENSE)

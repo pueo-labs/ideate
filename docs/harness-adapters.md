@@ -1,26 +1,50 @@
-# Harness adapters: local-first, design-stage
+# Connecting Ideate to a coding agent
 
-The portable [Ideate skill](../skills/ideate/SKILL.md) packages the workflow once. A user installs it deliberately; there is no auto-install, model provider configuration change or blanket permission. Current upstream docs were checked December 23, 2026. Integration smoke tests are outstanding; command below refers to each host's documented skill mechanism, not a released Ideate integration.
+[Portable skill](../skills/ideate/SKILL.md) | [Build workflow](harness-workflow.md) | [Integration research](research/integrations.md)
 
-| Host | Documented entry point | Planned Ideate adapter |
-|---|---|---|
-| Google Antigravity | Agent skill named `ideate` in a configured workspace/user skill directory; the slash command is `/ideate`. Legacy IDE workflows also support slash names. | Prefer the skill mechanism; optionally a thin workflow shim if needed. User types `/ideate`, reviews candidates, chooses one, and separately asks to build. |
-| Pi | Discover skill under `.agents/skills/ideate/SKILL.md` or configured skill locations; explicit `/skill:ideate`. | Same portable skill. Optional Pi prompt template can alias `/ideate` after a real test, not a requirement. |
-| Claude Code | `SKILL.md` under supported skills directory, typically `.claude/skills/ideate/`; invoke `/ideate`. | Same skill, no model/provider assumptions. |
-| Codex | Supported skill discovery, manual invocation via `$ideate` or skill picker; plugin packaging optional. | Same skill; use the local CLI as a tool, without requiring network. |
-| Other local harnesses | Shell/subprocess or Rust library; optional local MCP stdio server after implementing and testing. | Pass bounded JSON request and consume typed JSON/JSONL result, exact exit statuses and stderr diagnostics. |
+Use one skill for the workflow and the Rust engine for reproducible results. The skill directory in this repository is source material. A host must discover it and be able to reach the executable, server or a selected card file. A remote agent may have none of the files on your laptop.
 
-## Local harness path
+## Target hosts
 
-For users wanting no provider charges, the standalone generator is the stable path. An external Pi session can optionally connect to an already installed local model server; Pi's official docs describe direct llama.cpp integration and compatible endpoints for Ollama, LM Studio and vLLM. Pick a local model/tool only if already available and suitable, with user control of model configuration. No assertion that every model handles coding accurately, no automatic model download or provider selection, no paid fallback, and no hidden network dependency in Ideate. Hardware/energy costs and model license remain the user's consideration. If research is permitted, use freely accessible primary sources; if offline, report freshness limits. Paywalled, remote-only and paid sources are not required.
+Documentation reviewed December 23, 2026. The following are setup candidates. End-to-end Ideate qualification is outstanding for all six hosts. A documented discovery path establishes only how to load instructions.
 
-## Acceptance
+| Host | Candidate location for the `ideate` folder | Explicit invocation |
+| --- | --- | --- |
+| [Pi](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/skills.md) | Project `.agents/skills/` | `/skill:ideate` |
+| [Hermes Agent](https://hermes-agent.nousresearch.com/docs/user-guide/features/skills) | Active profile's skills directory or configured `skills.external_dirs` | `/ideate` |
+| [Codex CLI or IDE](https://developers.openai.com/codex/skills/) | Project `.agents/skills/` | `$ideate` or skill picker |
+| [Antigravity](https://antigravity.google/docs/skills/) | Workspace `.agents/skills/` | `/ideate` with slash invocation enabled |
+| [Claude Code](https://code.claude.com/docs/en/skills) | Project `.claude/skills/` | `/ideate` or the plugin's namespaced command |
+| [Grok Build terminal](https://docs.grok.com/build/features/skills-plugins-marketplaces) | Project `.grok/skills/` | `/ideate` with user invocation enabled |
 
-Test one concrete flow from each qualified entry point: discover the skill, generate a seeded batch with explicit constraints, validate and classify, keep/cull/lock/reroll, export ten retained ideas, expand one locally, then build only that one after explicit instruction. Use the same JSON fixture from CLI and host, test local-only with a suitable existing model, capture tool invocation and result schema, ensure no network/paid fallback and that no unintended repository/file writes occur. Record host version, operating system, exact invocation, model/source type, failures and recovery. Do not claim support merely because the host recognizes Markdown.
+Install the whole folder deliberately, keeping `SKILL.md` directly inside `ideate/`. Check which copy the host loaded. Follow the [Agent Skills format](https://agentskills.io/specification). A host plugin can package the skill and a server configuration. Distribute only tested manifests and identify which host version each supports. CLI users can skip skill installation entirely.
 
-Primary references:
-- [Antigravity agent skills](https://antigravity.google/docs/skills/), [slash commands](https://antigravity.google/docs/slash-commands/), [IDE workflows](https://antigravity.google/docs/ide/workflows/), [workflow-to-skills migration](https://antigravity.google/docs/migration/workflows-to-skills/)
-- [Pi skills](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/skills.md), [Pi local model configuration](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/models.md)
-- [Claude Code skills](https://code.claude.com/docs/en/skills)
-- [Codex skills](https://learn.chatgpt.com/docs/build-skills), [OpenAI skill authoring](https://developers.openai.com/plugins/build/skills)
-- [Agent Skills specification](https://agentskills.io/specification), [MCP tools](https://modelcontextprotocol.io/specification/2026-07-28/server/tools)
+## Connecting the engine
+
+**Shell access.** Run the executable directly with an argument array. Parse JSON only after checking the process status. Keep diagnostics separate. This is the baseline fixture.
+
+```sh
+ideate roll --count 10 --seed 42 --format json
+ideate brief --seed 42 --index 0 --format json
+```
+
+**Local MCP.** Configure a stdio server in a compatible client. Use the trusted absolute path to the Ideate executable as the command and `["mcp"]` as its arguments. The equivalent launch is `ideate mcp`. Use the host's own configuration format. No HTTP listener or model credentials are needed by the engine.
+
+| Tool | Example arguments | Result to inspect |
+| --- | --- | --- |
+| `ideate_routes` | `{}` | Available implementation routes and their limits |
+| `ideate_roll` | `{"seed":42,"count":10}` | Compare the cards with the CLI fixture |
+| `ideate_hunt` | `{"seed":42,"max_attempts":12000}` | Report the outcome even when there is no shiny |
+| `ideate_brief` | `{"seed":42,"index":0}` | Compare the selected card with the original roll |
+
+Use `kind`, `platform`, `language`, `stack` and `capability` to narrow routes. Roll, hunt and brief also accept `tone` and `start`. Carry the same selectors into the brief to preserve the original choice.
+
+Read [tools/list](https://modelcontextprotocol.io/specification/2026-07-28/server/tools) before calling. Respect advertised fields and bounds. Use `structuredContent.data` on success and surface tool errors. Compare the underlying payload rather than the transport envelope. The four tools are read-only. Collection changes, starting a build and creating a repository belong outside this server. For filters or hunt sizes unavailable in a client, use the matching CLI call or explain the limitation.
+
+**File handoff.** A selected card and its constraints suffice for a planning session on another machine. Share only the agreed material. Treat generated text as untrusted input. File access alone cannot establish a new roll.
+
+## Providers and testing
+
+The host controls its credentials, model, quota and network use. A [Pi local model](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/models.md) is one candidate. Local text, local image generation, hosted search and coding access are separate capabilities. Test offline use with outbound traffic blocked. Report unavailable tools or exhausted quota without downloading weights, switching providers or spending money automatically.
+
+For each host record date, OS, executable version or commit, host version, skill source, transport, model route and observed results. Check discovery, the two fixture commands, an impossible filter and missing binary handling. Exercise a real Keep, restart and Undo in Ideate separately. Hand off only the selected card and run one authorized build in a disposable workspace. Verify that missing credentials and offline failures leave the selection intact. Test protocol compatibility with independent clients before advertising it. See the [qualification matrix](research/integrations.md#qualification-plan).

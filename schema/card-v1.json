@@ -1,0 +1,242 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Ideate 0.1 programmatic card",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "engine",
+    "idea",
+    "title",
+    "premise",
+    "user",
+    "why",
+    "slice",
+    "test",
+    "family",
+    "kind",
+    "language",
+    "platform",
+    "start",
+    "id",
+    "lens",
+    "variation",
+    "seed",
+    "index",
+    "catalog",
+    "tone",
+    "shiny",
+    "filter",
+    "route"
+  ],
+  "properties": {
+    "engine": {
+      "type": "string",
+      "minLength": 1
+    },
+    "idea": {
+      "type": "string",
+      "minLength": 1
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "premise": {
+      "type": "string",
+      "minLength": 1
+    },
+    "user": {
+      "type": "string",
+      "minLength": 1
+    },
+    "why": {
+      "type": "string",
+      "minLength": 1
+    },
+    "slice": {
+      "type": "string",
+      "minLength": 1
+    },
+    "test": {
+      "type": "string",
+      "minLength": 1
+    },
+    "family": {
+      "type": "string",
+      "minLength": 1
+    },
+    "kind": {
+      "type": "string",
+      "minLength": 1
+    },
+    "language": {
+      "type": "string",
+      "minLength": 1
+    },
+    "platform": {
+      "type": "string",
+      "minLength": 1
+    },
+    "start": {
+      "type": "string",
+      "minLength": 1
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{16}-[0-9]+$"
+    },
+    "lens": {
+      "type": "string"
+    },
+    "variation": {
+      "type": "string"
+    },
+    "seed": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{16}$"
+    },
+    "index": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "catalog": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "tone": {
+      "enum": [
+        "grounded",
+        "twisted",
+        "wild"
+      ]
+    },
+    "shiny": {
+      "type": "boolean"
+    },
+    "filter": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "family",
+        "language",
+        "platform",
+        "era",
+        "stack",
+        "tone",
+        "start",
+        "capability"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string"
+        },
+        "family": {
+          "type": "string"
+        },
+        "language": {
+          "type": "string"
+        },
+        "platform": {
+          "type": "string"
+        },
+        "era": {
+          "type": "string"
+        },
+        "stack": {
+          "type": "string"
+        },
+        "tone": {
+          "type": "string"
+        },
+        "start": {
+          "type": "string"
+        },
+        "capability": {
+          "type": "string"
+        }
+      }
+    },
+    "route": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kinds",
+        "languages",
+        "targets",
+        "capabilities",
+        "requires",
+        "limits",
+        "sources",
+        "test"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kinds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1
+        },
+        "languages": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1
+        },
+        "targets": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1
+        },
+        "capabilities": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1
+        },
+        "requires": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1
+        },
+        "limits": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1
+        },
+        "test": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

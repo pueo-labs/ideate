@@ -1,0 +1,608 @@
+[
+  {
+    "id": "borrowed-minute",
+    "ideas": ["last-train-across"],
+    "rule": "Once per trip one train may take two steps by borrowing the other train's next turn. The dispatcher must name the lender before moving.",
+    "test": "Spend the loan at the siding and verify the lender waits exactly one turn. Reject a loan that would cross an occupied cell."
+  },
+  {
+    "id": "one-way-stones",
+    "ideas": ["the-long-way-home"],
+    "rule": "A stone can move again only after the water covers it. Place one low enough to recover later or build a permanent high path.",
+    "test": "Raise water above a low stone and confirm only that stone becomes movable again."
+  },
+  {
+    "id": "edible-handover",
+    "ideas": ["two-shifts"],
+    "rule": "Reserve one oven for a final batch that cleans a pan for the next shift but earns no sale. Decide when tomorrow is worth more than today.",
+    "test": "Run the same final order with and without the cleanup batch. Compare one lost sale against one extra clean pan."
+  },
+  {
+    "id": "the-conductors-seat",
+    "ideas": ["quiet-car"],
+    "rule": "Keep one empty seat where a passenger could move if a neighbor starts a call. Show which single disruption the seating plan can absorb.",
+    "test": "Simulate a call beside a quiet passenger and demonstrate one legal move without reseating anyone else."
+  },
+  {
+    "id": "one-subpoena",
+    "ideas": ["alibi-engine"],
+    "rule": "Before seeing either table, choose one witness whose statements the clerk must cross-reference for you. Work through the rest by hand.",
+    "test": "Change the subpoena and confirm the highlighted rows change while the unique solution stays fixed."
+  },
+  {
+    "id": "reference-check",
+    "ideas": ["exit-interview"],
+    "rule": "One departing monster can nominate its replacement. Choose whether to request a reference or keep the room vacant for a tactical retreat.",
+    "test": "Ask a departing guard for a referral and verify a recruit appears only in the vacated room on the next wave."
+  },
+  {
+    "id": "five-second-lawyer",
+    "ideas": ["small-claims-dungeon"],
+    "rule": "Spend one of the five replay slots on a photograph of the vase before the fight. It proves prior damage but costs one move of history.",
+    "test": "Break a chipped vase on the final move and confirm the photograph reduces damages without changing the responsible party."
+  },
+  {
+    "id": "a-plaque-too-far",
+    "ideas": ["reverse-archaeology"],
+    "rule": "Leave a single museum label beside an object. Future scholars trust its date but assume the object was found one layer higher.",
+    "test": "Label a buried spoon and check the inferred era changes while its actual burial coordinates remain fixed."
+  },
+  {
+    "id": "sentimental-value",
+    "ideas": ["lost-and-foundry"],
+    "rule": "One claimant accepts any replacement that retains the original handle. Decide whether to salvage it intact or melt it for a larger job.",
+    "test": "Salvage the handle, fulfill the claim and verify its material never appears in the molten stock."
+  },
+  {
+    "id": "fault-toll",
+    "ideas": ["conservation-of-trouble"],
+    "rule": "A repair cable can carry a second fault only in the opposite direction. Mark its last trip and plan a return path.",
+    "test": "Move one fault through a cable, reject the same direction for the next fault and allow a return trip with both faults accounted for."
+  },
+  {
+    "id": "bread-futures",
+    "ideas": ["the-floor-is-soup"],
+    "rule": "Choose a dry basket or a pre-soaked one. A full basket blocks a channel while a dry one absorbs soup until full.",
+    "test": "Route one unit into each basket in separate runs. Count the initial soaked volume and verify no liquid disappears."
+  },
+  {
+    "id": "the-view-committee",
+    "ideas": ["the-homeowners-association-at-the-end-of-the-world"],
+    "rule": "The inspector looks from one nominated house. A structurally legal gazebo earns a second permit only if its laser is hidden from that window.",
+    "test": "Test two sight lines against the same working deflector and grant the view permit to only one."
+  },
+  {
+    "id": "ghostwriter",
+    "ideas": ["please-haunt-responsibly"],
+    "rule": "Plant a rumor about the spoon before the viewing. The first visitor watches the spoon instead of the door, freeing a different route for the ghost.",
+    "test": "With the same camera phase, change only the rumor and verify the visitor faces a different cell for one turn."
+  },
+  {
+    "id": "room-service-fault",
+    "ideas": ["continental-breakfast"],
+    "rule": "Declare one tectonic plate a breakfast tray. Its first collision sacrifices the toast to save a unit of coffee.",
+    "test": "Compare the same collision with and without tray service and verify the toast protects coffee only once."
+  },
+  {
+    "id": "borrow-the-wake",
+    "ideas": ["breakwater"],
+    "rule": "Cut the motor and coast through a wave crest to bank one burst of speed. Spending it in the harbor makes braking harder.",
+    "test": "Cross a crest under power and while coasting. Confirm only the second run banks a burst and that one use empties it."
+  },
+  {
+    "id": "a-knot-in-the-middle",
+    "ideas": ["negative-space"],
+    "rule": "Tie a knot at a chosen point on the cable. Rings caught there score twice, so an off-center knot rewards riskier rotations.",
+    "test": "Catch the same ring at the knot and beside it. Award double points only at the knot and none on a wing strike."
+  },
+  {
+    "id": "borrowed-headlights",
+    "ideas": ["night-courier"],
+    "rule": "A flash can illuminate the road ahead or leave a chalk arrow at your current corner for the next run. Both cost one charge.",
+    "test": "Spend a charge on an arrow and restart. Verify the arrow persists at the right corner without changing the obstacle layout."
+  },
+  {
+    "id": "transferable-liability",
+    "ideas": ["terms-and-conditions-apply"],
+    "rule": "Shoot the fine print onto a wall to make that spot the next wolf's first destination. You give up one attack to set a trap.",
+    "test": "Redirect one wolf to the wall at second thirty and verify the next wolf targets the player again at second sixty."
+  },
+  {
+    "id": "professional-courtesy",
+    "ideas": ["the-last-health-bar"],
+    "rule": "Bow before a lunge to invite a faster attack. A clean dodge after a bow counts twice toward surrender.",
+    "test": "Compare two successful dodges on the same lunge and confirm the bow doubles surrender progress without touching shared health."
+  },
+  {
+    "id": "gravity-family-plan",
+    "ideas": ["gravity-is-a-subscription"],
+    "rule": "Split the five seconds of gravity between the astronaut and a loose cargo crate before launch. The crate can become a third landing pad.",
+    "test": "Allocate two seconds to the crate, exhaust its share and verify the astronaut still has exactly three seconds available."
+  },
+  {
+    "id": "renewal-stamp",
+    "ideas": ["late-fee"],
+    "rule": "Renew one falling book instead of catching it. It returns at the back of the queue with the latest due date.",
+    "test": "Renew the earliest title and confirm the other eleven retain their relative order and no extra copy appears."
+  },
+  {
+    "id": "fan-club-president",
+    "ideas": ["your-own-worst-fan"],
+    "rule": "Name one past slowdown the official photo stop. Its flowers are still an obstacle, but passing close enough earns a time credit.",
+    "test": "Drive past the marked flowers at two distances and award a credit only for the close pass without a collision."
+  },
+  {
+    "id": "the-fake-carrot",
+    "ideas": ["witness-protection-for-snowmen"],
+    "rule": "Plant one spare carrot in a sunny patch to distract a patrol. Recover it before you can wear that disguise again.",
+    "test": "Drop the carrot, check the patrol diverts and verify the corresponding disguise remains unavailable until pickup."
+  },
+  {
+    "id": "career-ladder",
+    "ideas": ["human-resources-cannon"],
+    "rule": "Offer one worker a promotion mid-flight. Their chair grows taller immediately, which changes where the next bounce lands.",
+    "test": "Replay an identical launch with and without promotion and show two distinct landing points from the changed chair height."
+  },
+  {
+    "id": "store-credit",
+    "ideas": ["a-very-large-receipt"],
+    "rule": "At a correct shelf, trade the usual receipt reduction for a coupon that doubles the next correct return.",
+    "test": "Bank a coupon, miss a shelf and then make two valid returns. Verify only the first valid return spends the coupon."
+  },
+  {
+    "id": "a-minute-to-spare",
+    "ideas": ["where-was-i"],
+    "rule": "Leave a second next step that takes under a minute. On return choose the quick action or the full task before opening the folder.",
+    "test": "Finish the quick step, restart and confirm the longer task still points to the original folder."
+  },
+  {
+    "id": "chain-of-custody",
+    "ideas": ["borrowed-back"],
+    "rule": "Let the borrower pass just the charger to someone else while retaining the drill. Track the person responsible for each missing part.",
+    "test": "Transfer the charger twice, return the drill and identify the last borrower as the only outstanding contact."
+  },
+  {
+    "id": "bag-goes-missing",
+    "ideas": ["packed-twice"],
+    "rule": "Pick one bag to lose in a rehearsal. Move a spare into another bag only when the rehearsal reveals a missing essential.",
+    "test": "Lose the bag holding both adapters, split them between bags and repeat. Confirm exactly one remains usable and the packing total stays two."
+  },
+  {
+    "id": "one-errand",
+    "ideas": ["small-print"],
+    "rule": "Group returns into one trip per store. Picking a trip date highlights the items that would lose their return window by then.",
+    "test": "Choose a date between two deadlines for the same shop. Flag only the earlier item and preserve both original dates."
+  },
+  {
+    "id": "the-unreliable-narrator",
+    "ideas": ["previously-on"],
+    "rule": "Mark a recap item as a prediction. At the next session reveal what you expected beside what actually happened.",
+    "test": "Save a prediction, record a contradictory outcome and verify both remain visible in chronological order."
+  },
+  {
+    "id": "send-a-delegate",
+    "ideas": ["meeting-tax"],
+    "rule": "Give one attendee the job of representing a group for just one agenda item. Compare the time saved with shortening the entire meeting.",
+    "test": "Replace four people with one delegate for ten minutes and verify the saving is thirty person-minutes while other items stay unchanged."
+  },
+  {
+    "id": "emergency-adapter",
+    "ideas": ["the-drawer-of-many-cables"],
+    "rule": "When a direct cable is missing, allow exactly one intermediate connector. Show both bin locations and any unverified compatibility.",
+    "test": "Find a two-cable candidate through a shared connector, reject a three-hop chain and label electrical support unknown."
+  },
+  {
+    "id": "the-last-portion",
+    "ideas": ["recipe-witness-protection"],
+    "rule": "Reserve one serving under its original name for the person who cooked. Aliases can compete only for the rest.",
+    "test": "Reserve one of five servings, reject an allocation of five to aliases and allow it after the reservation is released."
+  },
+  {
+    "id": "tiny-task-coalition",
+    "ideas": ["the-council-of-tiny-tasks"],
+    "rule": "Let two chores run together if the user says one is waiting time. Show a pairing that fits the current window beside the normal shortlist.",
+    "test": "Nest a five-minute task in a ten-minute wait and confirm the pair fits ten minutes only with explicit overlap enabled."
+  },
+  {
+    "id": "permit-exchange",
+    "ideas": ["the-department-of-unfinished-business"],
+    "rule": "Let an unused permit revive an abandoned project instead of opening a new one. Show its last unfinished action before the choice.",
+    "test": "Spend a permit to restore a retired project and verify the same permit cannot also create a new project."
+  },
+  {
+    "id": "gallery-of-alternatives",
+    "ideas": ["the-museum-of-things-i-almost-bought"],
+    "rule": "Place a thing you already own beside an exhibit. At review, decide whether that substitute did the job before counting the purchase as skipped.",
+    "test": "Link a substitute and check savings remain zero until an explicit skip. Count the skipped price exactly once."
+  },
+  {
+    "id": "condiment-parole",
+    "ideas": ["trial-by-fridge"],
+    "rule": "Nominate two jars for a single dinner. A jar earns a reprieve only if the cook confirms it actually reached the plate.",
+    "test": "Nominate two jars and confirm just one. Verify only its last-use date changes."
+  },
+  {
+    "id": "the-standing-ovation",
+    "ideas": ["sight-line"],
+    "rule": "Choose one spectator to stand during the finale. Find a seat where that person's standing height still leaves all other views clear.",
+    "test": "Raise the same spectator in two locations and count a blocked view in only one."
+  },
+  {
+    "id": "negative-evidence",
+    "ideas": ["shadow-department"],
+    "rule": "Pick a region of the poster that must stay lit. A perfect silhouette now needs an unbroken hole for the key witness's eye.",
+    "test": "Compare two silhouettes above the overlap threshold and accept the bonus only when the marked eye is clear."
+  },
+  {
+    "id": "skip-a-floor",
+    "ideas": ["elevator-pitch"],
+    "rule": "Release a caught floor as a counterweight to slow the elevator for a difficult pass. You lose its room permanently.",
+    "test": "Drop one of two attached floors and verify speed decreases, the room count drops by one and the same floor cannot be spent twice."
+  },
+  {
+    "id": "the-curators-tour",
+    "ideas": ["museum-after-hours"],
+    "rule": "Choose which statue gets a temporary exhibit label. The guard pauses to read it once, creating a window to turn the other statue.",
+    "test": "Move the label between runs and verify the guard stops at the chosen statue for exactly one patrol cycle's reading break."
+  },
+  {
+    "id": "moon-valet",
+    "ideas": ["parallel-parking-a-planet"],
+    "rule": "Spend one of the three impulses to adjust a moon's orbital phase instead of steering the planet. Watch the parking gap move.",
+    "test": "Adjust the nearer moon and verify the other moon and planet keep their trajectories while only two impulses remain."
+  },
+  {
+    "id": "rename-rehearsal",
+    "ideas": ["export-detective"],
+    "rule": "Propose a single header alias and preview which import errors it resolves. Count newly ambiguous columns before accepting a mapping.",
+    "test": "Map one old name to a replacement and verify missing-column warnings clear while both invalid numeric cells remain visible."
+  },
+  {
+    "id": "the-canary-field",
+    "ideas": ["quiet-diff"],
+    "rule": "Nominate one normally ignored timestamp as a canary. Flag time going backward while continuing to suppress ordinary timestamp differences.",
+    "test": "Introduce one backwards timestamp among a hundred forward changes and verify one timing alert alongside the original status difference."
+  },
+  {
+    "id": "desert-island-folder",
+    "ideas": ["file-family-reunion"],
+    "rule": "Pick a folder to take offline. Report which duplicate groups would disappear from every remaining folder without moving any files.",
+    "test": "Remove one folder from the preview and identify a group found only there while retaining a group with an outside copy."
+  },
+  {
+    "id": "two-correct-answers",
+    "ideas": ["the-typo-census"],
+    "rule": "Mark a close pair as intentionally distinct in one column. The same spelling difference elsewhere still deserves review.",
+    "test": "Exempt a pair in the names column and verify the identical pair remains flagged in the product column."
+  },
+  {
+    "id": "first-time-baker",
+    "ideas": ["the-great-log-bake-off"],
+    "rule": "Switch the prize from most new warnings to longest clean streak broken. Supply the earlier build summaries locally.",
+    "test": "Compare a module with one warning after five clean builds against one with four recurring warnings and verify the winner changes."
+  },
+  {
+    "id": "the-retry-budget",
+    "ideas": ["retry-ledger"],
+    "rule": "Set an attempt budget per job type. Offer a view of jobs that eventually recovered but exhausted the budget along the way.",
+    "test": "With a budget of two, succeed on attempt three after duplicate events. Show one recovered job and exactly one excess attempt."
+  },
+  {
+    "id": "pass-without-penalty",
+    "ideas": ["the-spare-seat"],
+    "rule": "Let the first person pass once and take second place for the next offer. Passing twice sends them to the back.",
+    "test": "Pass once in a three-person queue and check the next offer changes hands. Repeat the pass and verify nobody has two places."
+  },
+  {
+    "id": "rain-shadow",
+    "ideas": ["build-weather"],
+    "rule": "Exclude one stage from a hypothetical forecast to see which independent failure would become the main problem.",
+    "test": "Hide the dominant failure cluster in the preview and verify the runner-up becomes visible while all original job IDs remain retrievable."
+  },
+  {
+    "id": "matching-socks-paradox",
+    "ideas": ["the-bureau-of-missing-socks"],
+    "rule": "Let an owner declare two identical missing socks. One sighting can satisfy only one of those claims, even if both match perfectly.",
+    "test": "Submit one found listing against a two-sock request and verify one claim remains after confirming the match."
+  },
+  {
+    "id": "the-shortest-open",
+    "ideas": ["door-left-open"],
+    "rule": "Use the existing switch to distinguish a quick close and reopen from the end of a session. Offer a second steady signal pattern for repeated openings after the normal delay.",
+    "test": "Reopen within two seconds and check the light stays off until thirty new continuous seconds have passed. Verify the repeated-opening pattern differs."
+  },
+  {
+    "id": "wrong-number-collect",
+    "ideas": ["wrong-number"],
+    "rule": "Hold a destination button to request a replay of one greeting. The caller reverses the notes on repeat, giving a second clue without naming the destination.",
+    "test": "Replay a three-note call and verify reversed order in both light and sound. Confirm holding never submits an answer."
+  },
+  {
+    "id": "the-last-five-minutes",
+    "ideas": ["desk-traffic"],
+    "rule": "A long press while busy reserves a brief ask-later period after the busy timer ends. A short press still cycles the sign immediately.",
+    "test": "Queue the extension and verify busy ends at the original minute, followed by ten seconds of ask later and then open."
+  },
+  {
+    "id": "second-opinion",
+    "ideas": ["the-oracle-of-usb"],
+    "rule": "Hold for two beats to request a second opinion. The oracle answers confidently only if both release attempts fell within the timing window.",
+    "test": "Compare two accurate releases against one accurate and one late release. Verify only the first pair gets the confident response."
+  },
+  {
+    "id": "the-moving-witness",
+    "ideas": ["trace-table"],
+    "rule": "Choose a second reference point after alignment. The first stays pinned while a distance readout tells you how far the second feature drifted.",
+    "test": "Align the first markers and offset the second pair by four pixels. Confirm the readout remains four through an opacity change."
+  },
+  {
+    "id": "ink-in-escrow",
+    "ideas": ["ink-allowance"],
+    "rule": "Set aside the last quarter of the ink for a signature. Release the reserve only when you declare the drawing finished.",
+    "test": "Protect twenty-five of a hundred pixels, stop a long stroke at seventy-five and verify signing unlocks exactly the remaining twenty-five."
+  },
+  {
+    "id": "echo-with-a-memory",
+    "ideas": ["echo-brush"],
+    "rule": "Freeze one echo before moving the pivot. The frozen copy becomes a reference while the other two keep following the brush.",
+    "test": "Move the pivot twice and verify one frozen transform and the original stroke remain unchanged while the two live copies move."
+  },
+  {
+    "id": "the-appeals-board",
+    "ideas": ["the-committee-for-straight-bananas"],
+    "rule": "Appeal a rejected banana by marking a short stem for exclusion. The inspector publishes the original and revised verdicts side by side.",
+    "test": "Exclude a crooked tip from a straight body and show a passing appeal. Reject any appeal that excludes more than a tenth of the stroke."
+  },
+  {
+    "id": "encore-insurance",
+    "ideas": ["last-good-take"],
+    "rule": "Mark one passage inside the saved minute as the likely highlight. Export the full minute or just the marked phrase without overwriting the original.",
+    "test": "Mark seconds ten through fifteen of the saved minute. Export five seconds and compare both boundaries with the unchanged original."
+  },
+  {
+    "id": "silent-conductor",
+    "ideas": ["one-thumb-orchestra"],
+    "rule": "Choose one instrument to sit out a bar. Keep tapping through the silence to bring it back on the next downbeat.",
+    "test": "Mute the second sample for four beats and verify it returns on beat five while the remaining parts never drift."
+  },
+  {
+    "id": "blind-audition",
+    "ideas": ["practice-doppelganger"],
+    "rule": "Hide the dates and randomly swap the two takes between ears. Choose the steadier performance before revealing when it was recorded.",
+    "test": "Force each channel assignment in turn and verify choosing the same recording reveals the same date in both cases."
+  },
+  {
+    "id": "save-the-standing-ovation",
+    "ideas": ["the-applause-accountant"],
+    "rule": "Pledge a portion of the applause allowance to the finale. An early laugh can use only the unreserved balance.",
+    "test": "Reserve three of ten seconds and request eight early. Check that seven play now and exactly three remain for the finale."
+  },
+  {
+    "id": "apprentices-eye",
+    "ideas": ["the-last-order-book"],
+    "rule": "Write one instruction in the margin of the order book. Decades later the apprentice remembers that step and must improvise the rest.",
+    "test": "Choose a finishing note instead of a braiding note and verify the repair dialogue changes while the original training and wage outcomes stay intact."
+  },
+  {
+    "id": "corrections-by-mail",
+    "ideas": ["the-correction-desk"],
+    "rule": "Choose which of the three readers receives a personal correction. The recipient can amend one already forwarded account.",
+    "test": "Send the note to the reader who forwarded the original, then to a different reader. Verify only the first route corrects the forwarded copy."
+  },
+  {
+    "id": "the-last-connection",
+    "ideas": ["one-more-stop"],
+    "rule": "Let one rider offer to walk an extra stop. Before accepting, show which connection that walk saves and how much sleep it costs.",
+    "test": "Choose the alternate stop and confirm one transfer becomes reachable at the advertised walking cost without changing the bus departure."
+  },
+  {
+    "id": "the-other-clock",
+    "ideas": ["meet-me-kal"],
+    "rule": "Choose whether to ask when the note was written or when it arrived. A delivery across midnight makes those different reference days.",
+    "test": "Delay the same future-tense message past midnight and verify the reunion stays on the day after writing even when that day is now today."
+  },
+  {
+    "id": "the-secondhand-witness",
+    "ideas": ["the-evidence-suffix"],
+    "rule": "Spend one follow-up on the speaker or the person they quote. Reveal when two apparently independent accounts share a single source.",
+    "test": "Trace both paths to the same ticket and confirm it counts as one piece of evidence even after both interviews."
+  },
+  {
+    "id": "prop-on-loan",
+    "ideas": ["a-fan-with-an-alibi"],
+    "rule": "Lend the fan to one character for a scene. The next speaker must mime the missing object, giving the audience a clue about who kept it.",
+    "test": "Lend the fan as a key and verify the borrower can open the door while the narrator still remembers the original key routine."
+  },
+  {
+    "id": "the-answer-comes-first",
+    "ideas": ["four-lines-to-make-peace"],
+    "rule": "Let a player privately choose the reply they hope to receive. After the exchange show how each opening could have led somewhere else.",
+    "test": "Choose the same desired reply with both openings. Confirm only one path matches the wish and the other keeps its original response."
+  },
+  {
+    "id": "correction-in-the-margin",
+    "ideas": ["the-whole-thread"],
+    "rule": "You have room for one annotation before the thread reopens. Choose a timestamp or a missing subject and see which readers revise their interpretation.",
+    "test": "Attach each annotation to the same excerpt and confirm different readers reconsider before the full exchange is revealed."
+  },
+  {
+    "id": "weatherproof-testimony",
+    "ideas": ["the-third-verdict"],
+    "rule": "Use one hearing to record a deposition for a season when the witness will be absent. The recording cannot answer a follow-up.",
+    "test": "Record the snowman before summer and replay one answer at the summer hearing. Verify new questions remain unavailable."
+  },
+  {
+    "id": "the-one-protected-word",
+    "ideas": ["terms-of-endearment"],
+    "rule": "Circle a single word neither spellchecker may edit. Spend that protection on a name or rescue the one verb holding the ceremony together.",
+    "test": "Protect the same verb through two dictionary changes and verify it survives while an adjacent word still changes."
+  },
+  {
+    "id": "the-return-trip",
+    "ideas": ["thermostat-sideways"],
+    "rule": "The divider sends the lightest dish on the far shelf back whenever you move something sideways. Choose the counterweight before pressing Pord.",
+    "test": "Transfer a pie opposite two differently weighted dishes and confirm only the lighter one returns. Every dish keeps its original temperature."
+  },
+  {
+    "id": "the-machine-or-the-maker",
+    "ideas": ["the-buggy-whip-pivot"],
+    "rule": "Lease out one idle machine for immediate cash or keep it available for a rush order requiring two different skills.",
+    "test": "Lease the machine in week two, verify the cash credit appears once and show why the rush job cannot start until the lease ends."
+  },
+  {
+    "id": "closing-time",
+    "ideas": ["market-day-math"],
+    "rule": "At closing, delivery order reverses. Choose the one stall that may stay open while everyone else wheels stock back out.",
+    "test": "Clear eleven stalls in reverse order and verify the remaining stall still connects to an entrance without a cart blocking the aisle."
+  },
+  {
+    "id": "absentee-spam",
+    "ideas": ["the-unread-republic"],
+    "rule": "Grant one unopened message a proxy vote for its folder. Read the proxy to dissolve the whole voting bloc in one dramatic click.",
+    "test": "Give three unread messages a proxy and verify they contribute exactly three votes. Open the proxy and restore the other two individual ballots."
+  },
+  {
+    "id": "packing-amnesty",
+    "ideas": ["the-lost-dimension"],
+    "rule": "Declare one object essential before packing. It can ride in the cab, but must come out first and cannot be swapped mid-trip.",
+    "test": "Place the nominated object in the cab and verify it consumes no truck cell. Reject a second nomination after loading starts."
+  },
+  {
+    "id": "the-chant-conductor",
+    "ideas": ["six-seven-inning"],
+    "rule": "Choose when to bank a two-point shot. Spend it to skip the chant or save it and use the inevitable gravity flip to reach the ceiling goal.",
+    "test": "Bank the shot at five points, reach six and compare spending it with scoring normally. Verify the bank empties only on use."
+  },
+  {
+    "id": "pinned-comment",
+    "ideas": ["the-comment-section"],
+    "rule": "Pin a reply to the screen before negotiating peace. The merged platform inherits the pinned height, so even the losing side can choose the landing.",
+    "test": "Pin opposite sides of the same argument in two runs and check the resulting platform heights differ by the original gap."
+  },
+  {
+    "id": "the-polite-shortcut",
+    "ideas": ["last-ferry"],
+    "rule": "Ring a bell once to open a temporary gap in one queue. The displaced passengers join the other queue further down the pier.",
+    "test": "Ring beside the first queue, verify its gap opens briefly and count the same passengers joining the second line."
+  },
+  {
+    "id": "the-call-sheet",
+    "ideas": ["names-as-given"],
+    "rule": "Let each guest supply a separate pronunciation cue. Choose a private usher sheet or public seating labels from the same records.",
+    "test": "Print both views and verify the pronunciation cue appears only on the usher sheet while original names and seat codes remain identical."
+  },
+  {
+    "id": "an-encore-in-reserve",
+    "ideas": ["the-cordel-line"],
+    "rule": "Hold back one booklet as a surprise encore. After the third reading, reveal its title and credit only if the organizer opts in.",
+    "test": "Check the public program has three entries, then add the encore and verify exactly one credited fourth entry appears."
+  },
+  {
+    "id": "who-would-say-it",
+    "ideas": ["the-almost-dictionary"],
+    "rule": "Hide contributor names and choose the interpretation that fits a new situation. Reveal both accounts afterward without declaring a universal winner.",
+    "test": "Use one phrase in two contexts and verify each choice reveals the original attributions without modifying either definition."
+  },
+  {
+    "id": "the-handoff-window",
+    "ideas": ["out-of-office-for-objects"],
+    "rule": "Choose the earliest time you can collect a loan. Prefer waiting for the original when its return beats a longer journey to a substitute.",
+    "test": "Enter two pickup times and reverse them. Confirm the earlier eligible tool moves first and inadequate tools remain excluded."
+  },
+  {
+    "id": "the-missing-note",
+    "ideas": ["across-the-gap"],
+    "rule": "Mute one note of a chosen signal and ask listeners to recover the message. Compare which missing position causes the most confusion.",
+    "test": "Remove the middle note in a four-signal trial and verify the shortened pattern retains its original answer key and separate error count."
+  },
+  {
+    "id": "the-unfair-subtitle",
+    "ideas": ["excuse-me-in-four-keys"],
+    "rule": "Choose a deliberately misleading subtitle for one take. Compare how often the same delivery gets a different interpretation with the text hidden.",
+    "test": "Present the same clip with and without the subtitle. Store both guesses separately and reveal the same intended scene each time."
+  },
+  {
+    "id": "the-badge-printers-veto",
+    "ideas": ["accent-audit"],
+    "rule": "Supply a list of characters a particular printer cannot render. Offer a separate display spelling only for affected badges and preserve the submitted name.",
+    "test": "Mark one accented character unsupported, approve a display alias and verify the original name remains intact in the source report."
+  },
+  {
+    "id": "the-missing-intermediary",
+    "ideas": ["the-citation-excavator"],
+    "rule": "Hide one quoted revision to simulate a missing post. Report the range where punctuation could have changed instead of naming a single culprit.",
+    "test": "Hide the earliest three-mark revision and show the wider interval. Restore the revision and recover the original exact attribution."
+  },
+  {
+    "id": "one-move-ahead",
+    "ideas": ["last-train-across", "the-long-way-home", "small-claims-dungeon", "conservation-of-trouble", "the-floor-is-soup", "please-haunt-responsibly", "continental-breakfast", "thermostat-sideways", "the-lost-dimension"],
+    "rule": "Commit your next move before the current turn resolves. A move made impossible by the new state becomes a visible wait.",
+    "test": "Queue a legal move that becomes blocked and verify one wait is recorded without changing the board illegally."
+  },
+  {
+    "id": "one-square-off-limits",
+    "ideas": ["last-train-across", "the-long-way-home", "quiet-car", "the-floor-is-soup", "the-homeowners-association-at-the-end-of-the-world", "market-day-math"],
+    "rule": "Reserve one normally usable cell before planning. Find a solution without touching it or release the reservation and lose the bonus.",
+    "test": "Reserve a cell on a known solution, run the same plan and verify exactly which step or placement loses the bonus."
+  },
+  {
+    "id": "no-credit",
+    "ideas": ["two-shifts", "lost-and-foundry", "the-buggy-whip-pivot"],
+    "rule": "Mark one future order as uncertain. Before seeing whether it arrives, choose how much capacity to reserve for it.",
+    "test": "Play the same plan once with the order present and once without. Verify unused capacity earns no phantom sale."
+  },
+  {
+    "id": "one-pause-to-plan",
+    "ideas": ["breakwater", "night-courier", "witness-protection-for-snowmen", "last-ferry"],
+    "rule": "Grant one scouting pause that freezes the clock and shows where moving obstacles will be one second later. Decide when to spend it.",
+    "test": "Compare predicted positions with one second of unchanged play and confirm a second scouting request provides no preview."
+  },
+  {
+    "id": "letter-to-yourself",
+    "ideas": ["where-was-i", "previously-on", "the-department-of-unfinished-business"],
+    "rule": "Write one question and a prediction for your next visit. Answer the question before revealing your earlier prediction or choose to skip it.",
+    "test": "Save a prediction, reopen the entry and confirm the new answer and old prediction remain separate after a second restart."
+  },
+  {
+    "id": "one-label-only",
+    "ideas": ["borrowed-back", "packed-twice", "the-drawer-of-many-cables", "trial-by-fridge", "out-of-office-for-objects"],
+    "rule": "Give one item a temporary priority label. Moving it to another item must reveal the previous holder before transferring the label.",
+    "test": "Assign the label twice, cancel a transfer and verify only the original item remains marked. Accept the transfer and verify the reverse."
+  },
+  {
+    "id": "one-line-budget",
+    "ideas": ["export-detective", "quiet-diff", "the-typo-census", "the-great-log-bake-off", "accent-audit", "the-citation-excavator"],
+    "rule": "Allow only one finding on the first output line. Choose earliest occurrence or most frequent problem and print the omitted count.",
+    "test": "Use a fixture where the first problem occurs once and another occurs three times. Verify the leading finding changes while totals stay fixed."
+  },
+  {
+    "id": "one-stroke-challenge",
+    "ideas": ["ink-allowance", "echo-brush", "the-committee-for-straight-bananas"],
+    "rule": "Choose a single continuous stroke as the entire drawing. Lifting the pointer closes the attempt and the artist may keep it or try again.",
+    "test": "Lift halfway through the drawing, reject a second stroke and verify retry clears only the current attempt."
+  },
+  {
+    "id": "listen-before-looking",
+    "ideas": ["last-good-take", "practice-doppelganger", "across-the-gap", "excuse-me-in-four-keys"],
+    "rule": "Hide descriptive labels during the first playback. Let the listener bookmark a moment before revealing its source.",
+    "test": "Mark the midpoint of an anonymous clip, reveal the source and confirm the marker still identifies the same sample."
+  },
+  {
+    "id": "the-last-line-first",
+    "ideas": ["the-last-order-book", "the-correction-desk", "one-more-stop", "meet-me-kal", "the-evidence-suffix", "a-fan-with-an-alibi", "four-lines-to-make-peace", "the-whole-thread", "the-third-verdict", "terms-of-endearment"],
+    "rule": "Show one possible final sentence before the opening scene. Choose whether to pursue it or make it impossible.",
+    "test": "Follow two paths from the same opening and verify only one reaches the promised sentence. Record which choice closed it off."
+  },
+  {
+    "id": "two-sides-of-the-counter",
+    "ideas": ["the-last-order-book", "the-correction-desk", "one-more-stop", "the-evidence-suffix", "the-whole-thread"],
+    "rule": "Retell the final decision in one paragraph from the person who absorbed its cost. Choose whose version appears first.",
+    "test": "Read the two accounts in opposite orders and verify the underlying decision and consequences remain identical."
+  },
+  {
+    "id": "no-moving-the-witness",
+    "ideas": ["sight-line", "shadow-department", "museum-after-hours"],
+    "rule": "Choose a single point of view and judge your arrangement from it before inspecting the scene from elsewhere. A wrong prediction costs one bonus.",
+    "test": "Make a prediction, inspect a second angle and verify the original viewpoint is still used to score the prediction."
+  }
+]

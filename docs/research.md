@@ -1,9 +1,19 @@
 # Research notes (2026-12-23)
 
-The opportunity is **a buildable idea generator**, not another AI text box or another random combination spinner. This project is design-stage.
+Ideate pairs original pitches with implementation routes that have explicit constraints and test plans. Evidence varies from published capabilities to local experiments. See [validation](validation.md) for the distinction.
+
+## Research library
+
+- [Creative teams](research/creativity.md) compares independent work, critique and prototyping. It includes a 20-minute session and a proposed study of which ideas still matter two days later.
+- [Culture and perspectives](research/perspectives.md) explores historical and online humor, including a third direction for a familiar choice.
+- [The catalog](research/catalog.md) covers platform and language recommendations, constraints, evidence aging, diversity and quality control.
+- [Legacy hardware](research/legacy.md) includes a C64 build experiment and current mobile checks.
+- [Native Rust](research/native.md) reports measured dependency counts and theme design.
+- [Languages](research/languages.md) separates interface language, translation, script and culture.
+- [Agent integration](research/integrations.md) compares six hosts and local model routes. [Current model suggestions](models.md) cover smaller machines through Qwen4.
 
 ## Existing approaches worth studying
-- [Artbohr's game idea generator](https://github.com/artbohr/game-idea-generator) combines genres and tags for unusual pairs. The insight is that curated recombination can trigger creative ideas without inference. Its own description acknowledges some combinations make little sense; Ideate adds capability checks, constraints, explanations and lock/reroll.
+- [Artbohr's game idea generator](https://github.com/artbohr/game-idea-generator) combines genres and tags for unusual pairs. The insight is that curated recombination can trigger creative ideas without inference. Its own description acknowledges some combinations make little sense; Ideate adds capability checks, constraints, explanations and variations.
 - [StoryGame](https://github.com/gplord/StoryGame) uses configurable prompts spanning themes, mechanisms, settings and constraints as a group creativity activity. Ideate can offer a similar prompt-card rhythm but focuses on software ideas with realistic implementation paths and a local reusable backlog.
 - [Genfoc](https://github.com/camdez/genfoc) emphasizes inspiration rather than a turnkey finished design. Keep that distinction: generated proposals are hypotheses, not proof of quality.
 - [Spandrel](https://github.com/gordonbrander/spandrel), a compact Tracery-style implementation, demonstrates how a grammar and seed can generate deterministic text. Use this pattern for original templates; create an independent Rust implementation and do not copy third-party catalog data.

@@ -1,59 +1,35 @@
-# Architecture and contracts
+# Architecture
 
-Ideate is a generator and decision tool, not an automatic project publisher.
+[Overview](../README.md) | [Catalog](../catalog/README.md) | [Validation](validation.md)
 
-## Boundaries
+## Execution boundaries
 
-| Layer | Owns | Must not own |
-|---|---|---|
-| core | catalog, seeded sampling, constraints, validation, neutral idea cards | UI, HTTP, file I/O, model calls |
-| CLI | argument parsing, stdin/stdout, batch, local storage adapter | alternate RNG, silent prompting |
-| review | card states, append-only decision event model, undo, export | remote storage, edits to deterministic receipts |
-| TUI/desktop | rendering, actions, accessibility and local session | alternate constraint interpretation |
-| MCP/skill | validated local requests, schema-conforming results | model selection, arbitrary command execution, publication |
-| optional harness | research, tailored proposals, expansion drafts | impersonating deterministic core, implied approval |
+The library and both binaries share one generator and local state model. All application source is Rust. The headless build has three direct crates for serialization and digesting. Optional terminal, native graphics and loopback model dependencies are feature gated. Native means an OS window with directly rendered widgets. No web wrapper. [Dependency research](research/native.md)
 
-## Canonical data
+| Source | Responsibility |
+| --- | --- |
+| [engine.rs](../src/engine.rs) | Embedded packs, hard eligibility, seeded deck, card rendering and exact replay |
+| [session.rs](../src/session.rs) | Collection, cursor, ten undo records, storage lock and revision |
+| [batch.rs](../src/batch.rs) | Immutable chunks, integrity checks, distinct ideas and diversity ranking |
+| [cli.rs](../src/cli.rs) | Parsing, formats, export, optional local project setup |
+| [tui.rs](../src/tui.rs) and [desktop.rs](../src/bin/desktop.rs) | Keyboard and native rendering over the same session |
+| [agent.rs](../src/agent.rs) | Read-only MCP over stdin/stdout with bounded JSON frames |
+| [local.rs](../src/local.rs) | Opt-in loopback assistance and image requests, separate from generation |
 
-A catalog consists of immutable packs with stable IDs and a content digest. Entries include selection dimensions, compatible platforms, capability predicates, required/forbidden relationships, dependency and cost notes, scope indicators, origin/source links, and evidence review dates. Starter content is original; outside data is only included with clear rights and provenance. Popular tags can inspire a taxonomy, but do not scrape/copy commercial catalogs.
+## Replay contract
 
-Each idea has a stable contract version, engine version, pack IDs/digests, 64-bit seed (fixed-width lowercase hex string), roll index, original constraints, locked fields, selected IDs and readable content, compatibility checks, score breakdown, rationale and unresolved questions. JSON key order and candidate order are explicit for stable canonical bytes; user-facing labels are separate from IDs. Decision timestamps belong to local session events only, not deterministic generation.
+Use the [actual card schema](../schema/card-v1.json). The [original idea draft](../schema/idea-v0.json) describes a different proposed envelope and is retained for design history. Do not send a card to a draft-v0 validator. The engine version and catalog digest identify this preview. Older catalog lookup and migration are pending.
 
-Origin distinguishes `programmatic` and `harness_proposal`. Harness-generated text is not claimed to replay from a PRNG seed. Ideas expanded by a harness retain the original deterministic seed/lineage and attach external research separately, with a digest and source/date record. Missing data is unknown, not fabricated.
+The engine hashes the ordered embedded JSON files after normalizing line endings and trimming trailing whitespace. It derives a 64-bit stream key from the seed, serialized filter, catalog digest and engine version. Receipts store the input seed as 16 lowercase hexadecimal digits. CLI input is decimal. Filter ordering matters. SplitMix64 uses wrapping arithmetic with rejection sampling for bounded draws. This is for replay and has no security purpose.
 
-## Generation flow
+The candidate pool joins eligible pitches and routes before sampling. Each ten-card block has a shuffled tone schedule and starting field schedule. A soft slot favors a legacy route, and the engine avoids immediate family repeats when possible. Within each slot, it selects a starting value from sorted viable values, then a compatible pair. A constraint start selects an applicable variation. Other starts can keep the base pitch. Requirements always outrank variety. A very narrow profile can cycle after exhausting distinct concepts.
 
-1. Normalize and validate inputs; reject malformed IDs, contradictory constraints, excessive size or unsupported versions before attempting a roll.
-2. Determine a canonical sorted candidate set from the pinned pack manifests.
-3. Use a fixed documented PRNG for reproducibility (initial candidate SplitMix64 with specified wrapping 64-bit arithmetic, known-answer test vectors and unbiased bounded selection via rejection sampling; not security randomness).
-4. Choose compatible attributes with weighted sampling, forward checking and bounded backtracking. Never silently loosen a hard constraint. Keep candidate evolution and deterministic tie-breakers independent of map/hash iteration, OS and architecture.
-5. Validate the final card against all hard rules, annotate soft-fit suggestions and unknown evidence. Emit multiple diverse results when requested; if exhaustion, return partial results plus explicit exhaustion metadata, not duplicate padding.
-6. Render readable prose using original templates. Scoring is deterministic and explainable, not AI-generated: fit, feasibility, dependency budget, novelty-of-combination and validation path are heuristic dimensions. A high score is not a claim that an idea is unprecedented, safe, monetizable or commercially viable.
+Random access replays at most one ten-card block. Rarity uses a separate stream. The hunt checks that stream first and constructs a complete card only for a hit. Reopening an existing card cannot change the result. Exact replay compares the entire card. Edited receipts fail validation. The digest is an identity aid, not a trust signature.
 
-### Representative rules
+## Local state and side effects
 
-- Native desktop Windows/macOS/Linux: ensure every required product capability has a documented platform backend. Pure Rust std-only CLI/TUI-line-mode is plausible; a graphical desktop app needs OS bindings or an audited GUI backend. No implicit browser runtime.
-- Offline-only: reject hosted services, required account, mandatory internet inference or remote databases. Optional local network may be an explicit feature.
-- Rust preferred/minimal dependencies: rank std-only first when plausible. If the platform requires a native API, hardware SDK or GUI crate, show that cost; retain a non-Rust recommendation only if the user permits it and it serves the product.
-- Games: enforce camera/interaction and engine-platform compatibility; multiplayer infrastructure and high-fidelity art imply scope costs, not automatically weekend-size. Embedded/retro needs explicit compiler/architecture compatibility and rights-cleared assets.
-- Cost and rights are hard bounds when requested. No assumed paid API, license grant, available hardware, or production feasibility. Distinguish known compatibility from needs research.
+The default directory is `~/.ideate` or `%USERPROFILE%\.ideate`. Override with `IDEATE_HOME`. A decision prepares a new snapshot, acquires a file lock, checks the previous revision, syncs a temporary file and renames it before committing the in-memory change. A competing writer gets a conflict. Invalid JSON is preserved and reported. The snapshot limit is 64 MiB. This scheme does not implement synchronized multi-device edits or backups.
 
-## Locks, rerolls and queue
+Raw batch files are separate from Collection. [Batch format](models.md) uses checksummed chunks and hard links for no-overwrite publication. The UI reads the selected card and optional preview. Model results remain separate and unverified. Never execute card contents. Only explicit `init` runs Git, and only for a new local folder. A skill, uploaded content or an MCP call cannot itself authorize remote writes, installations or spend.
 
-Each card has original seed, roll index and opaque deterministic ID. Lock exact selected IDs. A reroll gets a deterministic substream/event index for the field; retain locks and unchanged independent fields, recompute only affected dependencies, present the diff and explain every changed field. Incompatible locks produce a structured constraint conflict without consuming the accepted state. A valid alternative for a field need not exist. Reroll never discards kept cards.
-
-The review state machine is a pure reducer: queued -> kept/cull/deferred; undo restores the previous state, replay applies explicit events. Keep a local versioned event log with monotonically increasing sequence, card ID, requested action, filters, locks, reroll delta, before/after decision and optional notes. Persist with temp-and-rename/recovery, validate checksum/version and preserve prior valid snapshot. Export stable JSON and human-readable Markdown; never store or import arbitrary executable code. User may clear/delete history. No tracking or remote sync.
-
-## CLI contract
-
-Proposed verbs: `roll`, `reroll`, `validate`, `review`, `backlog list/export/import`, `brief`, `packs list/validate`. Explicit flags for format and seed, no unexpected prompts in pipelines. Stdout is text result, one JSON object, or explicit JSONL records. Stderr diagnostics; exit 0 success, 2 invalid usage/input, 3 unsatisfiable, 4 bounded exhaustion/partial generation, 5 local IO/schema error. Fixture tests verify stdout cleanliness and replay across platforms.
-
-## Native interfaces
-
-TUI and desktop share review reducer and core. Suggested keys: Enter/ K keep, X cull, D defer, R reroll, L lock selected attribute, U undo, E explain, B backlog, / search, ? help, Q quit; allow remapping and accessible alternatives. Keep controls visible; require confirmation for clearing a backlog, never make a keep/cull mistaken key irreversible.
-
-Candidate implementation: Rust workspace with dependency-free core and CLI first. Separate optional features or crates for terminal raw mode and native rendering; compare measured headless dependency counts with platform builds. Small serialization dependencies are acceptable if they improve robustness vs hand-rolled JSON, but explicitly qualify before adoption. Do not write ad hoc unsafe TUI/GUI platform code merely to claim zero deps. The optional GUI may use a Rust native toolkit (e.g. egui/eframe) but must prove accessibility and dependency/platform cost.
-
-## Validation and privacy
-
-Bound input bytes, count, depth, rule search, string length and output size. Data packs read as data, never scripts; ignore instruction-like labels. No secret scanning or access to personal source repositories by default. Optional harness receives explicit context only and outputs a proposal under the same constraints. Native and MCP entry points must not create remote resources or execute builds. Keep all caller decisions local unless the user explicitly requests export or publication.
+Exit 0 means success, 3 means no compatible route, and 2 covers other CLI errors. A hunt reaching its budget is a successful query with a limit reason. The MCP server has no build, publish, model or write tool.

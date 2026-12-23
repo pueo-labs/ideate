@@ -1,0 +1,86 @@
+# A real build path for an improbable game
+
+[Research index](../research.md) | [Legacy catalog](../../catalog/legacy.json)
+
+Checked 2026-12-23. A user asking for a machine gets that machine. Modern styling on another platform cannot satisfy a C64 request. A vintage source format on a current machine is a separate route.
+
+## Small, measurable budgets
+
+| Target | Proposed boundary | What could falsify the route |
+| --- | --- | --- |
+| Commodore 64 | [cc65](https://cc65.github.io/doc/intro.html), text grid, integer state, no service. | Inspect the linked image and memory map. Finish a round in [VICE](https://vice-emu.sourceforge.io/vice_1.html) or on a C64, including keyboard and restart. |
+| Amiga | [ACE](https://github.com/AmigaPorts/ACE) with [cross GCC](https://github.com/AmigaPorts/ACE/blob/main/docs/installing/ace.md), PAL 68000 OCS profile. A 320 by 256 four-plane buffer occupies 40,960 bytes before padding. | Two buffers alone require 81,920 bytes. Measure [chip RAM](https://amigadev.elowar.com/read/ADCD_2.1/Hardware_Manual_guide/node006A.html) including display lists, OS overhead and other assets. Disable accelerator features during tests. |
+| Classic Mac | [Retro68](https://github.com/autc04/Retro68), Toolbox and QuickDraw. A Plus profile with a single monochrome window and mouse interaction. | Exercise window updates, file transfer and input on a real machine or [Mini vMac](https://www.gryphel.com/c/minivmac/index.html) with lawfully available system software. |
+| Card-era source | [GNU Fortran fixed form](https://gcc.gnu.org/onlinedocs/gfortran/Fortran-Dialect-Options.html), 72 columns on a modern host. | Check truncation and fixed record input. This does not demonstrate physical card equipment or compatibility with a particular historical compiler. |
+
+The engine restricts these routes to an explicit subset of small grid games. Tests exclude 3D engines, mandatory online services and modern GPU assumptions from that subset. A different machine or a new rule requires reviewing the budget again.
+
+## The Floor Is Soup, C64 feasibility experiment
+
+I compiled a minimal independent experiment with cl65 V2.19, Git 99b113d on Windows. A restaurant tilts and three units of soup approach the critic. Each bread basket absorbs one unit. In the right lane three times, the critic stays dry. Miss once and exactly one unit arrives. Both traces conserve mass.
+
+The sim6502 target passed both traces. The C64 build produced a **3,834-byte PRG**. The simulator exercised the game logic, not Commodore hardware. The C64 executable has not been playtested on a C64 or in VICE. This establishes a plausible build route for one mechanic only. The choice is deliberately trivial in this experiment. A worthwhile next test varies spill sources and lets the player preview competing routes.
+
+The following is the complete target-language experiment, separate from Ideate's Rust source. Save it as `soup.c` in a scratch directory.
+
+```sh
+cl65 -t sim6502 -DTEST -O -o soup.sim soup.c
+sim65 soup.sim
+cl65 -t c64 -O -m soup.map -o soup.prg soup.c
+```
+
+```c
+#include <stdio.h>
+#include <string.h>
+static unsigned char soup[5][5], bread[5][5], caught;
+static unsigned char turn;
+static void reset(void) {
+    memset(soup, 0, sizeof soup);
+    memset(bread, 0, sizeof bread);
+    soup[2][0] = 3;
+    caught = turn = 0;
+}
+static unsigned char tilt(unsigned char lane) {
+    unsigned char row, col, total;
+    bread[lane][turn + 1] = 1;
+    for (row = 0; row < 5; ++row) {
+        for (col = 4; col > 0; --col) {
+            soup[row][col] += soup[row][col - 1];
+            soup[row][col - 1] = 0;
+            if (bread[row][col] && soup[row][col]) {
+                --soup[row][col];
+                ++caught;
+            }
+        }
+    }
+    total = caught;
+    for (row = 0; row < 5; ++row)
+        for (col = 0; col < 5; ++col) total += soup[row][col];
+    ++turn;
+    return total == 3;
+}
+int main(void) {
+    reset();
+#ifdef TEST
+    if (!tilt(2) || !tilt(2) || !tilt(2) || soup[2][3]) return 1;
+    reset();
+    if (!tilt(1) || !tilt(2) || !tilt(2) || soup[2][3] != 1) return 2;
+    puts("PASS: dry and wet traces, volume conserved");
+#else
+    puts("THE FLOOR IS SOUP. CRITIC IN ROW 3.");
+    while (turn < 3) {
+        int key;
+        puts("PLACE BREAD IN ROW 1-5 THEN RETURN");
+        do { key = getchar(); } while (key < '1' || key > '5');
+        if (!tilt(key - '1')) return 3;
+        printf("SOUP ABSORBED: %u OF 3\n", (unsigned)caught);
+    }
+    puts(soup[2][3] ? "WET CRITIC" : "DRY CRITIC");
+#endif
+    return 0;
+}
+```
+
+## Equivalent checks for current devices
+
+[Apple's submission requirements](https://developer.apple.com/support/upcoming-requirements/) list Xcode 26 or later and the iOS 26 SDK for current submissions at review time. The deployment target is a separate decision. Check the engine exporter, supported OS range, signing and real touch input. [Google Play policy](https://support.google.com/googleplay/android-developer/answer/16561298?hl=en) changes independently of Android runtime compatibility. Check [16 KB page sizes](https://developer.android.com/guide/practices/page-sizes) for all native libraries, including those packaged by an engine. Recheck these sources when building. The generator adds target checks offline and never promises store acceptance.

@@ -1,0 +1,761 @@
+[
+  {
+    "id": "apple-swiftui",
+    "kinds": [
+      "app",
+      "tool"
+    ],
+    "languages": [
+      "swift"
+    ],
+    "targets": [
+      "ios",
+      "ipados",
+      "macos"
+    ],
+    "capabilities": [
+      "native-ui",
+      "forms",
+      "lists",
+      "adaptive-layout"
+    ],
+    "requires": [
+      "Use an Apple SDK and a SwiftUI app target for each platform. Share state and adapt navigation to the available window."
+    ],
+    "limits": [
+      "A shared view can still need separate keyboard, menu and touch interactions. Verify each API against the minimum OS version."
+    ],
+    "sources": [
+      "https://developer.apple.com/documentation/swiftui",
+      "https://developer.apple.com/tutorials/develop-in-swift/welcome-to-swiftui"
+    ],
+    "test": "Edit a record on a narrow phone, resize a tablet window during editing and complete the same workflow by keyboard on a Mac."
+  },
+  {
+    "id": "apple-uikit",
+    "kinds": [
+      "app",
+      "tool"
+    ],
+    "languages": [
+      "swift"
+    ],
+    "targets": [
+      "ios",
+      "ipados",
+      "tvos"
+    ],
+    "capabilities": [
+      "native-ui",
+      "custom-controls",
+      "view-controllers",
+      "event-handling"
+    ],
+    "requires": [
+      "Use UIKit scenes and view controllers with target-specific event handling. Choose this route for imperative control or existing UIKit screens."
+    ],
+    "limits": [
+      "Phone gestures do not cover remote focus navigation on Apple TV. Do not require touch on every target."
+    ],
+    "sources": [
+      "https://developer.apple.com/documentation/uikit/"
+    ],
+    "test": "Navigate a custom picker by touch on iPhone and iPad and by focus and remote on Apple TV. Restore the selection after suspension."
+  },
+  {
+    "id": "apple-pencilkit",
+    "kinds": [
+      "app",
+      "tool"
+    ],
+    "languages": [
+      "swift"
+    ],
+    "targets": [
+      "ipados"
+    ],
+    "capabilities": [
+      "drawing",
+      "stylus",
+      "handwriting",
+      "touch"
+    ],
+    "requires": [
+      "Embed a PencilKit canvas in an iPad app and persist editable strokes. Require a compatible iPad and Pencil if pressure or stylus input is essential."
+    ],
+    "limits": [
+      "Finger input cannot verify stylus behavior. Raster export alone loses editable stroke data."
+    ],
+    "sources": [
+      "https://developer.apple.com/documentation/pencilkit/",
+      "https://developer.apple.com/documentation/uikit/"
+    ],
+    "test": "Draw two strokes with a Pencil, save and reopen, erase just one and export the picture. Repeat with finger input when permitted."
+  },
+  {
+    "id": "apple-watch-swiftui",
+    "kinds": [
+      "app",
+      "tool"
+    ],
+    "languages": [
+      "swift"
+    ],
+    "targets": [
+      "watchos"
+    ],
+    "capabilities": [
+      "wearable",
+      "native-ui",
+      "glanceable-ui",
+      "wrist-input"
+    ],
+    "requires": [
+      "Use a watchOS SwiftUI target with WatchKit lifecycle support. Design the core action for a short wrist interaction."
+    ],
+    "limits": [
+      "Background scheduling and extended runtime are constrained. Do not assume an always-running phone process or an indefinite session."
+    ],
+    "sources": [
+      "https://developer.apple.com/documentation/watchkit",
+      "https://developer.apple.com/documentation/swiftui"
+    ],
+    "test": "Complete one entry on the smallest supported watch, lower the wrist, reopen and verify it was saved exactly once."
+  },
+  {
+    "id": "apple-widgetkit",
+    "kinds": [
+      "app",
+      "tool"
+    ],
+    "languages": [
+      "swift"
+    ],
+    "targets": [
+      "ios",
+      "ipados",
+      "macos"
+    ],
+    "capabilities": [
+      "home-screen-widget",
+      "timeline",
+      "glanceable-ui"
+    ],
+    "requires": [
+      "Include a WidgetKit extension and a containing app. Prepare timeline entries and a way to open the corresponding detail."
+    ],
+    "limits": [
+      "The OS budgets refreshes. Reject requirements for precise second-by-second updates or continuous interaction inside a widget."
+    ],
+    "sources": [
+      "https://developer.apple.com/documentation/widgetkit/developing-a-widgetkit-strategy/"
+    ],
+    "test": "Preview two supported widget sizes with stale data, then open the correct record from the widget on each supported device."
+  },
+  {
+    "id": "apple-spritekit",
+    "kinds": [
+      "game",
+      "app"
+    ],
+    "languages": [
+      "swift"
+    ],
+    "targets": [
+      "ios",
+      "macos",
+      "tvos",
+      "watchos"
+    ],
+    "capabilities": [
+      "game-2d",
+      "sprites",
+      "physics-2d",
+      "particles"
+    ],
+    "requires": [
+      "Use SpriteKit scenes, sprite nodes and platform-appropriate scene hosts. Budget the scene and input separately for a watch."
+    ],
+    "limits": [
+      "This is a 2D route. Apple advises against using SpriteKit for a native visionOS app. A phone-sized level may not fit a watch."
+    ],
+    "sources": [
+      "https://developer.apple.com/documentation/SpriteKit"
+    ],
+    "test": "Run a one-room collision puzzle on each chosen target. Pause, resume and confirm the collision scores only once with the available controls."
+  },
+  {
+    "id": "apple-realitykit",
+    "kinds": [
+      "game",
+      "app"
+    ],
+    "languages": [
+      "swift"
+    ],
+    "targets": [
+      "ios",
+      "ipados",
+      "macos",
+      "tvos",
+      "visionos"
+    ],
+    "capabilities": [
+      "game-3d",
+      "model-viewer",
+      "scene-graph",
+      "simulation"
+    ],
+    "requires": [
+      "Use RealityKit entities and components. Choose a presentation surface and interaction scheme available on each selected OS."
+    ],
+    "limits": [
+      "Rendering a 3D model does not establish camera tracking, room mapping or immersive presentation support on every platform."
+    ],
+    "sources": [
+      "https://developer.apple.com/documentation/realitykit"
+    ],
+    "test": "Load a local model, rotate it with the target input and reset its transform. Verify that this mode works without a camera."
+  },
+  {
+    "id": "apple-arkit-realitykit",
+    "kinds": [
+      "game",
+      "app"
+    ],
+    "languages": [
+      "swift"
+    ],
+    "targets": [
+      "ios",
+      "ipados"
+    ],
+    "capabilities": [
+      "augmented-reality",
+      "camera",
+      "world-tracking",
+      "spatial-placement"
+    ],
+    "requires": [
+      "Require a device supporting the selected ARKit configuration and camera permission. Use RealityKit for placement and rendering."
+    ],
+    "limits": [
+      "A simulator cannot qualify physical tracking. Depth sensing and face tracking require separate hardware checks. Offer a fallback if AR is optional."
+    ],
+    "sources": [
+      "https://developer.apple.com/documentation/arkit/verifying-device-support-and-user-permission",
+      "https://developer.apple.com/documentation/realitykit"
+    ],
+    "test": "Deny camera access and check recovery. On a compatible device place an object on a desk, walk around it and interrupt the session."
+  },
+  {
+    "id": "apple-metal-cpp",
+    "kinds": [
+      "game",
+      "app"
+    ],
+    "languages": [
+      "cpp"
+    ],
+    "targets": [
+      "ios",
+      "ipados",
+      "macos",
+      "tvos"
+    ],
+    "capabilities": [
+      "custom-renderer",
+      "gpu",
+      "game-3d",
+      "game-2d"
+    ],
+    "requires": [
+      "Use Metal-cpp with C++17 or later, Apple SDKs, a platform window and presentation layer, and compiled Metal shaders."
+    ],
+    "limits": [
+      "The C++ interface covers Metal. Budget separate application lifecycle code, shader development and explicit resource lifetime management. Check GPU features at runtime."
+    ],
+    "sources": [
+      "https://developer.apple.com/metal/cpp/",
+      "https://developer.apple.com/documentation/metal/"
+    ],
+    "test": "Render an animated mesh, resize or rotate the drawable and resume after suspension. Disable an optional GPU feature and verify the fallback path."
+  },
+  {
+    "id": "android-compose-adaptive",
+    "kinds": [
+      "app",
+      "tool"
+    ],
+    "languages": [
+      "kotlin"
+    ],
+    "targets": [
+      "android"
+    ],
+    "capabilities": [
+      "native-ui",
+      "adaptive-layout",
+      "tablet",
+      "foldable",
+      "phone"
+    ],
+    "requires": [
+      "Use Jetpack Compose and Material 3 Adaptive with window size classes. Preserve selection across navigation layout changes."
+    ],
+    "limits": [
+      "Screen diagonal alone cannot predict available space. Account for split screen, resizing and a hinge that separates panes."
+    ],
+    "sources": [
+      "https://developer.android.com/develop/adaptive-apps/guides/get-started-with-adaptive-apps",
+      "https://developer.android.com/develop/ui/compose/first"
+    ],
+    "test": "Edit a list item on a compact phone, unfold into two panes and resize to split screen. Verify selection and unsaved input survive."
+  },
+  {
+    "id": "android-compose-canvas",
+    "kinds": [
+      "game",
+      "app",
+      "tool"
+    ],
+    "languages": [
+      "kotlin"
+    ],
+    "targets": [
+      "android"
+    ],
+    "capabilities": [
+      "drawing",
+      "game-2d",
+      "board-game",
+      "custom-controls"
+    ],
+    "requires": [
+      "Use Compose Canvas and DrawScope for a custom board. Keep coordinates and rules in a separate model and map pointer events into the same coordinate space."
+    ],
+    "limits": [
+      "Drawing coordinates use pixels. Supply accessibility semantics and hit testing for custom cells. A physics engine is outside this route."
+    ],
+    "sources": [
+      "https://developer.android.com/develop/ui/compose/graphics/draw/overview"
+    ],
+    "test": "Play the same three moves at two screen densities, rotate mid-turn and check that each tap still selects the intended tile."
+  },
+  {
+    "id": "android-camerax",
+    "kinds": [
+      "app",
+      "tool"
+    ],
+    "languages": [
+      "kotlin"
+    ],
+    "targets": [
+      "android"
+    ],
+    "capabilities": [
+      "camera",
+      "image-analysis",
+      "live-preview"
+    ],
+    "requires": [
+      "Bind CameraX ImageAnalysis to a lifecycle, obtain camera access and close every ImageProxy. Choose an explicit backpressure strategy."
+    ],
+    "limits": [
+      "Slow analysis can drop frames or block other use cases. CameraX supplies frames and needs a separate algorithm for recognition."
+    ],
+    "sources": [
+      "https://developer.android.com/media/camera/camerax/analyze",
+      "https://developer.android.com/reference/kotlin/androidx/camera/core/ImageAnalysis"
+    ],
+    "test": "Analyze a moving color card with a deliberately slow analyzer. Verify preview recovery, permission denial and camera release after leaving the screen."
+  },
+  {
+    "id": "android-glance",
+    "kinds": [
+      "app",
+      "tool"
+    ],
+    "languages": [
+      "kotlin"
+    ],
+    "targets": [
+      "android"
+    ],
+    "capabilities": [
+      "home-screen-widget",
+      "glanceable-ui"
+    ],
+    "requires": [
+      "Use Jetpack Glance and a widget host. Enable Compose and design for supported Glance components and update events."
+    ],
+    "limits": [
+      "Glance uses Compose runtime but cannot reuse arbitrary Compose UI elements. Avoid animation loops or hard real-time refresh promises."
+    ],
+    "sources": [
+      "https://developer.android.com/develop/ui/compose/glance"
+    ],
+    "test": "Place two widget instances, resize one and update its underlying record. Confirm the other instance retains its own selection."
+  },
+  {
+    "id": "android-compose-tv",
+    "kinds": [
+      "app"
+    ],
+    "languages": [
+      "kotlin"
+    ],
+    "targets": [
+      "android"
+    ],
+    "capabilities": [
+      "android-tv",
+      "remote-control",
+      "focus-navigation",
+      "large-screen"
+    ],
+    "requires": [
+      "Require an Android TV device and Compose for TV components. Define initial focus and directional navigation for each screen."
+    ],
+    "limits": [
+      "The Android target alone does not identify a television. Avoid touch-only controls and verify remote accessibility before claiming TV compatibility."
+    ],
+    "sources": [
+      "https://developer.android.com/training/tv/playback/compose"
+    ],
+    "test": "Use only a remote to enter a row, select one item and return. Verify focus returns to the selected item from across the room."
+  },
+  {
+    "id": "wearos-compose",
+    "kinds": [
+      "app",
+      "tool"
+    ],
+    "languages": [
+      "kotlin"
+    ],
+    "targets": [
+      "wearos"
+    ],
+    "capabilities": [
+      "wearable",
+      "native-ui",
+      "rotary-input",
+      "glanceable-ui"
+    ],
+    "requires": [
+      "Use Wear Compose layouts for the watch display. Provide touch scrolling and add rotary support on devices with a crown or bezel."
+    ],
+    "limits": [
+      "Mobile Compose layouts can clip on a round display. Rotary hardware is optional and should not be the sole input."
+    ],
+    "sources": [
+      "https://developer.android.com/training/wearables/compose",
+      "https://developer.android.com/reference/kotlin/androidx/wear/compose/foundation/pager/VerticalPager.composable"
+    ],
+    "test": "Select the last page by touch on a small round watch and by crown on a compatible device. Check large text stays visible."
+  },
+  {
+    "id": "android-jetpack-xr",
+    "kinds": [
+      "app",
+      "tool"
+    ],
+    "languages": [
+      "kotlin"
+    ],
+    "targets": [
+      "android"
+    ],
+    "capabilities": [
+      "android-xr",
+      "spatial-ui",
+      "spatial-panels",
+      "headset"
+    ],
+    "requires": [
+      "Require compatible Android XR hardware and Jetpack Compose for XR. Confirm SDK release status and spatial capabilities for the exact device."
+    ],
+    "limits": [
+      "A regular Android phone does not provide an XR workspace. Glasses and immersive headsets may expose different interaction and display capabilities."
+    ],
+    "sources": [
+      "https://developer.android.com/develop/xr/jetpack-xr-sdk"
+    ],
+    "test": "Move a reference panel beside an editor in a spatial session, then return to a single panel and verify the draft survives."
+  },
+  {
+    "id": "android-gameactivity",
+    "kinds": [
+      "game"
+    ],
+    "languages": [
+      "cpp"
+    ],
+    "targets": [
+      "android"
+    ],
+    "capabilities": [
+      "native-game-loop",
+      "touch",
+      "keyboard",
+      "native-input"
+    ],
+    "requires": [
+      "Use the Android NDK, GameActivity, its native app glue and a renderer for the SurfaceView. Process lifecycle and input events on the game side."
+    ],
+    "limits": [
+      "The library bridges Android and native code. It supplies neither rendering nor game physics. Retain the Android application and build layers."
+    ],
+    "sources": [
+      "https://developer.android.com/games/agdk/game-activity"
+    ],
+    "test": "Hold two touches during play, switch apps, resume and confirm the surface is restored with no stuck movement or duplicate text."
+  },
+  {
+    "id": "android-ndk-vulkan",
+    "kinds": [
+      "game"
+    ],
+    "languages": [
+      "cpp"
+    ],
+    "targets": [
+      "android"
+    ],
+    "capabilities": [
+      "custom-renderer",
+      "gpu",
+      "game-3d",
+      "vulkan"
+    ],
+    "requires": [
+      "Integrate a native Android game loop and Vulkan swapchain. Compile shaders to SPIR-V and check required device features and extensions."
+    ],
+    "limits": [
+      "The OS version alone cannot guarantee GPU capabilities. Define a minimum device profile or implement a lower-end rendering path."
+    ],
+    "sources": [
+      "https://developer.android.com/games/develop/vulkan/native-engine-support",
+      "https://developer.android.com/games/agdk/game-activity"
+    ],
+    "test": "Run a textured level on the minimum supported GPU, recreate the surface after suspension and check an unsupported device receives a clear explanation."
+  },
+  {
+    "id": "android-oboe",
+    "kinds": [
+      "game",
+      "app",
+      "tool"
+    ],
+    "languages": [
+      "cpp"
+    ],
+    "targets": [
+      "android"
+    ],
+    "capabilities": [
+      "low-latency-audio",
+      "rhythm-game",
+      "instrument",
+      "audio-playback"
+    ],
+    "requires": [
+      "Integrate Oboe through the NDK, supply an Android app shell and keep the audio callback free of blocking work. Add input permission for recording."
+    ],
+    "limits": [
+      "Achievable latency depends on device and audio route. Wireless output may need separate calibration. Playback tests cannot validate recording."
+    ],
+    "sources": [
+      "https://developer.android.com/games/sdk/oboe"
+    ],
+    "test": "Trigger a beat from input, measure response on speaker and headphones, then disconnect the active route and check that playback recovers."
+  },
+  {
+    "id": "android-paddleboat",
+    "kinds": [
+      "game"
+    ],
+    "languages": [
+      "cpp"
+    ],
+    "targets": [
+      "android"
+    ],
+    "capabilities": [
+      "gamepad",
+      "controller-mapping",
+      "local-multiplayer"
+    ],
+    "requires": [
+      "Integrate the Game Controller library with Gradle and the shared C++ runtime. Add a game loop and assign controller connections to players."
+    ],
+    "limits": [
+      "Button mappings, available axes and vibration support vary by controller. Require a controller explicitly or provide an alternate input path."
+    ],
+    "sources": [
+      "https://developer.android.com/games/sdk/game-controller",
+      "https://developer.android.com/games/agdk/game-activity"
+    ],
+    "test": "Connect two gamepads, assign players, disconnect one during play and reconnect it. Verify the other player's controls remain unchanged."
+  },
+  {
+    "id": "flutter-dart",
+    "kinds": [
+      "app",
+      "tool"
+    ],
+    "languages": [
+      "dart"
+    ],
+    "targets": [
+      "android",
+      "ios",
+      "windows",
+      "macos",
+      "linux",
+      "web"
+    ],
+    "capabilities": [
+      "shared-ui",
+      "custom-widgets",
+      "desktop",
+      "mobile"
+    ],
+    "requires": [
+      "Pin Flutter and its Dart SDK. Prepare each target toolchain and verify plugin coverage for required platform APIs."
+    ],
+    "limits": [
+      "Framework deployment support does not imply every plugin works on web or desktop. Budget platform channels or native code for missing integrations."
+    ],
+    "sources": [
+      "https://docs.flutter.dev/resources/faq"
+    ],
+    "test": "Edit and persist one document on a handset and every additional selected target. Test touch, keyboard, resize and reopening without a development server."
+  },
+  {
+    "id": "react-native-mobile",
+    "kinds": [
+      "app",
+      "tool"
+    ],
+    "languages": [
+      "typescript",
+      "javascript"
+    ],
+    "targets": [
+      "android",
+      "ios"
+    ],
+    "capabilities": [
+      "native-ui",
+      "shared-ui",
+      "mobile"
+    ],
+    "requires": [
+      "Use React Native with a compatible Node environment, Android SDK for Android and Xcode on macOS for local iOS builds. Check native modules on each OS."
+    ],
+    "limits": [
+      "Shared components can still need platform-specific code. TypeScript needs an explicit type check. No desktop or web integration is assumed."
+    ],
+    "sources": [
+      "https://reactnative.dev/docs/set-up-your-environment",
+      "https://reactnative.dev/docs/typescript"
+    ],
+    "test": "Launch release builds on Android and iPhone without Metro. Edit a form, dismiss the software keyboard and verify the same saved record after restart."
+  },
+  {
+    "id": "kotlin-multiplatform-native-ui",
+    "kinds": [
+      "app",
+      "tool"
+    ],
+    "languages": [
+      "kotlin"
+    ],
+    "targets": [
+      "android",
+      "ios"
+    ],
+    "capabilities": [
+      "shared-logic",
+      "native-ui",
+      "mobile"
+    ],
+    "requires": [
+      "Share domain rules in Kotlin Multiplatform. Use Android UI code and a separate SwiftUI host built with Xcode for this iOS route."
+    ],
+    "limits": [
+      "Kotlin identifies the common module. Exclude this route if Swift host code is forbidden for iOS. Account for interop, cancellation and errors at the language boundary."
+    ],
+    "sources": [
+      "https://kotlinlang.org/docs/multiplatform/multiplatform-upgrade-app.html",
+      "https://kotlinlang.org/docs/multiplatform/supported-platforms.html"
+    ],
+    "test": "Execute one shared validation fixture on both targets, cancel a pending operation in each UI and confirm no stale result appears."
+  },
+  {
+    "id": "compose-multiplatform-mobile",
+    "kinds": [
+      "app",
+      "tool"
+    ],
+    "languages": [
+      "kotlin"
+    ],
+    "targets": [
+      "android",
+      "ios"
+    ],
+    "capabilities": [
+      "shared-ui",
+      "shared-logic",
+      "declarative-ui",
+      "mobile"
+    ],
+    "requires": [
+      "Use Compose Multiplatform with Kotlin Multiplatform and the target SDKs. Verify platform-specific APIs, app entry points and iOS packaging before selecting libraries."
+    ],
+    "limits": [
+      "Shared UI support does not imply identical keyboard, accessibility or system navigation behavior. Keep experimental targets outside this mobile profile."
+    ],
+    "sources": [
+      "https://kotlinlang.org/docs/multiplatform/supported-platforms.html",
+      "https://kotlinlang.org/docs/multiplatform/multiplatform-upgrade-app.html"
+    ],
+    "test": "Open a shared list detail screen, edit text and use each platform's back action. Verify focus and draft restoration with screen readers enabled."
+  },
+  {
+    "id": "dotnet-maui-native",
+    "kinds": [
+      "app",
+      "tool"
+    ],
+    "languages": [
+      "csharp"
+    ],
+    "targets": [
+      "android",
+      "ios",
+      "macos",
+      "windows"
+    ],
+    "capabilities": [
+      "native-ui",
+      "shared-ui",
+      "desktop",
+      "mobile"
+    ],
+    "requires": [
+      "Install matching .NET MAUI workloads and target SDKs. Use a Mac with Xcode for iOS builds and Mac Catalyst for macOS. Use native MAUI controls."
+    ],
+    "limits": [
+      "Mac Catalyst and AppKit have different integration surfaces. This profile excludes Blazor Hybrid, Linux and browser delivery. Confirm minimum versions for each workload."
+    ],
+    "sources": [
+      "https://learn.microsoft.com/dotnet/maui/supported-platforms"
+    ],
+    "test": "Package a native settings editor for each selected OS. Change one setting, relaunch and verify persistence with touch on phones and keyboard on desktop."
+  }
+]

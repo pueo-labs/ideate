@@ -1,0 +1,121 @@
+[
+  {
+    "id": "c64-cc65",
+    "kinds": [
+      "game"
+    ],
+    "languages": [
+      "c"
+    ],
+    "targets": [
+      "c64"
+    ],
+    "capabilities": [
+      "turn-based",
+      "character-grid",
+      "legacy"
+    ],
+    "requires": [
+      "Use cl65 -t c64 and a keyboard. Keep a single small board in fixed arrays and redraw changed characters."
+    ],
+    "limits": [
+      "Original C64, 40 by 25 text layout. Budget 8 KiB for game state. Avoid floating point, bitmap animation, network and disk dependencies."
+    ],
+    "sources": [
+      "https://cc65.github.io/doc/intro.html",
+      "https://vice-emu.sourceforge.io/vice_1.html"
+    ],
+    "test": "Check the linker map, then load the PRG in VICE x64sc or on hardware. Finish a round, reset and replay it."
+  },
+  {
+    "id": "amiga-ace",
+    "kinds": [
+      "game"
+    ],
+    "languages": [
+      "c"
+    ],
+    "targets": [
+      "amiga"
+    ],
+    "capabilities": [
+      "turn-based",
+      "planar-graphics",
+      "legacy"
+    ],
+    "requires": [
+      "Target a PAL Amiga 500 configuration with 1 MiB total and at least 512 KiB chip RAM. Use ACE and a compatible cross GCC."
+    ],
+    "limits": [
+      "Design for 68000 and OCS. A 320 by 256 four-plane screen uses 40,960 bytes before padding. Reserve chip memory for graphics. Use licensed ROMs."
+    ],
+    "sources": [
+      "https://github.com/AmigaPorts/ACE",
+      "https://github.com/AmigaPorts/ACE/blob/main/docs/installing/ace.md",
+      "https://amigadev.elowar.com/read/ADCD_2.1/Hardware_Manual_guide/node006A.html"
+    ],
+    "test": "Boot with expansion accelerators disabled. Inspect chip allocation and finish one round with keyboard input."
+  },
+  {
+    "id": "classic-mac-retro68",
+    "kinds": [
+      "game"
+    ],
+    "languages": [
+      "c",
+      "cpp"
+    ],
+    "targets": [
+      "classic-mac"
+    ],
+    "capabilities": [
+      "turn-based",
+      "quickdraw",
+      "monochrome",
+      "legacy"
+    ],
+    "requires": [
+      "Use Retro68, 68K Toolbox interfaces and a lawful System 6 environment. Target a Mac Plus with 1 MiB."
+    ],
+    "limits": [
+      "Use a single monochrome QuickDraw window with mouse or keyboard. No modern macOS APIs. Preserve file resource forks."
+    ],
+    "sources": [
+      "https://github.com/autc04/Retro68",
+      "https://www.gryphel.com/c/minivmac/index.html",
+      "https://developer.apple.com/library/archive/documentation/mac/pdf/Imaging_With_QuickDraw/Basic_QuickDraw.pdf"
+    ],
+    "test": "Open in Mini vMac or on a Plus, obscure and redraw the window mid-turn and complete a game."
+  },
+  {
+    "id": "fixed-form-fortran",
+    "kinds": [
+      "game"
+    ],
+    "languages": [
+      "fortran"
+    ],
+    "targets": [
+      "linux",
+      "windows",
+      "macos"
+    ],
+    "capabilities": [
+      "turn-based",
+      "fixed-form",
+      "numeric-arrays",
+      "legacy"
+    ],
+    "requires": [
+      "Use GNU Fortran -ffixed-form -ffixed-line-length-72. Keep statements in columns 7 through 72."
+    ],
+    "limits": [
+      "A punch-card-era source convention on modern hardware. No promise of physical card-reader or historical mainframe compatibility."
+    ],
+    "sources": [
+      "https://gcc.gnu.org/onlinedocs/gfortran/Fortran-Dialect-Options.html",
+      "https://fortran-lang.org/learn/os_setup/install_gfortran/"
+    ],
+    "test": "Compile with truncation warnings treated as errors and replay the fixed input from a file."
+  }
+]
