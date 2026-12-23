@@ -12,9 +12,11 @@ Three optional themes draw on Sanzo Wada's [1933 to 1934 color studies](https://
 
 ![The dark Indigo and Grenadine palette in Discover](screenshots/indigo.png)
 
-For a retro terminal, choose **Dark** and **Green glow**. This optional combination uses phosphor green type on black and a monospace font.
+For a retro terminal, choose **Green glow** or **Amber** in dark mode. Monospaced letters have a soft halo, with fine scanlines and a gentle falloff near the edges of the glass. The effect is static. Both palettes return to clean type in light mode.
 
 ![Night Courier in Green glow](screenshots/phosphor.png)
+
+![Night Courier in Amber](screenshots/amber.png)
 
 Try a [paired local palette](../themes/carmine.json) from a repository checkout.
 

@@ -484,22 +484,27 @@ impl Palette {
             (Self::Graphite, false) => [0xeff1f6, 0xfcfdff, 0x1e273b, 0x3a53a0],
             (Self::Graphite, true) => [0x12151d, 0x1e2330, 0xe7edf9, 0xabc0ff],
             (Self::Green, false) => [0xffffff, 0xf7f7f7, 0x09210e, 0x00651b],
-            (Self::Green, true) => [0x000000, 0x050805, 0x79ff88, 0x32ff48],
+            (Self::Green, true) => [0x07110c, 0x101d15, 0xa0efab, 0x87f49e],
             (Self::Amber, false) => [0xf9f3e4, 0xfffcf1, 0x271d11, 0x784511],
-            (Self::Amber, true) => [0x15110a, 0x241e11, 0xffefcf, 0xffc465],
+            (Self::Amber, true) => [0x140f06, 0x21190c, 0xffcc7c, 0xffbd5a],
             (Self::Custom { light, .. }, false) => light,
             (Self::Custom { dark, .. }, true) => dark,
         }
         .map(rgb)
     }
 
+    fn crt(self, dark: bool) -> bool {
+        dark && matches!(self, Self::Green | Self::Amber)
+    }
+
     fn apply(self, ui: &mut Ui) {
-        let [canvas, surface, ink, accent] = self.colors(ui.visuals().dark_mode);
+        let ui_dark = ui.visuals().dark_mode;
+        let [canvas, surface, ink, accent] = self.colors(ui_dark);
         let style = ui.style_mut();
         style.spacing.item_spacing = vec2(10., 9.);
         style.spacing.button_padding = vec2(12., 7.);
         style.spacing.interact_size.y = 30.;
-        let font = if self == Self::Green {
+        let font = if self.crt(ui_dark) {
             egui::FontId::monospace
         } else {
             egui::FontId::proportional
@@ -521,7 +526,7 @@ impl Palette {
             &mut v.widgets.active,
             &mut v.widgets.open,
         ] {
-            widget.corner_radius = 16.into();
+            widget.corner_radius = if self.crt(ui_dark) { 3 } else { 16 }.into();
             widget.weak_bg_fill = canvas.lerp_to_gamma(ink, 0.12);
             widget.fg_stroke.color = ink;
         }
@@ -534,8 +539,73 @@ impl Palette {
     }
 }
 
+// Keep the original glyphs for crisp reading and accessibility. Each halo
+// shares the shaped text and clip rect. Nothing moves between frames.
+fn crt_finish(ui: &Ui) {
+    let tint = ui.visuals().hyperlink_color;
+    let screen = ui.clip_rect();
+    let layer = ui.layer_id();
+    ui.ctx().graphics_mut(|graphics| {
+        let list = graphics.entry(layer);
+        for i in 0..list.next_idx().0 {
+            list.mutate_shape(egui::layers::ShapeIdx(i), |item| {
+                let egui::Shape::Text(text) = &item.shape else {
+                    return;
+                };
+                if !item.clip_rect.intersects(text.visual_bounding_rect()) {
+                    return;
+                }
+                let mut shapes = Vec::with_capacity(17);
+                for (radius, opacity) in [(3., 0.028), (1., 0.073)] {
+                    for step in 0..8 {
+                        let mut glow = text.clone();
+                        glow.pos +=
+                            egui::Vec2::angled(step as f32 * std::f32::consts::FRAC_PI_4) * radius;
+                        glow.override_text_color = Some(tint);
+                        glow.opacity_factor *= opacity;
+                        shapes.push(egui::Shape::Text(glow));
+                    }
+                }
+                shapes.push(item.shape.clone());
+                item.shape = egui::Shape::Vec(shapes);
+            });
+        }
+    });
+    // Align the raster to physical pixels even at fractional desktop scaling.
+    let pixel = 1. / ui.ctx().pixels_per_point();
+    let painter = ui.painter();
+    let rows = (screen.height() / (3. * pixel)).ceil() as usize;
+    for row in 0..rows {
+        let y = screen.top() + row as f32 * 3. * pixel;
+        painter.rect_filled(
+            egui::Rect::from_min_size(egui::pos2(screen.left(), y), vec2(screen.width(), pixel)),
+            0,
+            Color32::from_black_alpha(32),
+        );
+    }
+    // A smooth falloff around the glass without a screen-sized texture.
+    let mut mesh = egui::Mesh::default();
+    const N: u32 = 16;
+    for y in 0..=N {
+        for x in 0..=N {
+            let uv = vec2(x as f32, y as f32) / N as f32;
+            let distance = (uv - vec2(0.5, 0.5)).length_sq();
+            mesh.colored_vertex(
+                screen.lerp_inside(uv),
+                Color32::from_black_alpha((distance * distance * 300.) as u8),
+            );
+            if x < N && y < N {
+                let i = y * (N + 1) + x;
+                mesh.add_triangle(i, i + 1, i + N + 1);
+                mesh.add_triangle(i + 1, i + N + 2, i + N + 1);
+            }
+        }
+    }
+    painter.add(mesh);
+}
+
 fn primary(ui: &mut Ui, title: &str) -> bool {
-    let bg = ui.visuals().hyperlink_color;
+    let bg = ui.visuals().text_color();
     let text = RichText::new(title)
         .color(ui.visuals().window_fill)
         .strong();
@@ -1660,6 +1730,9 @@ impl Desktop {
                     });
                 });
             });
+        if self.palette.crt(ui.visuals().dark_mode) {
+            crt_finish(ui);
+        }
         if let Some(action) = action {
             self.act(action);
             ui.ctx().request_repaint();
@@ -1890,6 +1963,27 @@ mod tests {
                 .textures_delta
                 .clear();
             }
+        }
+    }
+
+    #[test]
+    fn phosphor_is_opt_in_and_only_in_dark_mode() {
+        let ctx = egui::Context::default();
+        ctx.set_theme(ThemePreference::Dark);
+        for (palette, _) in PALETTES {
+            assert!(!palette.crt(false));
+            let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
+                palette.apply(ui);
+                ui.label("Sample");
+                if palette.crt(true) {
+                    crt_finish(ui);
+                }
+            });
+            output.textures_delta.clear();
+            let halo = output.shapes.iter().any(|entry| {
+                matches!(&entry.shape, egui::Shape::Vec(layers) if layers.len() > 1 && layers.iter().all(|layer| matches!(layer, egui::Shape::Text(_))))
+            });
+            assert_eq!(halo, matches!(palette, Palette::Green | Palette::Amber));
         }
     }
 
