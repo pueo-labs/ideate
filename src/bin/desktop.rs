@@ -319,7 +319,10 @@ fn main() -> eframe::Result {
             app.preview.directory = std::env::var_os("IDEATE_PREVIEWS")
                 .filter(|v| !v.is_empty())
                 .map(PathBuf::from)
-                .or_else(|| app.batch.as_ref().map(|b| b.dir.join("previews")));
+                .or_else(|| app.batch.as_ref().map(|b| b.dir.join("previews")))
+                .or_else(|| ideate::home().ok().map(|home| home.join("previews")));
+            #[cfg(feature = "local-ai")]
+            app.local.set_directory(app.preview.directory.clone());
             app.logo = Some(cc.egui_ctx.load_texture(
                 "Ideate",
                 pixels,
@@ -696,7 +699,13 @@ fn pitch(ui: &mut Ui, card: &Card, compact: bool) {
     });
     let large = !compact && ui.available_width() > 480.;
     ui.label(headline(ui, &card.title, if large { 40. } else { 24. }));
-    ui.label(RichText::new(&card.premise).size(if compact { 15. } else { 20. }));
+    let (concept, twist) = card.concept();
+    ui.label(RichText::new(concept).size(if compact { 15. } else { 20. }));
+    if let Some(twist) = twist {
+        ui.push_id(&card.id, |ui| {
+            ui.collapsing("One more twist", |ui| ui.label(twist));
+        });
+    }
     if !compact {
         ui.add_space(20.);
     }
@@ -910,10 +919,53 @@ mod local_panel {
     enum Reply {
         Models(Vec<String>, Vec<String>),
         Suggestion(String, String, Result<String, String>),
+        Mockup(String, Result<PathBuf, String>),
+    }
+
+    enum Mockup {
+        Working,
+        Saved(PathBuf),
+        Failed(String),
+    }
+
+    fn image_path(directory: &Path, id: &str) -> Result<PathBuf, String> {
+        if id.is_empty()
+            || id.len() > 128
+            || !id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
+        {
+            return Err("Invalid card ID".into());
+        }
+        if directory.is_symlink() {
+            return Err("Choose a real preview folder instead of a symbolic link.".into());
+        }
+        let path = directory.join(format!("{id}.png"));
+        match path.symlink_metadata() {
+            Ok(_) => Err("A mockup already exists for this card. It will be preserved.".into()),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(path),
+            Err(e) => Err(e.to_string()),
+        }
+    }
+
+    fn render_mockup(
+        card: &Card,
+        directory: &Path,
+        port: u16,
+        scene: &str,
+    ) -> Result<PathBuf, String> {
+        let path = image_path(directory, &card.id)?;
+        std::fs::create_dir_all(directory).map_err(|e| e.to_string())?;
+        let file = path.to_str().ok_or("Expected a UTF-8 preview path")?;
+        // The adapter uses create_new, including if another process writes after our preflight.
+        ideate::local::preview_scene(card, file, port, scene)?;
+        Ok(path)
     }
 
     pub(super) struct Panel {
         port: u16,
+        image_port: u16,
+        scene: (String, String),
+        directory: Option<PathBuf>,
+        mockup: Option<(String, Mockup)>,
         model: String,
         locale: String,
         models: Vec<String>,
@@ -925,6 +977,10 @@ mod local_panel {
         fn default() -> Self {
             Self {
                 port: 11434,
+                image_port: 7860,
+                scene: Default::default(),
+                directory: None,
+                mockup: None,
                 model: String::new(),
                 locale: "en".into(),
                 models: Vec::new(),
@@ -935,6 +991,25 @@ mod local_panel {
         }
     }
     impl Panel {
+        pub(super) fn set_directory(&mut self, directory: Option<PathBuf>) {
+            self.directory = directory;
+        }
+
+        fn image_notice(&self, id: &str) -> Option<&Mockup> {
+            self.mockup
+                .as_ref()
+                .filter(|(parent, _)| parent == id)
+                .map(|(_, result)| result)
+        }
+
+        fn worker_error(&mut self, message: String) {
+            if let Some((_, state @ Mockup::Working)) = &mut self.mockup {
+                *state = Mockup::Failed(message);
+            } else {
+                self.status = message;
+            }
+        }
+
         fn start(&mut self, ctx: &egui::Context, job: impl FnOnce() -> Reply + Send + 'static) {
             if self.pending.is_some() {
                 return;
@@ -948,7 +1023,7 @@ mod local_panel {
                     ctx.request_repaint();
                 }) {
                 Ok(_) => self.pending = Some(rx),
-                Err(error) => self.status = error.to_string(),
+                Err(error) => self.worker_error(error.to_string()),
             }
         }
         pub(super) fn poll(&mut self, ctx: &egui::Context) {
@@ -978,7 +1053,18 @@ mod local_panel {
                     self.suggestion = Some((id, model, result));
                     self.status.clear();
                 }
-                Err(TryRecvError::Disconnected) => self.status = "Local worker stopped".into(),
+                Ok(Reply::Mockup(id, result)) => {
+                    self.mockup = Some((
+                        id,
+                        match result {
+                            Ok(path) => Mockup::Saved(path),
+                            Err(error) => Mockup::Failed(error),
+                        },
+                    ));
+                    // Preview::load checks this card's PNG stamp on the next paint.
+                    ctx.request_repaint();
+                }
+                Err(TryRecvError::Disconnected) => self.worker_error("Local worker stopped".into()),
                 Err(TryRecvError::Empty) => {
                     ctx.request_repaint_after(std::time::Duration::from_millis(250));
                     return;
@@ -987,9 +1073,15 @@ mod local_panel {
             self.pending = None;
         }
         pub(super) fn label(&self, id: Option<&str>, critique: bool) -> &'static str {
-            if self.pending.is_some() {
+            if self.pending.is_some()
+                && !matches!(&self.mockup, Some((parent, Mockup::Working)) if id != Some(parent.as_str()))
+            {
                 "AI working..."
-            } else if critique || id.is_some_and(|id| matches!(self.matching(id), Some((_, Ok(_)))))
+            } else if critique
+                || id.is_some_and(|id| {
+                    matches!(self.matching(id), Some((_, Ok(_))))
+                        || matches!(self.image_notice(id), Some(Mockup::Saved(_)))
+                })
             {
                 "AI assisted"
             } else {
@@ -1000,13 +1092,12 @@ mod local_panel {
         pub(super) fn controls(&mut self, ui: &mut Ui, card: Option<&Card>) {
             ui.set_width(280.);
             ui.strong("Local AI");
-            ui.label("Discover lists Ollama tags and local tools.");
-            ui.label("Ask sends this pitch to the local server.");
+            ui.weak("Refine sends this pitch to a local model. It can use IDEATE_RESEARCH notes and does not browse the web.");
             ui.add_enabled_ui(self.pending.is_none(), |ui| self.inputs(ui, card));
         }
         fn inputs(&mut self, ui: &mut Ui, card: Option<&Card>) {
             ui.horizontal(|ui| {
-                ui.label("127.0.0.1 port");
+                ui.label("Text server port");
                 if ui
                     .add(egui::DragValue::new(&mut self.port).range(1..=65535))
                     .changed()
@@ -1057,7 +1148,7 @@ mod local_panel {
             let ready =
                 card.is_some() && !self.model.trim().is_empty() && !self.locale.trim().is_empty();
             if ui
-                .add_enabled(ready, Button::new("Ask for a twist and a playtest"))
+                .add_enabled(ready, Button::new("Refine this idea"))
                 .clicked()
                 && let Some(card) = card.cloned()
             {
@@ -1072,6 +1163,53 @@ mod local_panel {
                 });
                 ui.close();
             }
+            ui.separator();
+            ui.strong("Concept mockup");
+            ui.weak(
+                "Send this idea to a local image server on 127.0.0.1 and save a PNG with the card.",
+            );
+            ui.horizontal(|ui| {
+                ui.label("Image server port");
+                ui.add(egui::DragValue::new(&mut self.image_port).range(1..=65535));
+            });
+            let Some(directory) = self.directory.as_ref() else {
+                ui.weak("Set IDEATE_PREVIEWS to a writable folder to save mockups.");
+                return;
+            };
+            if let Some(card) = card {
+                if self.scene.0 != card.id {
+                    self.scene = (card.id.clone(), String::new());
+                }
+                ui.add(
+                    egui::TextEdit::multiline(&mut self.scene.1)
+                        .hint_text("Optional scene direction")
+                        .desired_rows(2)
+                        .char_limit(600),
+                );
+            }
+            let target = card.map(|c| image_path(directory, &c.id));
+            if let Some(Err(message)) = &target {
+                ui.weak(message);
+            }
+            if ui
+                .add_enabled(
+                    matches!(target, Some(Ok(_))) && self.pending.is_none(),
+                    Button::new("Create and save mockup"),
+                )
+                .clicked()
+                && let Some(card) = card.cloned()
+            {
+                let directory = directory.clone();
+                let port = self.image_port;
+                let scene = self.scene.1.clone();
+                self.mockup = Some((card.id.clone(), Mockup::Working));
+                self.status.clear();
+                self.start(ui.ctx(), move || {
+                    let result = render_mockup(&card, &directory, port, &scene);
+                    Reply::Mockup(card.id, result)
+                });
+                ui.close();
+            }
         }
         fn matching(&self, id: &str) -> Option<(&str, &Result<String, String>)> {
             self.suggestion
@@ -1080,6 +1218,20 @@ mod local_panel {
                 .map(|(_, model, text)| (model.as_str(), text))
         }
         pub(super) fn show(&self, ui: &mut Ui, id: &str) {
+            match self.image_notice(id) {
+                Some(Mockup::Working) => {
+                    ui.weak("Creating this card's mockup locally...");
+                }
+                Some(Mockup::Saved(path)) => {
+                    ui.weak("Mockup saved")
+                        .on_hover_text(path.display().to_string());
+                }
+                Some(Mockup::Failed(error)) => {
+                    ui.strong("Could not create mockup");
+                    ui.label(error);
+                }
+                None => {}
+            }
             if let Some((model, result)) = self.matching(id) {
                 ui.separator();
                 match result {
@@ -1099,6 +1251,95 @@ mod local_panel {
     #[cfg(test)]
     mod tests {
         use super::*;
+        #[test]
+        fn mockup_follows_the_requesting_card_and_preserves_files() {
+            let ctx = egui::Context::default();
+            let first = Session::new(1234, Filter::default()).unwrap().current;
+            let second = Session::new(2345, Filter::default()).unwrap().current;
+            let root = std::env::temp_dir().join(format!(
+                "ideate-mockup-{}-{}",
+                std::process::id(),
+                std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .unwrap()
+                    .as_nanos()
+            ));
+            let mut panel = Panel::default();
+            panel.set_directory(Some(root.clone()));
+            let mut preview = Preview {
+                directory: Some(root.clone()),
+                ..Default::default()
+            };
+            assert!(image_path(&root, "../escape").is_err());
+            let path = image_path(&root, &first.id).unwrap();
+            ctx.run_ui(egui::RawInput::default(), |ui| {
+                panel.controls(ui, Some(&first));
+                preview.load(ui, &first.id);
+            })
+            .textures_delta
+            .clear();
+            assert!(panel.pending.is_none());
+            assert!(!root.exists());
+            assert!(preview.image.is_none());
+
+            // Simulate completion after the user navigates away. No server or GPU.
+            std::fs::create_dir(&root).unwrap();
+            let bytes = include_bytes!("../../assets/mark.png");
+            std::fs::write(&path, bytes).unwrap();
+            assert!(image_path(&root, &first.id).is_err());
+            assert_eq!(std::fs::read(&path).unwrap(), bytes);
+            let (tx, rx) = mpsc::channel();
+            panel.pending = Some(rx);
+            panel.mockup = Some((first.id.clone(), Mockup::Working));
+            assert_eq!(panel.label(Some(&first.id), false), "AI working...");
+            assert_eq!(panel.label(Some(&second.id), false), "AI off");
+            tx.send(Reply::Mockup(first.id.clone(), Ok(path.clone())))
+                .unwrap();
+            panel.poll(&ctx);
+            assert!(
+                matches!(panel.image_notice(&first.id), Some(Mockup::Saved(saved)) if saved == &path)
+            );
+            assert!(panel.image_notice(&second.id).is_none());
+            assert_eq!(panel.label(Some(&first.id), false), "AI assisted");
+            ctx.run_ui(egui::RawInput::default(), |ui| {
+                preview.load(ui, &first.id);
+                assert!(preview.image.is_some());
+                panel.show(ui, &first.id);
+                preview.load(ui, &second.id);
+                assert!(preview.image.is_none());
+            })
+            .textures_delta
+            .clear();
+            std::fs::remove_file(&path).unwrap();
+            std::fs::remove_dir(&root).unwrap();
+        }
+
+        #[test]
+        fn mockup_errors_are_card_specific() {
+            let ctx = egui::Context::default();
+            let mut panel = Panel::default();
+            for disconnected in [true, false] {
+                let (tx, rx) = mpsc::channel();
+                panel.pending = Some(rx);
+                panel.mockup = Some(("first".into(), Mockup::Working));
+                if !disconnected {
+                    tx.send(Reply::Mockup("first".into(), Err("No image server".into())))
+                        .unwrap();
+                }
+                drop(tx);
+                panel.poll(&ctx);
+                assert!(panel.pending.is_none());
+                assert!(matches!(
+                    panel.image_notice("first"),
+                    Some(Mockup::Failed(_))
+                ));
+                assert!(panel.image_notice("second").is_none());
+                ctx.run_ui(egui::RawInput::default(), |ui| panel.show(ui, "first"))
+                    .textures_delta
+                    .clear();
+            }
+        }
+
         #[test]
         fn idle_and_completed_jobs_are_card_specific() {
             let ctx = egui::Context::default();
@@ -1425,7 +1666,7 @@ impl Desktop {
         {
             let label = self.local.label(
                 card.map(|c| c.id.as_str()),
-                card.is_some() && self.preview.text.is_some(),
+                card.is_some() && (self.preview.text.is_some() || self.preview.image.is_some()),
             );
             let ai = ui.add(Button::new(label).corner_radius(18)).on_hover_text(
                 "Local AI · Proposals are optional. The original idea is generated offline.",
@@ -1442,11 +1683,13 @@ impl Desktop {
                 });
         }
         #[cfg(not(feature = "local-ai"))]
-        ui.weak(if card.is_some() && self.preview.text.is_some() {
-            "AI critique"
-        } else {
-            "AI off"
-        });
+        ui.weak(
+            if card.is_some() && (self.preview.text.is_some() || self.preview.image.is_some()) {
+                "AI critique"
+            } else {
+                "AI off"
+            },
+        );
         if !self.collection
             && self.batch.is_none()
             && ui

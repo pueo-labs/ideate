@@ -63,7 +63,9 @@ A shiny gets a small star mark and a text label. The chance is one in 12,000 eli
 
 ## The intelligence lives in the catalog
 
-[89 original ideas, 101 variations and 95 documented routes](catalog/README.md) cover current phones and desktops, browser games, cloud and self-hosted services, boards, C64, Amiga, classic Macintosh and more. Every eligible route has prerequisites, limitations, sources and a platform test. Filters require a single route that covers every requested target. Inspect the reason to build it, the first real behavior and what could break. A documented route still needs a device test.
+Discover starts with a short concept. Open **One more twist** on cards with a variation. Build details and sources are available separately. See the [100-draw editorial review](docs/research/quality.md).
+
+[89 original ideas, 101 variation rules and 95 documented routes](catalog/README.md) cover current phones and desktops, browser games, cloud and self-hosted services, boards, C64, Amiga, classic Macintosh and more. Every eligible route has prerequisites, limitations, sources and a platform test. Filters require a single route that covers every requested target. Inspect the reason to build it, the first real behavior and what could break. A documented route still needs a device test.
 
 The interface and built-in pitches are in English. Some cards draw on different languages, places and eras. [Culture and perspectives](docs/research/perspectives.md) · [Language support and gaps](docs/research/languages.md)
 
@@ -96,7 +98,7 @@ Pi, Hermes, Codex, Antigravity, Claude Code and Grok Build are [integration targ
 
 The native desktop app follows your system appearance in grayscale by default. Use the **Settings** gear to choose Light or Dark, reduce motion or explore [eight palettes and custom themes](docs/themes.md), including three inspired by Sanzo Wada. The [transparent mark](assets/mark.png) pulses on a new roll and celebrates Keep.
 
-The AI button opens local model controls. **AI off** means the current pitch has no attached model critique or local proposal. **AI working...** indicates a local check or request. **AI assisted** means a critique or proposal is available for this idea. The original offline pitch stays intact.
+The AI button opens local model controls. **AI off** means the current pitch has no attached model critique or local proposal. **AI working...** indicates a local check or request. **AI assisted** means the idea has a critique, proposal or concept preview. The original offline pitch stays intact. Choose **Refine this idea** for local feedback or **Create and save mockup** for an image through a separate server. See [research notes and image setup](docs/models.md).
 
 In Discover or Collection, **Copy brief** puts the original Markdown brief on your system clipboard. The title is followed by a line like **Twisted · App · iOS · Swift**, then the pitch, starting constraint, audience, first build, acceptance test, stack, sources and replay details. Optional model suggestions stay separate. On Linux, keep Ideate open until you paste if your desktop has no clipboard manager.
 

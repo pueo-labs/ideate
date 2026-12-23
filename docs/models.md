@@ -47,10 +47,20 @@ ideate curate --path overnight --model gemma4:e4b --take 3
 
 Use the exact model name reported by detection. Locale is a generation request, not a translation certification. Curation compares up to 32 finalists in one prompt and selects up to 20. The model returns indices and reasons. Out-of-range or repeated indices fail. Read `overnight/previews/picks.json` for the ranking and open the finalists again to see notes next to matching cards. Existing picks are preserved. The original offline index remains available.
 
+## Refine a selected idea
+
+Choose **Refine this idea** or use `ideate assist`. The local model gets the core concept, optional twist, audience and route constraints. Ask it to point out what could fail and propose a small experiment. Treat its answer as a proposal. It cannot verify a current release on its own.
+
+For current research, give the [agent skill](../skills/ideate/SKILL.md) a card and authorize browsing if needed. Have the harness check the official release, migration guide and target-specific limits. Set `IDEATE_RESEARCH` to a directory of plain UTF-8 Markdown notes before starting Ideate. Name each file `<card-id>.md` using the exact JSON id. Include a date, source links beginning with `https://`, applicable versions, constraints and unresolved questions. Keep the file within 8 KiB. Only include material you intend to share with the configured local model.
+
+The selected file is included only on an explicit refinement request. A missing note means no research was supplied. Invalid or oversized notes fail before inference. The CLI JSON reports `research_supplied`, which marks the presence of notes and does not certify their accuracy. See the [live offline trial](research/quality.md).
+
 ## Images
+
+In desktop AI controls, enter the image server port, optionally describe the scene, and choose **Create and save mockup**. The prompt uses the core concept and scene direction. Include any desired details from a proposal yourself. The CLI accepts `--scene "show the decision just before the player commits"` on `preview`. Scene directions can contain up to 600 characters.
 
 A text model does not render the mockups. A compatible local [Stable Diffusion WebUI API](https://github.com/AUTOMATIC1111/stable-diffusion-webui/wiki/API) can generate concept art. Default port 7860. Use trusted weights and check licenses. Never run an untrusted extension or expose an unauthenticated service publicly.
 
 On a new batch, add `--images 2` to the curate command for the top two choices. The default is zero. Use `--image-port` for that server. If image work fails after text selection, keep the picks and retry individual missing PNGs with `ideate preview --idea CARD.json --output NEW.png --port 7860`. The adapter expects a 768 by 512 PNG. No overwrite.
 
-The desktop looks for `<card-id>.png` and `<card-id>.json` under the batch's previews directory or `IDEATE_PREVIEWS`. A supplied image must be at most 8 MiB and 2048 by 2048. A critique file has a text field and should carry the matching parent ID. AI content is illustrative. Never use it to certify a stack or release a project.
+The desktop looks for `<card-id>.png` and `<card-id>.json` in `IDEATE_PREVIEWS`, the batch previews folder or the local Ideate home previews folder, in that order. A supplied image must be at most 8 MiB and 2048 by 2048. A critique file has a text field and should carry the matching parent ID. AI content is illustrative. Never use it to certify a stack or release a project.

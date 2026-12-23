@@ -237,7 +237,12 @@ pub fn batch(
     top: usize,
 ) -> Result<String, String> {
     bounds(count, top)?;
-    let deck = Deck::new(filter.clone(), seed)?;
+    let path = dir.join("manifest.json");
+    let deck = if path.try_exists().map_err(err)? {
+        Deck::for_catalog(filter.clone(), seed, &manifest(dir)?.catalog)?
+    } else {
+        Deck::new(filter.clone(), seed)?
+    };
     let first = deck.at(0);
     let m = Manifest {
         schema: 1,
@@ -250,7 +255,6 @@ pub fn batch(
     };
     fs::create_dir_all(dir).map_err(err)?;
     directory(dir)?;
-    let path = dir.join("manifest.json");
     if !path.try_exists().map_err(err)? {
         for entry in fs::read_dir(dir).map_err(err)? {
             if !entry

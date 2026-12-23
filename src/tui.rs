@@ -187,9 +187,13 @@ impl View {
             let mark = if c.shiny { "[Shiny] " } else { "" };
             for (index, block) in [
                 format!("{mark}{}  /  {}", c.title, c.tone),
-                c.premise.clone(),
+                c.concept().0.to_owned(),
                 format!("For   {}", c.user),
                 format!("Why   {}", c.why),
+                c.concept()
+                    .1
+                    .map(|twist| format!("Twist   {twist}"))
+                    .unwrap_or_default(),
                 format!("Try   {}", c.slice),
                 format!("Test  {}", c.test),
                 format!(

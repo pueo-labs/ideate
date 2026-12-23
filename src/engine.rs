@@ -58,8 +58,12 @@ struct Idea {
     family: String,
     tone: String,
 }
-static IDEAS: LazyLock<Vec<Idea>> =
-    LazyLock::new(|| serde_json::from_str(PACKS[5]).expect("embedded pitches"));
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Twist {
+    rule: String,
+    test: String,
+}
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Variation {
@@ -67,25 +71,54 @@ struct Variation {
     ideas: Vec<String>,
     rule: String,
     test: String,
+    #[serde(default)]
+    specific: BTreeMap<String, Twist>,
 }
-static RULES: LazyLock<Vec<Variation>> =
-    LazyLock::new(|| serde_json::from_str(PACKS[6]).expect("embedded variations"));
-static BY_ID: LazyLock<BTreeMap<&'static str, Vec<&'static Variation>>> = LazyLock::new(|| {
-    let mut map = BTreeMap::<&str, Vec<&Variation>>::new();
-    for rule in RULES.iter() {
-        for id in &rule.ideas {
-            map.entry(id).or_default().push(rule)
+impl Variation {
+    fn for_idea(&self, id: &str) -> (&str, &str) {
+        match self.specific.get(id) {
+            Some(twist) => (&twist.rule, &twist.test),
+            None => (&self.rule, &self.test),
         }
     }
-    map
-});
-static DIGEST: LazyLock<String> = LazyLock::new(|| {
-    let mut hash = Sha256::new();
-    for data in PACKS {
-        hash.update(data.replace("\r\n", "\n").trim_end().as_bytes());
-        hash.update([0]);
+}
+
+struct Catalog {
+    ideas: Vec<Idea>,
+    rules: Vec<Variation>,
+    by_id: BTreeMap<String, Vec<usize>>,
+    digest: String,
+}
+
+impl Catalog {
+    fn load(ideas: &str, variations: &str) -> Self {
+        let rules: Vec<Variation> = serde_json::from_str(variations).expect("embedded variations");
+        let mut by_id = BTreeMap::<String, Vec<usize>>::new();
+        for (index, rule) in rules.iter().enumerate() {
+            for id in &rule.ideas {
+                by_id.entry(id.clone()).or_default().push(index);
+            }
+        }
+        let mut hash = Sha256::new();
+        for data in PACKS[..5].iter().copied().chain([ideas, variations]) {
+            hash.update(data.replace("\r\n", "\n").trim_end().as_bytes());
+            hash.update([0]);
+        }
+        Self {
+            ideas: serde_json::from_str(ideas).expect("embedded pitches"),
+            rules,
+            by_id,
+            digest: format!("{:x}", hash.finalize()),
+        }
     }
-    format!("{:x}", hash.finalize())
+}
+
+static CURRENT: LazyLock<Catalog> = LazyLock::new(|| Catalog::load(PACKS[5], PACKS[6]));
+static ORIGINAL: LazyLock<Catalog> = LazyLock::new(|| {
+    Catalog::load(
+        include_str!("../catalog/history/0.1.0/ideas.json"),
+        include_str!("../catalog/history/0.1.0/variations.json"),
+    )
 });
 
 #[derive(Clone, Default, Debug, Serialize, Deserialize, PartialEq, Eq)]
@@ -293,7 +326,37 @@ pub fn display_name(value: &str) -> String {
 }
 
 impl Card {
+    /// Only split a recognized, exact pitch. Unknown receipts stay visible in full.
+    pub fn concept(&self) -> (&str, Option<&str>) {
+        let catalog = if self.catalog == CURRENT.digest {
+            &CURRENT
+        } else if self.catalog == ORIGINAL.digest {
+            &ORIGINAL
+        } else {
+            return (&self.premise, None);
+        };
+        if !self.variation.is_empty()
+            && let Some(idea) = catalog.ideas.iter().find(|idea| idea.id == self.idea)
+            && let Some(twist) = self
+                .premise
+                .strip_prefix(&idea.premise)
+                .and_then(|s| s.strip_prefix(' '))
+        {
+            (&idea.premise, Some(twist))
+        } else {
+            (&self.premise, None)
+        }
+    }
+
     pub fn markdown(&self) -> String {
+        let (concept, twist) = self.concept();
+        let mut pitch = concept.to_owned();
+        if let Some(rule) = twist {
+            pitch.push_str(&format!("\n\nOptional twist: {rule}"));
+        }
+        if !self.lens.is_empty() {
+            pitch.push_str(&format!("\n\nPerspective: {}", self.lens));
+        }
         format!(
             "# {}{}\n\n{} · {} · {} · {}\n\n{}\n\n{}\n\nFor {}. {}\n\n## First build\n\n{}\n\nAcceptance test: {}\n\n## Stack\n\n{} on {} using {}. {}\n\nRequirements: {}\n\nLimits: {}\n\nPlatform test: {}\n\n## Sources to recheck before building\n\n{}\n\nSeed {} / index {} / {}\n",
             self.title,
@@ -302,11 +365,7 @@ impl Card {
             display_name(&self.kind),
             display_name(&self.platform),
             display_name(&self.language),
-            if self.lens.is_empty() {
-                self.premise.clone()
-            } else {
-                format!("{}\n\nPerspective: {}", self.premise, self.lens)
-            },
+            pitch,
             self.start,
             self.user,
             self.why,
@@ -327,7 +386,7 @@ impl Card {
     }
     pub fn validate(&self) -> Result<(), String> {
         let seed = u64::from_str_radix(&self.seed, 16).map_err(|_| "Invalid seed")?;
-        if Deck::new(self.filter.clone(), seed)?.at(self.index) != *self {
+        if Deck::for_catalog(self.filter.clone(), seed, &self.catalog)?.at(self.index) != *self {
             return Err("Card differs from its receipt or needs its original catalog".into());
         }
         Ok(())
@@ -366,16 +425,29 @@ pub struct Deck {
     filter: Filter,
     seed: u64,
     key: u64,
+    receipt: u64,
+    catalog: &'static Catalog,
 }
 impl Deck {
     pub fn new(filter: Filter, seed: u64) -> Result<Self, String> {
+        Self::for_catalog(filter, seed, &CURRENT.digest)
+    }
+
+    pub(crate) fn for_catalog(filter: Filter, seed: u64, digest: &str) -> Result<Self, String> {
+        let catalog = if digest == CURRENT.digest {
+            &*CURRENT
+        } else if digest == ORIGINAL.digest {
+            &*ORIGINAL
+        } else {
+            return Err("Unknown catalog revision".into());
+        };
         filter.check()?;
         if !filter.start.is_empty() && !STARTS.contains(&filter.start.as_str()) {
             return Err("Start with name, language, platform, stack or constraint".into());
         }
         let mut pool = vec![];
         for r in routes().iter().filter(|r| filter.matches(r)) {
-            for i in IDEAS.iter().filter(|i| {
+            for i in catalog.ideas.iter().filter(|i| {
                 allows(&filter.tone, &i.tone) && allows(&filter.family, &i.family) && i.fits(r)
             }) {
                 if i.kinds()
@@ -391,10 +463,18 @@ impl Deck {
                 "No documented complete route for {filter:?}. Check the target intersection, language and capabilities with ideate routes."
             ));
         }
-        let hash =
-            Sha256::digest(serde_json::to_vec(&(seed, &filter, &*DIGEST, ENGINE_VERSION)).unwrap());
-        let key = u64::from_le_bytes(hash[..8].try_into().unwrap());
+        // Preserve the shuffle across copy edits, but bind card IDs to the exact edition.
+        let make_key = |digest: &str| {
+            let hash = Sha256::digest(
+                serde_json::to_vec(&(seed, &filter, digest, ENGINE_VERSION)).unwrap(),
+            );
+            u64::from_le_bytes(hash[..8].try_into().unwrap())
+        };
+        let key = make_key(&ORIGINAL.digest);
+        let receipt = make_key(&catalog.digest);
         Ok(Self {
+            catalog,
+            receipt,
             pool,
             filter,
             seed,
@@ -466,7 +546,10 @@ impl Deck {
                         .map(String::as_str)
                         .collect(),
                     "stack" => vec![&r.id],
-                    "constraint" => BY_ID[i.id.as_str()].iter().map(|v| v.id.as_str()).collect(),
+                    "constraint" => self.catalog.by_id[&i.id]
+                        .iter()
+                        .map(|&idx| self.catalog.rules[idx].id.as_str())
+                        .collect(),
                     _ => vec![&i.id],
                 }
             };
@@ -507,26 +590,30 @@ impl Deck {
             } else {
                 r.targets[rng.pick(r.targets.len())].clone()
             };
-            let rules = &BY_ID[i.id.as_str()];
+            let rules = &self.catalog.by_id[&i.id];
             let variant = if start == "constraint" {
-                rules.iter().copied().find(|v| v.id == first)
+                rules
+                    .iter()
+                    .map(|&idx| &self.catalog.rules[idx])
+                    .find(|v| v.id == first)
             } else if rng.pick(2) == 0 {
-                Some(rules[rng.pick(rules.len())])
+                Some(&self.catalog.rules[rules[rng.pick(rules.len())]])
             } else {
                 None
             };
             let mut premise = i.premise.clone();
             let mut test = i.test.clone();
             if let Some(v) = variant {
-                premise.push_str(&format!(" {}", v.rule));
-                test.push_str(&format!(" Then test the variation. {}", v.test));
+                let (rule, check) = v.for_idea(&i.id);
+                premise.push_str(&format!(" {rule}"));
+                test.push_str(&format!(" Then test the variation. {check}"));
             }
             return Card {
-                id: format!("{:016x}-{index}", self.key),
+                id: format!("{:016x}-{index}", self.receipt),
                 seed: format!("{:016x}", self.seed),
                 index,
                 engine: ENGINE_VERSION.into(),
-                catalog: DIGEST.clone(),
+                catalog: self.catalog.digest.clone(),
                 filter: f.clone(),
                 idea: i.id.clone(),
                 variation: variant.map(|v| v.id.clone()).unwrap_or_default(),
@@ -555,13 +642,60 @@ impl Deck {
 mod tests {
     use super::*;
     #[test]
+    fn archived_receipts_keep_their_shuffle_but_reject_edits() {
+        let filter = Filter {
+            kind: "game".into(),
+            ..Default::default()
+        };
+        let original = Deck::for_catalog(filter.clone(), 34, &ORIGINAL.digest).unwrap();
+        let mut card = original.at(0);
+        assert_eq!(card.id, "8ffa3e03e7dc7284-0");
+        card.validate().unwrap();
+        let revised = Deck::new(filter, 34).unwrap().at(0);
+        assert_eq!(revised.idea, card.idea);
+        assert_ne!(revised.id, card.id);
+        card.premise.push('!');
+        assert!(card.validate().is_err());
+    }
+
+    #[test]
+    fn concept_and_optional_twist_round_trip() {
+        let deck = Deck::new(Filter::default(), 731).unwrap();
+        for index in 0..100 {
+            let card = deck.at(index);
+            let (concept, twist) = card.concept();
+            assert!(!concept.is_empty());
+            assert_eq!(twist.is_none(), card.variation.is_empty());
+            assert_eq!(
+                twist.map_or_else(|| concept.to_string(), |v| format!("{concept} {v}")),
+                card.premise
+            );
+            card.validate().unwrap();
+        }
+    }
+
+    #[test]
     fn all_pitches_and_potential_routes() {
-        let ids: BTreeSet<_> = IDEAS.iter().map(|i| i.id.as_str()).collect();
-        assert_eq!(ids.len(), IDEAS.len());
-        assert_eq!(ids, BY_ID.keys().copied().collect());
+        let ids: BTreeSet<_> = CURRENT.ideas.iter().map(|i| i.id.as_str()).collect();
+        assert_eq!(ids.len(), CURRENT.ideas.len());
+        assert_eq!(ids, CURRENT.by_id.keys().map(String::as_str).collect());
         let mut rules = BTreeSet::new();
-        for rule in RULES.iter() {
+        let mut pairings = BTreeSet::new();
+        let mut checks = BTreeSet::new();
+        for rule in CURRENT.rules.iter() {
+            for id in &rule.ideas {
+                let (text, check) = rule.for_idea(id);
+                assert!(pairings.insert(text), "Repeated twist for {id}");
+                assert!(checks.insert(check), "Repeated test for {id}");
+            }
             assert!(rules.insert(&rule.id));
+            if rule.ideas.len() > 1 {
+                assert_eq!(rule.ideas.len(), rule.specific.len(), "{}", rule.id);
+                for id in &rule.ideas {
+                    let twist = &rule.specific[id];
+                    assert!(!twist.rule.trim().is_empty() && !twist.test.trim().is_empty());
+                }
+            }
             assert!(!rule.ideas.is_empty() && !rule.rule.is_empty() && !rule.test.is_empty());
         }
         let d = Deck::new(Filter::default(), 42).unwrap();

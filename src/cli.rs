@@ -4,7 +4,7 @@ use std::{collections::BTreeMap, fs, path::Path, process::Command};
 const HELP:&str="ideate roll | review | routes | hunt | brief | collection | validate | init | mcp
 batch --path DIR --seed N --count 1000 --top 12    --era mixed|modern|retro --family grid
 curate --path DIR --model NAME:TAG --take 3 [--images N] [--locale TAG]
-With local-ai: assist --idea CARD.json --model NAME:TAG [--locale TAG] or preview --idea CARD.json --output NEW.png
+With local-ai: assist --idea CARD.json --model NAME:TAG [--locale TAG] or preview --idea CARD.json --output NEW.png [--scene TEXT]
 --kind game|app|tool|service|firmware --platform ios,android --language rust,swift
 --tone grounded|twisted|wild --stack ID --capability TAG --start language|platform|stack|name|constraint
 --seed N --index N --count 1..100 --format text|markdown|json|jsonl
@@ -64,7 +64,7 @@ pub fn dispatch(args: &[String]) -> Result<String, String> {
             "idea" => matches!(cmd, "validate" | "brief" | "init" | "assist" | "preview"),
             "model" | "locale" => matches!(cmd, "assist" | "curate"),
             "port" => matches!(cmd, "assist" | "preview" | "curate" | "models"),
-            "output" => cmd == "preview",
+            "output" | "scene" => cmd == "preview",
             "path" => matches!(cmd, "init" | "batch" | "curate"),
             "format" => cmd != "review" && cmd != "init",
             _ => false,
@@ -192,7 +192,7 @@ pub fn dispatch(args: &[String]) -> Result<String, String> {
         if opts.keys().any(|k| {
             !matches!(
                 *k,
-                "idea" | "path" | "format" | "port" | "model" | "output" | "locale"
+                "idea" | "path" | "format" | "port" | "model" | "output" | "locale" | "scene"
             )
         }) {
             return Err("A saved card already contains its constraints".into());
@@ -217,7 +217,7 @@ pub fn dispatch(args: &[String]) -> Result<String, String> {
                         opts.get("locale").copied().unwrap_or("en"),
                     );
                 }
-                return crate::local::preview(&card, get("output"), port);
+                return crate::local::preview_scene(&card, get("output"), port, get("scene"));
             }
             #[cfg(not(feature = "local-ai"))]
             return Err("Rebuild with --features local-ai".into());

@@ -2,7 +2,7 @@ use ideate::{Card, Deck, Filter, Session, dispatch, routes};
 use serde_json::Value;
 use std::{collections::BTreeSet, fs, path::PathBuf, process::Command};
 #[test]
-fn ui_patch_keeps_receipts_and_includes_labels_in_briefs() {
+fn briefs_include_the_labels_shown_on_cards() {
     let mut card = Deck::new(
         Filter {
             kind: "game".into(),
@@ -12,7 +12,7 @@ fn ui_patch_keeps_receipts_and_includes_labels_in_briefs() {
     )
     .unwrap()
     .at(0);
-    assert_eq!(card.id, "8ffa3e03e7dc7284-0");
+    assert_eq!(card.title, "Gravity Is a Subscription");
     assert!(card.markdown().contains("Twisted · Game · Linux · Rust"));
     card.kind = "app".into();
     card.platform = "ios".into();

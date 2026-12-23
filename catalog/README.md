@@ -5,7 +5,7 @@ Reviewed December 23, 2026. Built into the binary with no runtime lookup.
 | File | Records | Scope |
 | --- | ---: | --- |
 | [ideas.json](ideas.json) | 89 | Human-readable premise, audience, value hypothesis, smallest usable behavior and acceptance test |
-| [variations.json](variations.json) | 101 | One specific variation per pitch plus 12 shared constraints with explicit eligibility and additional tests |
+| [variations.json](variations.json) | 101 | 89 individual rules plus 12 shared constraints. All 150 eligible pairings have their own wording and test. |
 | [games.json](games.json) | 25 | Game engines, libraries and interactive fiction |
 | [mobile.json](mobile.json) | 25 | Native and shared mobile stacks, device inputs and platform components |
 | [rust.json](rust.json) | 25 | Rust UI, terminal, game, simulation, service and hardware routes |
@@ -22,3 +22,7 @@ Use `ideate routes --platform ios,android --kind game --language rust --format j
 2. Cite the platform owner or project for each new capability. Check export tooling, target restrictions, licenses, costs and hardware. Add a counterexample, the build prerequisite and a target test. Check the exact version again before starting a real project.
 3. Add the smallest eligible family rule. Test an impossible neighbor such as C# with Godot 4 web export or a spatial game on a C64. Distinguish a documented route from one compiled and run on hardware.
 4. Run the [verification suite](../docs/validation.md), inspect seeded distributions and manually review real outputs. Keep older snapshots available for replay. See [catalog evidence and gaps](../docs/research/catalog.md).
+
+## Replay and review
+
+The history/0.1.0 directory freezes both original writing packs for old receipts. These packs share the five unchanged route files. Preserve those files too before changing their content. The original digest seeds the shuffle. The active digest identifies the exact edition of a card. See the [review method](../docs/research/quality.md).

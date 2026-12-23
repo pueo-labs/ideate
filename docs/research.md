@@ -4,6 +4,8 @@ Ideate pairs original pitches with implementation routes that have explicit cons
 
 ## Research library
 
+- [100-draw editorial review](research/quality.md) covers offline revisions, local model critique and an image trial.
+
 - [Creative teams](research/creativity.md) compares independent work, critique and prototyping. It includes a 20-minute session and a proposed study of which ideas still matter two days later.
 - [Culture and perspectives](research/perspectives.md) explores historical and online humor, including a third direction for a familiar choice.
 - [The catalog](research/catalog.md) covers platform and language recommendations, constraints, evidence aging, diversity and quality control.
