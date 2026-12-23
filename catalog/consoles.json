@@ -1,0 +1,18 @@
+[
+  {
+    "id": "unity-console",
+    "kinds": ["game"],
+    "languages": ["csharp"],
+    "targets": ["switch", "playstation", "xbox"],
+    "capabilities": ["console", "game-2d", "game-3d", "controller"],
+    "requires": [
+      "Prototype with a controller on desktop. For each console, obtain platform-holder approval, the matching Unity build module, SDK and authorized test hardware.",
+      "Confirm the specific hardware generation and editor version with the platform holder. Unity Pro or a qualifying platform license is required for a closed-platform build."
+    ],
+    "limits": [
+      "Console access is restricted. Desktop play cannot establish performance, certification or store eligibility. Confirm costs and terms before committing."
+    ],
+    "sources": ["https://unity.com/solutions/console", "https://developer.nintendo.com/", "https://partners.playstation.net/", "https://www.xbox.com/developers/id"],
+    "test": "Finish one round with a controller alone. Check text from the couch, input reconnect, suspend and resume. Repeat on each approved device and measure frame time and memory."
+  }
+]

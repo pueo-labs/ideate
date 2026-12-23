@@ -773,10 +773,45 @@ fn picker<'a>(
         });
 }
 
+fn quick_filters() -> [(&'static str, &'static str, Filter); 5] {
+    let project = |kind: &str, capability: &str| Filter {
+        kind: kind.into(),
+        capability: capability.into(),
+        ..Default::default()
+    };
+    [
+        (
+            "All ideas",
+            "Clear filters and explore every category",
+            Filter::default(),
+        ),
+        (
+            "Games",
+            "Games for phones, computers, the web and retro hardware",
+            project("game", ""),
+        ),
+        (
+            "Console games",
+            "Console games. Exports require platform approval and a qualifying Unity license.",
+            project("game", "console"),
+        ),
+        (
+            "Native apps",
+            "Apps built with native UI controls",
+            project("app", "native-ui"),
+        ),
+        (
+            "Cloud services",
+            "Hosted services on managed cloud platforms",
+            project("service", "managed"),
+        ),
+    ]
+}
+
 fn filters(ui: &mut Ui, draft: &mut Filter) -> bool {
     panel(ui)
         .show(ui, |ui| {
-            ui.heading("Filters");
+            ui.heading("Advanced filters");
             ui.label("Choose a starting point or leave it open for a surprise.");
             let catalog = routes();
             picker(
@@ -1690,11 +1725,10 @@ impl Desktop {
                 "AI off"
             },
         );
-        if !self.collection
-            && self.batch.is_none()
+        if self.draft.is_some()
             && ui
-                .add(quiet("Filters").selected(self.draft.is_some()))
-                .on_hover_text("Filters (F)")
+                .add(quiet("Back"))
+                .on_hover_text("Cancel filters (Esc)")
                 .clicked()
         {
             *action = Some(Action::Filters);
@@ -1734,20 +1768,85 @@ impl Desktop {
         }
     }
 
+    fn shortcuts_bar(&mut self, ui: &mut Ui, action: &mut Option<Action>) {
+        if self.collection || self.batch.is_some() || self.draft.is_some() {
+            return;
+        }
+        let choices = quick_filters();
+        let custom = !choices
+            .iter()
+            .any(|(_, _, filter)| filter == &self.session.filter);
+        let narrow = ui.available_width() < 660.;
+        let crt = self.palette.crt(ui.visuals().dark_mode);
+        egui::Panel::bottom("project-types")
+            .resizable(false)
+            .show_separator_line(false)
+            .frame(Frame::new().fill(ui.visuals().panel_fill))
+            .exact_size(if narrow { 85. } else { 44. })
+            .show(ui, |ui| {
+                ui.vertical_centered(|ui| {
+                    ui.set_max_width(ui.available_width().min(670.));
+                    ui.horizontal_wrapped(|ui| {
+                        ui.spacing_mut().item_spacing = vec2(5., 6.);
+                        ui.spacing_mut().button_padding =
+                            vec2(if narrow || crt { 6. } else { 11. }, 7.);
+                        if crt {
+                            ui.style_mut()
+                                .text_styles
+                                .insert(egui::TextStyle::Button, egui::FontId::monospace(13.));
+                        }
+                        for (i, (title, hint, filter)) in choices.into_iter().enumerate() {
+                            if narrow && i == 3 {
+                                ui.end_row();
+                            }
+                            let selected = self.session.filter == filter;
+                            if ui
+                                .selectable_label(selected, title)
+                                .on_hover_text(hint)
+                                .clicked()
+                                && !selected
+                            {
+                                self.draft = Some(filter);
+                                *action = Some(Action::Apply);
+                            }
+                        }
+                        if ui
+                            .selectable_label(custom, "Advanced")
+                            .on_hover_text("Advanced filters (F)")
+                            .clicked()
+                        {
+                            *action = Some(Action::Filters);
+                        }
+                    });
+                });
+            });
+    }
+
     fn header(&mut self, ui: &mut Ui, action: &mut Option<Action>) {
         ui.horizontal_wrapped(|ui| {
             if let Some(texture) = &self.logo {
                 let (rect, _) = ui.allocate_exact_size(vec2(32., 32.), egui::Sense::hover());
-                let color = ui.visuals().hyperlink_color;
+                let mut color = ui.visuals().hyperlink_color;
                 if let Some(start) = self.reveal {
                     let t = start.elapsed().as_secs_f32() / 0.42;
                     if t < 1. && !self.reduced_motion {
                         let pulse = (t * std::f32::consts::PI).sin();
-                        for radius in [17., 20., 23.] {
+                        let light = if self.palette == Palette::Neutral {
+                            let gold = rgb(if ui.visuals().dark_mode {
+                                0xffce75
+                            } else {
+                                0xcc750a
+                            });
+                            color = color.lerp_to_gamma(gold, pulse);
+                            rgb(0xffb737)
+                        } else {
+                            color
+                        };
+                        for radius in [14., 17., 20., 23., 26.] {
                             ui.painter().circle_filled(
                                 rect.center(),
                                 radius,
-                                color.gamma_multiply(0.07 * pulse),
+                                light.gamma_multiply(0.085 * pulse),
                             );
                         }
                         if self.celebrate {
@@ -1756,7 +1855,7 @@ impl Desktop {
                                 for delta in [vec2(3., 0.), vec2(0., 3.)] {
                                     ui.painter().line_segment(
                                         [center - delta, center + delta],
-                                        Stroke::new(1.6, color.gamma_multiply(pulse)),
+                                        Stroke::new(1.6, light.gamma_multiply(pulse)),
                                     );
                                 }
                             }
@@ -1852,6 +1951,11 @@ impl Desktop {
         ui.vertical(|ui| {
             ui.set_min_width(ui.available_width());
             pitch(ui, card, false);
+            if card.route.id == "unity-console" {
+                ui.weak(
+                    "Console export requires platform approval and a qualifying Unity license.",
+                );
+            }
             self.preview.show(ui);
             #[cfg(feature = "local-ai")]
             self.local.show(ui, &card.id);
@@ -1974,6 +2078,7 @@ impl Desktop {
         egui::CentralPanel::default()
             .frame(Frame::new().fill(ui.visuals().panel_fill).inner_margin(18))
             .show(ui, |ui| {
+                self.shortcuts_bar(ui, &mut action);
                 self.header(ui, &mut action);
                 let scroll = egui::ScrollArea::vertical().id_salt((
                     "ideas",
@@ -2254,7 +2359,12 @@ mod tests {
     fn compact_toolbar_stays_visible() {
         let ctx = egui::Context::default();
         let mut app = Desktop::new(Session::new(73, Filter::default()).unwrap());
-        for width in [420., 640., 800., 940.] {
+        ctx.set_theme(ThemePreference::Dark);
+        for (width, palette) in [420., 640., 700., 800., 940.]
+            .into_iter()
+            .flat_map(|width| [Palette::Neutral, Palette::Amber].map(|palette| (width, palette)))
+        {
+            app.palette = palette;
             let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, vec2(width, 380.));
             let mut output = ctx.run_ui(
                 egui::RawInput {
@@ -2264,15 +2374,30 @@ mod tests {
                 |ui| app.draw(ui),
             );
             output.textures_delta.clear();
-            for label in ["Discover", "Collection  0", "AI off", "Undo", "Filters"] {
+            for label in [
+                "Discover",
+                "Collection  0",
+                "AI off",
+                "Undo",
+                "Advanced",
+                "Native apps",
+                "Cloud services",
+            ] {
                 let bounds = output
                     .shapes
                     .iter()
-                    .find_map(|item| match &item.shape {
-                        egui::Shape::Text(t) if t.galley.text() == label => {
+                    .find_map(|item| {
+                        let shape = match &item.shape {
+                            egui::Shape::Vec(layers) => layers.last()?,
+                            shape => shape,
+                        };
+                        if let egui::Shape::Text(t) = shape
+                            && t.galley.text() == label
+                        {
                             Some(t.visual_bounding_rect())
+                        } else {
+                            None
                         }
-                        _ => None,
                     })
                     .unwrap_or_else(|| panic!("Missing {label} at {width}"));
                 assert!(
@@ -2359,7 +2484,16 @@ mod tests {
         click(&mut app, "Undo");
         assert_eq!(app.session.saved.len(), 1);
         click(&mut app, "Discover");
-        click(&mut app, "Filters");
+        for (label, _, filter) in quick_filters().into_iter().skip(1) {
+            click(&mut app, label);
+            assert_eq!(app.session.filter, filter);
+            assert!(filter.matches(&app.session.current.route));
+            assert_eq!(app.session.current.kind, filter.kind);
+            app.session.current.validate().unwrap();
+        }
+        click(&mut app, "All ideas");
+        assert_eq!(app.session.filter, Filter::default());
+        click(&mut app, "Advanced");
         click(&mut app, "Reset");
         click(&mut app, "Any");
         click(&mut app, "language");

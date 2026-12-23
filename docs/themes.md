@@ -1,6 +1,6 @@
 # Desktop themes
 
-Open the **Settings** gear. The default is **System** with **Neutral**, which follows your desktop in grayscale. Choose Light or Dark to override it. The two dots beside each palette show its light and dark accents. Paper, Graphite, Green glow and Amber are still available. Reduce motion suppresses the bulb pulse and Keep celebration. The terminal uses your terminal palette.
+Open the **Settings** gear. The default is **System** with **Neutral**, which follows your desktop in grayscale. Choose Light or Dark to override it. The two dots beside each palette show its light and dark accents. Paper, Graphite, Green glow and Amber are still available. In Neutral, the bulb warms briefly to gold on a roll and throws off small sparks after Keep. Reduce motion suppresses both effects. The terminal uses your terminal palette.
 
 Three optional themes draw on Sanzo Wada's [1933 to 1934 color studies](https://en.seigensha.com/books/978-4-86152-772-2/). We used [digital approximations of the pairs](https://colors.xiaoxiaodong.ai/en/world/wada) and adjusted surrounding surfaces for legibility. The printed colors vary by edition and medium.
 

@@ -6,6 +6,7 @@ Reviewed December 23, 2026. Built into the binary with no runtime lookup.
 | --- | ---: | --- |
 | [ideas.json](ideas.json) | 89 | Human-readable premise, audience, value hypothesis, smallest usable behavior and acceptance test |
 | [variations.json](variations.json) | 101 | 89 individual rules plus 12 shared constraints. All 150 eligible pairings have their own wording and test. |
+| [consoles.json](consoles.json) | 1 | Optional Unity console exports under platform-holder approval, with a separate digest |
 | [games.json](games.json) | 25 | Game engines, libraries and interactive fiction |
 | [mobile.json](mobile.json) | 25 | Native and shared mobile stacks, device inputs and platform components |
 | [rust.json](rust.json) | 25 | Rust UI, terminal, game, simulation, service and hardware routes |

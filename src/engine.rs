@@ -10,6 +10,7 @@ use std::{
 const ORIGINAL_VERSION: &str = "0.1.0";
 const ENGINE_VERSION: &str = "0.1.1";
 
+const CONSOLES: &str = include_str!("../catalog/consoles.json");
 const PACKS: [&str; 7] = [
     include_str!("../catalog/mobile.json"),
     include_str!("../catalog/games.json"),
@@ -39,6 +40,7 @@ pub fn routes() -> &'static [Route] {
             .iter()
             .flat_map(|s| serde_json::from_str::<Vec<Route>>(s).expect("embedded route catalog"))
             .collect();
+        v.extend(serde_json::from_str::<Vec<Route>>(CONSOLES).expect("embedded console catalog"));
         v.sort_by(|a, b| a.id.cmp(&b.id));
         v
     });
@@ -115,6 +117,16 @@ impl Catalog {
 }
 
 static CURRENT: LazyLock<Catalog> = LazyLock::new(|| Catalog::load(PACKS[5], PACKS[6]));
+// Optional expansions have their own receipts. Regular and archived decks
+// must replay exactly as they did before adding restricted console targets.
+static WITH_CONSOLES: LazyLock<Catalog> = LazyLock::new(|| {
+    let mut catalog = Catalog::load(PACKS[5], PACKS[6]);
+    let mut hash = Sha256::new();
+    hash.update(&catalog.digest);
+    hash.update(CONSOLES.replace("\r\n", "\n").trim_end().as_bytes());
+    catalog.digest = format!("{:x}", hash.finalize());
+    catalog
+});
 static ORIGINAL: LazyLock<Catalog> = LazyLock::new(|| {
     Catalog::load(
         include_str!("../catalog/history/0.1.0/ideas.json"),
@@ -170,6 +182,12 @@ impl Route {
     }
 }
 impl Filter {
+    fn requests_consoles(&self) -> bool {
+        values(&self.capability).any(|c| matches!(c, "console" | "controller"))
+            || values(&self.platform).any(|p| matches!(p, "switch" | "playstation" | "xbox"))
+            || values(&self.stack).any(|s| s == "unity-console")
+    }
+
     pub fn check(&self) -> Result<(), String> {
         for s in [
             &self.platform,
@@ -313,10 +331,15 @@ pub fn display_name(value: &str) -> String {
             .join(" + ");
     }
     match value {
+        "switch" => "Nintendo Switch".into(),
+        "playstation" => "PlayStation".into(),
+        "xbox" => "Xbox".into(),
         "ios" => "iOS".into(),
         "ipados" => "iPadOS".into(),
         "macos" => "macOS".into(),
         "visionos" => "visionOS".into(),
+        "tvos" => "tvOS".into(),
+        "watchos" => "watchOS".into(),
         "javascript" => "JavaScript".into(),
         "typescript" => "TypeScript".into(),
         "cpp" => "C++".into(),
@@ -335,7 +358,9 @@ pub fn display_name(value: &str) -> String {
 impl Card {
     /// Only split a recognized, exact pitch. Unknown receipts stay visible in full.
     pub fn concept(&self) -> (&str, Option<&str>) {
-        let catalog = if self.catalog == CURRENT.digest {
+        let catalog = if self.filter.requests_consoles() && self.catalog == WITH_CONSOLES.digest {
+            &WITH_CONSOLES
+        } else if self.catalog == CURRENT.digest {
             &CURRENT
         } else if self.catalog == ORIGINAL.digest {
             &ORIGINAL
@@ -378,7 +403,7 @@ impl Card {
             self.why,
             self.slice,
             self.test,
-            self.language,
+            display_name(&self.language),
             display_name(&self.platform),
             self.route.id,
             self.route.capabilities.join(", "),
@@ -438,11 +463,19 @@ pub struct Deck {
 }
 impl Deck {
     pub fn new(filter: Filter, seed: u64) -> Result<Self, String> {
-        Self::for_catalog(filter, seed, &CURRENT.digest)
+        let digest = if filter.requests_consoles() {
+            &WITH_CONSOLES.digest
+        } else {
+            &CURRENT.digest
+        };
+        Self::for_catalog(filter, seed, digest)
     }
 
     pub(crate) fn for_catalog(filter: Filter, seed: u64, digest: &str) -> Result<Self, String> {
-        let catalog = if digest == CURRENT.digest {
+        let console = filter.requests_consoles();
+        let catalog = if console && digest == WITH_CONSOLES.digest {
+            &*WITH_CONSOLES
+        } else if !console && digest == CURRENT.digest {
             &*CURRENT
         } else if digest == ORIGINAL.digest {
             &*ORIGINAL
@@ -454,7 +487,10 @@ impl Deck {
             return Err("Start with name, language, platform, stack or constraint".into());
         }
         let mut pool = vec![];
-        for r in routes().iter().filter(|r| filter.matches(r)) {
+        for r in routes()
+            .iter()
+            .filter(|r| (console || r.id != "unity-console") && filter.matches(r))
+        {
             for i in catalog.ideas.iter().filter(|i| {
                 allows(&filter.tone, &i.tone) && allows(&filter.family, &i.family) && i.fits(r)
             }) {
@@ -727,6 +763,34 @@ mod tests {
                 twist.map_or_else(|| concept.to_string(), |v| format!("{concept} {v}")),
                 card.premise
             );
+            card.validate().unwrap();
+        }
+    }
+
+    #[test]
+    fn console_exports_are_explicit_and_replayable() {
+        let normal = Deck::new(Filter::default(), 34).unwrap();
+        assert!(
+            normal
+                .pool
+                .iter()
+                .all(|(_, route)| route.id != "unity-console")
+        );
+        for platform in ["switch", "xbox", "playstation", "switch,xbox,playstation"] {
+            let card = Deck::new(
+                Filter {
+                    platform: platform.into(),
+                    ..Default::default()
+                },
+                42,
+            )
+            .unwrap()
+            .at(0);
+            assert_eq!(card.platform, platform);
+            assert_eq!(card.route.id, "unity-console");
+            assert_eq!(card.kind, "game");
+            assert!(card.markdown().contains("platform-holder approval"));
+            assert_ne!(card.catalog, CURRENT.digest.as_str());
             card.validate().unwrap();
         }
     }

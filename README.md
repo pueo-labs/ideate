@@ -65,9 +65,13 @@ A shiny gets a small star mark and a text label. The chance is one in 12,000 eli
 
 ## The intelligence lives in the catalog
 
+The Discover footer in the source build gives you **All ideas**, **Games**, **Console games**, **Native apps** and **Cloud services**. Choosing a preset replaces the current filters. Open **Advanced** or press F to refine a preset, then use Back or Escape to cancel. The bulb briefly lights up gold when a neutral theme is active. Reduce motion keeps it still.
+
+Console games are opt-in. The [console route](catalog/consoles.json) supports a desktop controller prototype. [Unity console exports](https://unity.com/solutions/console) require approval from each platform holder and a qualifying license. Try `ideate roll --kind game --capability console` or pin a target with `--platform switch`, `--platform playstation` or `--platform xbox`. The cloud shortcut selects managed service ideas. Choosing one never creates or pays for infrastructure.
+
 Discover starts with a short concept. Open **One more twist** on cards with a variation. Build details and sources are available separately. See the [100-draw editorial review](docs/research/quality.md).
 
-[89 original ideas, 101 variation rules and 95 documented routes](catalog/README.md) cover current phones and desktops, browser games, cloud and self-hosted services, boards, C64, Amiga, classic Macintosh and more. Every eligible route has prerequisites, limitations, sources and a platform test. Filters require a single route that covers every requested target. Inspect the reason to build it, the first real behavior and what could break. A documented route still needs a device test.
+[89 original ideas, 101 variation rules and 96 documented routes](catalog/README.md) cover current phones and desktops, browser games, cloud and self-hosted services, boards, C64, Amiga, classic Macintosh and more. Every eligible route has prerequisites, limitations, sources and a platform test. Filters require a single route that covers every requested target. Inspect the reason to build it, the first real behavior and what could break. A documented route still needs a device test.
 
 The interface and built-in pitches are in English. Some cards draw on different languages, places and eras. [Culture and perspectives](docs/research/perspectives.md) · [Language support and gaps](docs/research/languages.md)
 
