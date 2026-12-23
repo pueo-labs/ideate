@@ -13,7 +13,10 @@ fn briefs_include_the_labels_shown_on_cards() {
     .unwrap()
     .at(0);
     assert_eq!(card.title, "Gravity Is a Subscription");
-    assert!(card.markdown().contains("Twisted · Game · Linux · Rust"));
+    assert!(
+        card.markdown()
+            .contains("Twisted · Game · macOS + Windows + Linux · Rust")
+    );
     card.kind = "app".into();
     card.platform = "ios".into();
     card.language = "swift".into();
