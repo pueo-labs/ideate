@@ -1,0 +1,506 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pueo-labs.github.io/ideate/schema/idea-v0.json",
+  "title": "Ideate draft idea v0",
+  "description": "Proposed single-card interchange contract. Semantic compatibility and canonical identity require engine validation in addition to this schema. Not a released API.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "id",
+    "origin",
+    "receipt",
+    "constraints",
+    "selection",
+    "concept",
+    "stack",
+    "validation",
+    "quality"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "0.1-draft"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]{1,128}$"
+    },
+    "origin": {
+      "enum": [
+        "programmatic",
+        "harness_proposal"
+      ]
+    },
+    "receipt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "engine_version",
+        "pack_digests",
+        "seed",
+        "roll_index",
+        "reroll_events"
+      ],
+      "properties": {
+        "engine_version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "pack_digests": {
+          "type": "array",
+          "maxItems": 16,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "version",
+              "sha256"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "version": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              }
+            }
+          }
+        },
+        "seed": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[a-f0-9]{16}$"
+        },
+        "roll_index": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "reroll_events": {
+          "type": "array",
+          "maxItems": 128,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "index",
+              "field",
+              "changed"
+            ],
+            "properties": {
+              "index": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "field": {
+                "type": "string",
+                "maxLength": 80
+              },
+              "changed": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 80
+                },
+                "maxItems": 30
+              }
+            }
+          }
+        },
+        "proposal_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "parent_idea_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        }
+      }
+    },
+    "constraints": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "hard",
+        "preferences",
+        "locks"
+      ],
+      "properties": {
+        "hard": {
+          "type": "array",
+          "maxItems": 64,
+          "items": {
+            "$ref": "#/$defs/constraint"
+          }
+        },
+        "preferences": {
+          "type": "array",
+          "maxItems": 64,
+          "items": {
+            "$ref": "#/$defs/constraint"
+          }
+        },
+        "locks": {
+          "type": "object",
+          "maxProperties": 32,
+          "additionalProperties": {
+            "type": "string",
+            "maxLength": 128
+          }
+        }
+      }
+    },
+    "selection": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "maxLength": 128
+      },
+      "maxProperties": 48
+    },
+    "concept": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "title",
+        "premise",
+        "target_user",
+        "distinct_value_hypothesis",
+        "first_slice",
+        "acceptance"
+      ],
+      "properties": {
+        "title": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "premise": {
+          "type": "string",
+          "maxLength": 800
+        },
+        "target_user": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "distinct_value_hypothesis": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "first_slice": {
+          "type": "string",
+          "maxLength": 800
+        },
+        "acceptance": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 12,
+          "items": {
+            "type": "string",
+            "maxLength": 400
+          }
+        }
+      }
+    },
+    "stack": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "languages",
+        "components",
+        "dependency_budget",
+        "cost_budget"
+      ],
+      "properties": {
+        "languages": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 4,
+          "items": {
+            "type": "string",
+            "maxLength": 64
+          }
+        },
+        "components": {
+          "type": "array",
+          "maxItems": 12,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "role",
+              "choice",
+              "reason",
+              "evidence"
+            ],
+            "properties": {
+              "role": {
+                "type": "string",
+                "maxLength": 64
+              },
+              "choice": {
+                "type": "string",
+                "maxLength": 128
+              },
+              "reason": {
+                "type": "string",
+                "maxLength": 400
+              },
+              "evidence": {
+                "enum": [
+                  "catalog",
+                  "verified",
+                  "unknown"
+                ]
+              },
+              "source_url": {
+                "type": "string",
+                "format": "uri",
+                "maxLength": 1000
+              }
+            }
+          }
+        },
+        "dependency_budget": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "cost_budget": {
+          "type": "string",
+          "maxLength": 200
+        }
+      }
+    },
+    "validation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "checks",
+        "unknowns"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "compatible",
+            "incompatible",
+            "needs_research"
+          ]
+        },
+        "checks": {
+          "type": "array",
+          "maxItems": 128,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "rule_id",
+              "result",
+              "reason"
+            ],
+            "properties": {
+              "rule_id": {
+                "type": "string",
+                "maxLength": 128
+              },
+              "result": {
+                "enum": [
+                  "pass",
+                  "fail",
+                  "unknown"
+                ]
+              },
+              "reason": {
+                "type": "string",
+                "maxLength": 400
+              }
+            }
+          }
+        },
+        "unknowns": {
+          "type": "array",
+          "maxItems": 32,
+          "items": {
+            "type": "string",
+            "maxLength": 400
+          }
+        }
+      }
+    },
+    "quality": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "dimensions",
+        "tradeoffs"
+      ],
+      "properties": {
+        "dimensions": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "fit",
+            "feasibility",
+            "distinctness_hypothesis",
+            "validation_path"
+          ],
+          "properties": {
+            "fit": {
+              "enum": [
+                "strong",
+                "moderate",
+                "weak",
+                "unknown"
+              ]
+            },
+            "feasibility": {
+              "enum": [
+                "strong",
+                "moderate",
+                "weak",
+                "unknown"
+              ]
+            },
+            "distinctness_hypothesis": {
+              "enum": [
+                "strong",
+                "moderate",
+                "weak",
+                "unknown"
+              ]
+            },
+            "validation_path": {
+              "enum": [
+                "strong",
+                "moderate",
+                "weak",
+                "unknown"
+              ]
+            }
+          }
+        },
+        "tradeoffs": {
+          "type": "array",
+          "maxItems": 16,
+          "items": {
+            "type": "string",
+            "maxLength": 400
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "constraint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "field",
+        "op",
+        "value"
+      ],
+      "properties": {
+        "field": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "op": {
+          "enum": [
+            "eq",
+            "neq",
+            "contains",
+            "excludes",
+            "lte",
+            "gte"
+          ]
+        },
+        "value": {
+          "oneOf": [
+            {
+              "type": "string",
+              "maxLength": 200
+            },
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000
+            }
+          ]
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "origin": {
+            "const": "programmatic"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "receipt": {
+            "properties": {
+              "seed": {
+                "type": "string"
+              },
+              "roll_index": {
+                "type": "integer"
+              },
+              "pack_digests": {
+                "minItems": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "origin": {
+            "const": "harness_proposal"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "receipt": {
+            "required": [
+              "proposal_id"
+            ],
+            "properties": {
+              "seed": {
+                "type": "null"
+              },
+              "roll_index": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}
