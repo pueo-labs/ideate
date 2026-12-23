@@ -237,8 +237,10 @@ impl Preview {
             );
             ui.weak("Concept preview");
         }
-        if let Some(text) = &self.text {
-            ui.collapsing("Model critique (unverified)", |ui| ui.label(text));
+        if let Some(text) = &self.text
+            && show_more(ui, ("critique", &self.key), "Model critique (unverified)")
+        {
+            ui.label(text);
         }
     }
 }
@@ -401,8 +403,9 @@ struct Appearance {
     wide: bool,
     #[serde(default)]
     influence: bool,
-    #[serde(default)]
-    smoke: bool,
+    // Read old profiles without keeping the retired switch.
+    #[serde(default, skip_serializing, rename = "smoke")]
+    legacy_smoke: bool,
     #[serde(default = "writers::default_id")]
     writer: String,
     mode: String,
@@ -751,6 +754,21 @@ fn details(ui: &mut Ui, card: &Card) {
     ui.weak(format!("Card {}  /  Seed {}", card.id, card.seed));
 }
 
+fn show_more(ui: &mut Ui, key: impl std::hash::Hash + std::fmt::Debug, label: &str) -> bool {
+    let id = ui.make_persistent_id(key);
+    let mut open = ui.data(|d| d.get_temp::<bool>(id).unwrap_or(false));
+    let caption = if open {
+        format!("Hide {}", label.to_lowercase())
+    } else {
+        label.to_owned()
+    };
+    if ui.add(quiet(&caption)).clicked() {
+        open = !open;
+        ui.data_mut(|d| d.insert_temp(id, open));
+    }
+    open
+}
+
 fn pitch(ui: &mut Ui, card: &Card, compact: bool) {
     ui.horizontal_wrapped(|ui| {
         tag(ui, &card.tone);
@@ -769,20 +787,18 @@ fn pitch(ui: &mut Ui, card: &Card, compact: bool) {
     let (concept, twist) = card.concept();
     ui.label(RichText::new(concept).size(if compact { 15. } else { 20. }));
     if !card.product.is_empty() {
-        ui.push_id(("product", &card.id), |ui| {
-            ui.collapsing("Full experience", |ui| ui.label(&card.product))
-        });
+        ui.add_space(6.);
+        ui.label(RichText::new(&card.product).size(if compact { 14. } else { 16. }));
     }
     if let Some(twist) = twist {
-        ui.push_id(&card.id, |ui| {
-            ui.collapsing("One more twist", |ui| ui.label(twist));
-        });
+        ui.add_space(6.);
+        ui.label(RichText::new(format!("Twist · {twist}")).italics());
     }
     if !compact {
         ui.add_space(20.);
     }
-    if compact {
-        ui.collapsing("Build details and sources", |ui| details(ui, card));
+    if compact && show_more(ui, ("build", &card.id), "Build details and sources") {
+        details(ui, card);
     }
 }
 
@@ -1789,7 +1805,7 @@ impl Desktop {
             wide: self.wide,
             influence: self.influence,
             writer: self.cast.selected.clone(),
-            smoke: self.cast.smoke,
+            legacy_smoke: false,
             mode: MODES
                 .iter()
                 .find(|(mode, _)| *mode == self.mode)
@@ -1827,7 +1843,6 @@ impl Desktop {
         };
         self.reduced_motion = state.reduced_motion;
         self.cast.selected = state.writer;
-        self.cast.smoke = state.smoke;
         self.wide = state.wide;
         self.influence = state.influence;
         self.mode = self.palette.effective_mode(self.mode);
@@ -1857,7 +1872,7 @@ impl Desktop {
                     "Saved to Collection",
                 ),
                 Action::Delete => (self.session.decide_with(false, die, &prefer), "Passed"),
-                Action::More => (self.session.more(), "Showing a variation"),
+                Action::More => (self.session.more_with(die, &prefer), "Showing a variation"),
                 Action::Remove(index) => (self.session.remove(index), "Removed from Collection"),
                 Action::Undo => (self.session.undo(), "Decision undone"),
                 Action::Filters => {
@@ -1870,9 +1885,11 @@ impl Desktop {
                     return;
                 }
                 Action::Apply => {
-                    let Some(filter) = self.draft.clone() else {
+                    let Some(mut filter) = self.draft.clone() else {
                         return;
                     };
+                    filter.die = die.into();
+                    filter.prefer = prefer;
                     let result = self.session.configure(filter);
                     if result.is_ok() {
                         self.draft = None;
@@ -1964,7 +1981,7 @@ impl Desktop {
         ui.checkbox(&mut self.reduced_motion, "Reduce motion");
         self.cast.controls(ui);
         if !self.cast.selected.is_empty() {
-            ui.checkbox(&mut self.influence, "Writer influences next roll");
+            ui.checkbox(&mut self.influence, "Writer influences every roll");
         }
     }
 
@@ -2043,14 +2060,6 @@ impl Desktop {
                     .max_height(ui.ctx().content_rect().height().clamp(230., 650.) - 130.)
                     .show(ui, |ui| {
                         self.appearance_controls(ui);
-                        #[cfg(feature = "local-ai")]
-                        let card = active_card(
-                            &self.session,
-                            self.batch.as_ref(),
-                            self.collection || self.draft.is_some(),
-                        );
-                        #[cfg(feature = "local-ai")]
-                        ui.collapsing("Local AI", |ui| self.local.controls(ui, card));
                     });
             });
         if before != self.appearance() {
@@ -2333,7 +2342,9 @@ impl Desktop {
                 }
             });
             ui.add_space(14.);
-            ui.collapsing("Build details and sources", |ui| details(ui, card));
+            if show_more(ui, ("build", &card.id), "Build details and sources") {
+                details(ui, card);
+            }
         });
     }
 
@@ -2552,18 +2563,11 @@ impl Desktop {
                     ui.scope_builder(egui::UiBuilder::new().max_rect(rect), |ui| {
                         dice::show(ui, &mut self.wide, value, progress)
                     });
-                    if self.wide != before {
-                        self.notice = if self.wide {
-                            "D20 · More twists on the next roll"
-                        } else {
-                            "D6 · Fewer twists on the next roll"
-                        }
-                        .into();
-                        if let Some(path) = &self.settings
-                            && let Err(e) = self.appearance().store(path)
-                        {
-                            self.notice = e.to_string();
-                        }
+                    if self.wide != before
+                        && let Some(path) = &self.settings
+                        && let Err(e) = self.appearance().store(path)
+                    {
+                        self.notice = e.to_string();
                     }
                 }
                 ui.scope_builder(egui::UiBuilder::new().max_rect(content), |ui| {
@@ -2686,6 +2690,27 @@ mod tests {
     }
 
     #[test]
+    fn roll_preferences_survive_filters_and_repeated_reviews() {
+        let mut app = Desktop::new(Session::new(43, Filter::default()).unwrap());
+        app.wide = true;
+        let preference = app.cast.preference();
+        assert!(!preference.is_empty());
+        app.draft = Some(Filter::default());
+        for action in [Action::Apply, Action::Keep, Action::Delete] {
+            app.act(action);
+            let filter = &app.session.current.filter;
+            assert_eq!(filter.prefer, preference);
+            assert_eq!(filter.die, "d20");
+        }
+        app.influence = false;
+        app.wide = false;
+        assert_eq!(app.session.current.filter.prefer, preference);
+        app.act(Action::Delete);
+        assert!(app.session.current.filter.prefer.is_empty());
+        assert_eq!(app.session.current.filter.die, "d6");
+    }
+
+    #[test]
     fn appearance_round_trip_never_uses_the_real_home() {
         let dir = std::env::temp_dir().join(format!(
             "ideate-prefs-{}-{}",
@@ -2719,6 +2744,11 @@ mod tests {
             app.palette = palette;
             app.reduced_motion = reduce;
             app.appearance().store(&path).unwrap();
+            let mut profile: serde_json::Value =
+                serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+            assert!(profile.get("smoke").is_none());
+            profile["smoke"] = reduce.into();
+            std::fs::write(&path, profile.to_string()).unwrap();
             app.mode = ThemePreference::System;
             app.palette = Palette::Neutral;
             app.reduced_motion = !reduce;
@@ -3038,15 +3068,24 @@ mod tests {
         click(&mut app, "Undo");
         assert_eq!(app.session.saved.len(), 1);
         click(&mut app, "Discover");
-        for (label, _, filter) in quick_filters().into_iter().skip(1) {
+        for (label, _, mut filter) in quick_filters().into_iter().skip(1) {
             click(&mut app, label);
+            filter.prefer = app.cast.preference();
+            filter.die = "d6".into();
             assert_eq!(app.session.filter, filter);
             assert!(filter.matches(&app.session.current.route));
             assert_eq!(app.session.current.kind, filter.kind);
             app.session.current.validate().unwrap();
         }
         click(&mut app, "All ideas");
-        assert_eq!(app.session.filter, Filter::default());
+        assert_eq!(
+            app.session.filter,
+            Filter {
+                die: "d6".into(),
+                prefer: app.cast.preference(),
+                ..Default::default()
+            }
+        );
         click(&mut app, "Advanced");
         click(&mut app, "Reset");
         click(&mut app, "Any");

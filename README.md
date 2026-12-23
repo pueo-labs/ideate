@@ -71,7 +71,7 @@ A shiny gets a small star mark and a text label. The chance is one in 12,000 eli
 
 [Glitch, Sterling, Morse and Riff](docs/writers.md) have different tastes. Glitch starts you off. Click the lower-left die to switch between a steadier **d6** and a **d20** that adds more twists. Open the gear to change writer, disable their influence or hide them. **Advanced** includes Quick and Complex scope.
 
-**Try the offline generator first.** Open Full experience to see what someone would do over an entire session and why they would come back. For a promising idea, we recommend **AI off > Critique and refine** with a configured local model. This is a deliberate action. Three passes develop alternatives, challenge feasibility and propose a finished product. Optional source checks and mockups have separate controls. The [portable skill](skills/ideate/SKILL.md) gives a coding harness the same workflow with broader research.
+**Try the offline generator first.** Read the next paragraph to see what someone would do over an entire session and why they would come back. For a promising idea, we recommend **AI off > Critique and refine** with a configured local model. This is a deliberate action. Three passes develop alternatives, challenge feasibility and propose a finished product. Optional source checks and mockups have separate controls. The [portable skill](skills/ideate/SKILL.md) gives a coding harness the same workflow with broader research.
 
 ## The intelligence lives in the catalog
 
@@ -81,7 +81,7 @@ The Discover footer in the source build gives you **All ideas**, **Games**, **Co
 
 Modern console SDK routes are opt-in. The [console route](catalog/consoles.json) supports a desktop controller prototype. [Unity console exports](https://unity.com/solutions/console) require approval from each platform holder and a qualifying license. Try `ideate roll --kind game --capability console` or pin a target with `--platform switch`, `--platform playstation` or `--platform xbox`. The cloud shortcut selects managed service ideas. Choosing one never creates or pays for infrastructure.
 
-Discover starts with a short concept. Open **One more twist** on cards with a variation. Build details and sources are available separately. See the [100-draw editorial review](docs/research/quality.md).
+Discover starts with a short concept. Cards with a variation show the twist inline. Build details and sources are available separately. See the [100-draw editorial review](docs/research/quality.md).
 
 The [source catalog](catalog/README.md) contains 100 core pitches, 112 variation rules, 116 documented routes and ten families of compatible scenes, mechanics and constraints. It covers current phones and desktops, browser games, cloud and self-hosted services, boards, C64, Amiga, classic Macintosh and more. Every eligible route has prerequisites, limitations, sources and a platform test. Filters require a single route that covers every requested target. Inspect the reason to build it, the first real behavior and what could break. A documented route still needs a device test.
 

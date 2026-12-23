@@ -88,7 +88,6 @@ pub(super) struct Cast {
     texture: Option<(String, egui::TextureHandle)>,
     start: Instant,
     event: Option<Pose>,
-    pub smoke: bool,
     preview: Option<usize>,
 }
 
@@ -119,7 +118,6 @@ impl Default for Cast {
             texture: None,
             start: Instant::now(),
             event: Some(Wave),
-            smoke: false,
             preview: None,
         }
     }
@@ -136,7 +134,6 @@ fn frame(
     shiny: bool,
     preview: Option<usize>,
     reduced: bool,
-    smoke: bool,
 ) -> (usize, usize, u64) {
     if reduced {
         return (
@@ -205,9 +202,6 @@ fn frame(
         (70000, Smoke, 8000),
         (90000, Nap, 2000),
     ] {
-        if pose == Smoke && !smoke {
-            continue;
-        }
         if time < at {
             next = at;
             break;
@@ -292,16 +286,15 @@ impl Cast {
             self.texture = None;
         }
         if !self.selected.is_empty() {
-            ui.checkbox(&mut self.smoke, "Idle smoke break");
-            ui.collapsing("Try a reaction", |ui| {
-                ui.horizontal_wrapped(|ui| {
-                    for (row, name) in REACTIONS.iter().enumerate() {
-                        if ui.button(*name).clicked() {
-                            self.react(None);
-                            self.preview = Some(row);
-                        }
+            ui.separator();
+            ui.strong("Try a reaction");
+            ui.horizontal_wrapped(|ui| {
+                for (row, name) in REACTIONS.iter().enumerate() {
+                    if ui.button(*name).clicked() {
+                        self.react(None);
+                        self.preview = Some(row);
                     }
-                });
+                }
             });
         }
     }
@@ -351,14 +344,7 @@ impl Cast {
             ));
         }
         let texture = &self.texture.as_ref().unwrap().1;
-        let (row, col, wait) = frame(
-            elapsed,
-            self.event,
-            shiny,
-            self.preview,
-            reduced,
-            self.smoke,
-        );
+        let (row, col, wait) = frame(elapsed, self.event, shiny, self.preview, reduced);
         let pos = |x, y| egui::pos2(x as f32 / COLUMNS as f32, y as f32 / REACTIONS.len() as f32);
         let uv = egui::Rect::from_min_max(pos(col, row), pos(col + 1, row + 1));
         let size = ui.available_size();
@@ -385,7 +371,7 @@ mod tests {
     fn poses_hold_still_and_milestones_play_once() {
         for row in 0..REACTIONS.len() {
             for t in (0..8000).step_by(37) {
-                let (r, col, wait) = frame(t, None, false, Some(row), false, false);
+                let (r, col, wait) = frame(t, None, false, Some(row), false);
                 assert_eq!(r, row);
                 assert!(col < COLUMNS && wait > 0);
             }
@@ -402,18 +388,13 @@ mod tests {
             (90800, Nap),
             (100000, Nap),
         ] {
-            assert_eq!(
-                frame(ms, Some(Keep), true, None, false, true).0,
-                pose as usize
-            );
-            assert_eq!(frame(ms, Some(Keep), true, None, true, true), (0, 0, 0));
+            assert_eq!(frame(ms, Some(Keep), true, None, false).0, pose as usize);
+            assert_eq!(frame(ms, Some(Keep), true, None, true), (0, 0, 0));
         }
-        assert_eq!(
-            frame(70000, None, false, None, false, false).0,
-            Idle as usize
-        );
-        assert_eq!(frame(7400, None, false, None, false, false).1, 9);
-        assert_eq!(frame(92000, None, false, None, false, true).2, 0);
+        assert_eq!(frame(70000, None, false, None, false).0, Smoke as usize);
+        assert_eq!(frame(78000, None, false, None, false).0, Idle as usize);
+        assert_eq!(frame(7400, None, false, None, false).1, 9);
+        assert_eq!(frame(92000, None, false, None, false).2, 0);
     }
 
     #[test]

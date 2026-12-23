@@ -22,7 +22,7 @@ pub(super) fn show(ui: &mut Ui, wide: &mut bool, value: usize, progress: f32) {
     let paint = ui.painter();
     let active = progress < 1.;
     let bounce = (progress * std::f32::consts::TAU).sin().abs() * (1. - progress);
-    let center = rect.center() - vec2(0., 7. + bounce * 10.);
+    let center = rect.center() - vec2(0., bounce * 10.);
     let spin = egui::emath::Rot2::from_angle(if active {
         progress * std::f32::consts::TAU
     } else {
@@ -96,11 +96,4 @@ pub(super) fn show(ui: &mut Ui, wide: &mut bool, value: usize, progress: f32) {
             paper,
         );
     }
-    paint.text(
-        rect.center_bottom() - vec2(0., 7.),
-        egui::Align2::CENTER_CENTER,
-        name,
-        egui::FontId::monospace(12.),
-        edge,
-    );
 }

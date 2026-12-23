@@ -204,11 +204,18 @@ impl Session {
         self.commit(next)
     }
     pub fn more(&mut self) -> Result<(), String> {
-        let deck = Deck::new(self.filter.clone(), seed_now())?;
+        self.more_with(&self.filter.die.clone(), &self.filter.prefer.clone())
+    }
+    pub fn more_with(&mut self, die: &str, prefer: &str) -> Result<(), String> {
+        let mut filter = self.filter.clone();
+        filter.die = die.to_owned();
+        filter.prefer = prefer.to_owned();
+        let deck = Deck::new(filter, seed_now())?;
         for i in 0..100 {
             let card = deck.at(i);
             if card.family == self.current.family && card.idea != self.current.idea {
                 let mut next = self.clone();
+                next.filter = card.filter.clone();
                 next.current = card;
                 return self.commit(next);
             }

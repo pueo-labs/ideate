@@ -57,7 +57,7 @@ We kept the same idea, variation and stack at every position for the writing com
 | 53 | The model assumed the hardware recognized audio. | The player hears the three-note cue and taps a button. The board only has to play the notes and read inputs. |
 | 82 | A meeting calculator stopped at multiplication. | Compare which guests need to be there for each agenda item. |
 
-All 89 core pitches were revised. Each of 150 allowed pairings now has its own rule and test, including 61 applications of shared constraints. Discover shows the short concept first. Open **One more twist** to inspect a modifier. The full brief keeps both.
+All 89 core pitches were revised. Each of 150 allowed pairings now has its own rule and test, including 61 applications of shared constraints. Discover shows the short concept first. The current desktop shows the modifier inline. The full brief keeps both.
 
 ## What the local model caught and missed
 

@@ -8,7 +8,7 @@ All four writers are included in the Rust desktop build. Choose one in Settings 
 
 ## Read an idea before making a choice
 
-Read a pitch immediately. Give it a thumbs-up or pass. Open Full experience for a longer view, Advanced for scope and targeting, or the gear for writer preferences. Quick and Complex refer to the intended project size. Neither guarantees a duration.
+Read a pitch immediately. Give it a thumbs-up or pass. The full experience and any twist appear directly under the pitch. Open Advanced for scope and targeting or the gear for writer preferences. Quick and Complex refer to the intended project size. Neither guarantees a duration.
 
 ## Four ways to see the same problem
 
@@ -58,12 +58,12 @@ A soft-spoken landscape painter with copper curls, a blue denim shirt and a pain
 
 1. Enforce every user constraint and remove incompatible paths first. A writer cannot put a cloud dependency on a standalone retro machine or override a pinned language.
 2. Click the die for the next decision. Rolls above four add a twist, two faces out of six or sixteen out of twenty. Constraint starts always include one. An unconfigured CLI deck uses its original shuffle for authored cards.
-3. If the selected starting value has no preferred family, the writer gets a one-in-six chance to redraw once. This affects presentation order among legal choices. Disable influence for a purely visual companion. The design pass also uses the writer's perspective for one alternative. Engineering reviews both on the same terms.
+3. If the selected starting value has no preferred family, the writer gets a one-in-six chance to redraw once. This affects presentation order among legal choices. Writer influences every roll stays on across rolls and filter changes until you switch it off. It leaves the current card and saved ideas alone. Disable influence for a purely visual companion. The design pass also uses the writer's perspective for one alternative. Engineering reviews both on the same terms.
 4. Shiny draws are independent of the die and writer preferences. No animation advances the generator.
 
 ## Silent reactions
 
-Glitch waves on arrival, thinks on a pass, pitches and waits hopefully. A save gets a short celebration and every tenth saved idea gets a dance. A shiny gets stars and a text label. Copying a brief or viewing Hall of Fame earns a proud pose. More like this can trigger Eureka. Failed actions get a shrug, a sideways glance or an oops. A failed copy gets a facepalm. Idle writers hold still between blinks, get nervous briefly, drink coffee, get bored and nap. The smoke break is opt-in. AI requests move the writer to the center during work. Return to pitch keeps the job running. A newly arrived image gets the cinema pose.
+Glitch waves on arrival, thinks on a pass, pitches and waits hopefully. A save gets a short celebration and every tenth saved idea gets a dance. A shiny gets stars and a text label. Copying a brief or viewing Hall of Fame earns a proud pose. More like this can trigger Eureka. Failed actions get a shrug, a sideways glance or an oops. A failed copy gets a facepalm. Idle writers hold still between blinks, get nervous briefly, drink coffee, get bored and nap. After 70 seconds of idle time the writer takes an eight-second smoke break before settling back down. AI requests move the writer to the center during work. Return to pitch keeps the job running. A newly arrived image gets the cinema pose.
 
 The original motion studies drew on [awkward side-eye](https://knowyourmeme.com/memes/awkward-look-monkey-puppet) and the [exhausted smoke break](https://trending.knowyourmeme.com/editorials/guides/whats-the-ben-affleck-smoking-meme-the-origin-and-history-of-the-famous-photo-of-the-actor-with-a-cigarette-explained). Try any pose in Settings. Reduce motion keeps the writer still.
 
