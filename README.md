@@ -50,6 +50,8 @@ One JSON document by default in JSON mode; explicit JSONL for a stream. Machine 
 - Curated, versioned data packs and cited stack capabilities; users can inspect, extend and pin packs.
 - Keyboard first, readable, undoable, reproducible. Every frontend operates on the same data structures.
 
-Read [architecture](docs/architecture.md), [roadmap](ROADMAP.md), [research](docs/research.md), [idea schema](schema/idea-v0.json), and [optional harness workflow](docs/harness-workflow.md).
+The optional portable [Ideate skill](skills/ideate/SKILL.md) has a documented adapter plan: Antigravity `/ideate`, Pi `/skill:ideate`, Claude Code `/ideate` and Codex `$ideate`. These are documented invocation conventions, not integration test results. Local models are a first-class optional path; a selected idea can become a project brief and, separately when requested, an actual build. No paid fallback.
+
+Read [architecture](docs/architecture.md), [roadmap](ROADMAP.md), [research](docs/research.md), [idea schema](schema/idea-v0.json), [optional harness workflow](docs/harness-workflow.md), and [harness adapters](docs/harness-adapters.md).
 
 Apache-2.0. Design contributions welcome. No CI workflows are enabled at bootstrap.
