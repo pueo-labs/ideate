@@ -1,0 +1,71 @@
+{
+  "scenes": {
+    "last-good-take": {
+      "name": "Room Tone",
+      "setup": "A film editor needs to hide a cut between two takes recorded hours apart.",
+      "subject": "room noise"
+    },
+    "one-thumb-orchestra": {
+      "name": "Seat Check",
+      "setup": "A small venue wants to hear how different a sound check is from the back row.",
+      "subject": "sound checks"
+    },
+    "practice-doppelganger": {
+      "name": "Two Takes",
+      "setup": "A singer keeps landing the difficult note in rehearsal and missing it on stage.",
+      "subject": "vocal takes"
+    },
+    "the-applause-accountant": {
+      "name": "Crowd Control",
+      "setup": "A comic wants to compare the pause before the punchline on two different nights.",
+      "subject": "comedy sets"
+    },
+    "across-the-gap": {
+      "name": "First Light",
+      "setup": "A birder wants to compare the first call of the morning across several days.",
+      "subject": "field recordings"
+    },
+    "excuse-me-in-four-keys": {
+      "name": "The Villain Edit",
+      "setup": "A voice actor has to match a villainous laugh recorded three months ago.",
+      "subject": "voice sessions"
+    },
+    "sound-postcard": {
+      "name": "Kitchen Percussion",
+      "setup": "A drummer wants to capture a biscuit tin before the biscuits run out.",
+      "subject": "percussion samples"
+    }
+  },
+  "mechanics": [
+    {
+      "name": "Blind Cut",
+      "action": "Mark the same short passage in two recordings. Switch between them without seeing the labels until you choose a favorite.",
+      "test": "Shuffle two clips, switch halfway through playback and reveal the original file names after a choice."
+    },
+    {
+      "name": "Match Point",
+      "action": "Tap a landmark in each clip. Play the moments on either side back to back to hear what changed.",
+      "test": "Mark two peaks several seconds apart and verify each excerpt starts the same distance before its mark."
+    },
+    {
+      "name": "Loop Line",
+      "action": "Draw a loop around the moment you care about. Nudge its edges during playback until the join disappears.",
+      "test": "Move each boundary while looping and verify the saved loop reopens at the selected samples."
+    }
+  ],
+  "rules": [
+    {
+      "text": "Keep the original audio untouched and save each edit as a pair of time marks.",
+      "test": "Reopen an edit and verify the source bytes are unchanged.",
+      "extra": "Let two listeners save different cuts of the same moment.",
+      "check": "Restore both sets of marks independently."
+    },
+    {
+      "text": "Collect the best few seconds from each session on a single listening strip.",
+      "test": "Compare three saved excerpts without opening their source files in the editor.",
+      "extra": "Let listeners switch between the raw level and a volume-matched audition.",
+      "check": "Verify the playback gain changes without rewriting the recording."
+    }
+  ],
+  "user": "People comparing their own recordings"
+}

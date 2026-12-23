@@ -8,7 +8,7 @@ license = "Apache-2.0"
 
 [features]
 default = ["tui"]
-local-ai = ["dep:ureq", "dep:base64", "dep:png"]
+local-ai = ["dep:ureq", "dep:base64", "dep:png", "dep:scraper", "ureq/rustls"]
 tui = ["dep:crossterm"]
 desktop = ["dep:eframe", "dep:arboard"]
 
@@ -27,3 +27,4 @@ arboard = {version="3.7", optional=true, default-features=false, features=["wayl
 ureq = {version="3.5", optional=true, default-features=false}
 base64 = {version="0.22", optional=true}
 png = {version="0.18", optional=true}
+scraper = {version="0.24", optional=true, default-features=false}

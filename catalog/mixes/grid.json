@@ -1,0 +1,158 @@
+{
+  "scenes": {
+    "last-train-across": {
+      "name": "Tide Tables",
+      "setup": "Lead a survey team across a salt marsh before the causeway disappears.",
+      "subject": ""
+    },
+    "the-long-way-home": {
+      "name": "Night Mail",
+      "setup": "Guide a mail sled between isolated cabins on a frozen lake.",
+      "subject": ""
+    },
+    "two-shifts": {
+      "name": "Fire Tower",
+      "setup": "Lead a trail crew to a lookout before the access road closes.",
+      "subject": ""
+    },
+    "quiet-car": {
+      "name": "Platform Six",
+      "setup": "Get a stranded tuba player across a station before the orchestra leaves.",
+      "subject": ""
+    },
+    "alibi-engine": {
+      "name": "Case Closed",
+      "setup": "Sneak a detective through the museum she just sealed as a crime scene.",
+      "subject": ""
+    },
+    "exit-interview": {
+      "name": "Dungeon Union",
+      "setup": "Lead striking skeletons out of the dungeon before the heroes clock in.",
+      "subject": ""
+    },
+    "small-claims-dungeon": {
+      "name": "Court Order",
+      "setup": "Escort a process server through a castle of people pretending to be out.",
+      "subject": ""
+    },
+    "reverse-archaeology": {
+      "name": "Dig Site",
+      "setup": "Get a wheelbarrow of priceless rubble past rival archaeologists.",
+      "subject": ""
+    },
+    "lost-and-foundry": {
+      "name": "Ash Wednesday",
+      "setup": "Carry the last hot coal across a flooded forge to relight the furnace.",
+      "subject": ""
+    },
+    "conservation-of-trouble": {
+      "name": "Fault Line",
+      "setup": "Steer a repair drone through a warehouse of moving shelves.",
+      "subject": ""
+    },
+    "the-floor-is-soup": {
+      "name": "Soup Kitchen",
+      "setup": "Ferry one dry crouton across an ocean of chowder.",
+      "subject": ""
+    },
+    "the-homeowners-association-at-the-end-of-the-world": {
+      "name": "Lawn Patrol",
+      "setup": "Get an unlicensed flamingo across a suburb governed by garden gnomes.",
+      "subject": ""
+    },
+    "please-haunt-responsibly": {
+      "name": "Rent Control",
+      "setup": "Walk a ghost through an open house without meeting the real estate agent.",
+      "subject": ""
+    },
+    "continental-breakfast": {
+      "name": "Room Service",
+      "setup": "Lead a breakfast cart across a hotel built on drifting ice floes.",
+      "subject": ""
+    },
+    "thermostat-sideways": {
+      "name": "Pord Authority",
+      "setup": "Smuggle a hot pie through a freezer full of patrolling vegetables.",
+      "subject": ""
+    },
+    "the-buggy-whip-pivot": {
+      "name": "Horseless",
+      "setup": "Deliver a prototype car through streets still reserved for horses.",
+      "subject": ""
+    },
+    "market-day-math": {
+      "name": "Green Lane",
+      "setup": "Drive a produce cart from the farm gate to a crowded market.",
+      "subject": ""
+    },
+    "the-unread-republic": {
+      "name": "Spam Run",
+      "setup": "Smuggle an invitation across an inbox guarded by aggressive filters.",
+      "subject": ""
+    },
+    "the-lost-dimension": {
+      "name": "Heavy Feelings",
+      "setup": "Drag a crate of regrets through a warehouse that charges by the sigh.",
+      "subject": ""
+    },
+    "paint-thief": {
+      "name": "Touch Up",
+      "setup": "Walk a restorer across a gallery floor while the varnish dries.",
+      "subject": ""
+    }
+  },
+  "mechanics": [
+    {
+      "name": "Switchback",
+      "action": "Rotate one crossroads per turn, then follow its arrow. The way out may point straight back in.",
+      "test": "Give each junction four positions. Rotate the same junction twice and show two different routes."
+    },
+    {
+      "name": "Footprints",
+      "action": "Tiles crumble when you leave them. Leave a way around your own trail.",
+      "test": "Block a tile after departure. Finish by a detour and show where a premature turn traps the traveler."
+    },
+    {
+      "name": "Twin Tracks",
+      "action": "A second token mirrors every step. Get both to opposite exits without letting them collide.",
+      "test": "Move left and right together. Stop both at a wall, then use a second lane to reach both exits."
+    },
+    {
+      "name": "Tailwind",
+      "action": "Every other move ends with a gust that pushes you one square east. Sometimes you have to aim beside the exit.",
+      "test": "Show the next gust. Replay the same step on odd and even turns and check the final positions."
+    },
+    {
+      "name": "Backtrack",
+      "action": "Pick up two keys in either order. The first locks the shortest path to the second.",
+      "test": "Mark the closing path before pickup and solve one board in both orders with different costs."
+    }
+  ],
+  "rules": [
+    {
+      "text": "One bridge disappears on turn four.",
+      "test": "Cross before the fourth turn and show the route closing behind you.",
+      "extra": "Take a detour to a lever that buys two extra turns.",
+      "check": "Use the lever and verify the bridge lasts until turn six."
+    },
+    {
+      "text": "You get one chance to jump over a blocked square.",
+      "test": "Clear a gap and refuse a second jump.",
+      "extra": "Put the jump token on a side path instead of giving it away.",
+      "check": "Reach the side path to earn the jump."
+    },
+    {
+      "text": "A shortcut opens for one turn in every three.",
+      "test": "Time a crossing for the third turn and reject it on the fourth.",
+      "extra": "Spend a turn to hold the current gate open.",
+      "check": "Keep the gate for exactly one extra turn."
+    },
+    {
+      "text": "A marked trap costs two turns.",
+      "test": "Cross the trap and count two lost turns.",
+      "extra": "Move the trap once before setting off.",
+      "check": "Replay the same path with the trap in each location."
+    }
+  ],
+  "user": "Route planning fans"
+}

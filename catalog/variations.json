@@ -192,10 +192,10 @@
     "test": "Find a two-cable candidate through a shared connector, reject a three-hop chain and label electrical support unknown."
   },
   {
-    "id": "the-last-portion",
+    "id": "deep-cover",
     "ideas": ["recipe-witness-protection"],
-    "rule": "Reserve one serving under its original name for the person who cooked. Aliases can compete only for the rest.",
-    "test": "Reserve one of five servings, reject an allocation of five to aliases and allow it after the reservation is released."
+    "rule": "Serve it undercover. Let dinner guests guess what yesterday's meal was before you reveal the original dish and the trick that disguised it. Keep ingredients visible throughout.",
+    "test": "Show beef in the ingredient list before the guess. Reveal the original roast and the shredding technique only after a guess or a request to reveal."
   },
   {
     "id": "tiny-task-coalition",
@@ -320,7 +320,7 @@
   {
     "id": "the-last-five-minutes",
     "ideas": ["desk-traffic"],
-    "rule": "Hold the button during a meeting to reserve ten minutes of breathing room afterward. The busy light still expires on schedule, then ask later takes over.",
+    "rule": "Hold the button during a meeting to reserve ten minutes of breathing room afterward. When the busy light expires, the sign switches to 'ask later'.",
     "test": "Queue the break during a one-minute meeting. Verify the sign changes to ask later at one minute and opens ten minutes after that."
   },
   {
@@ -381,7 +381,7 @@
     "id": "apprentices-eye",
     "ideas": ["the-last-order-book"],
     "rule": "Leave the apprentice one handwritten instruction. A perfect note can save a single step, but the rest of the repair still depends on hands-on training.",
-    "test": "Teach the written finishing step without the braid lesson. Verify the apprentice can finish an existing handle but cannot replace its braid."
+    "test": "Teach the written assembly step without the gear lesson. Verify the apprentice can fit a spare gear but cannot cut a replacement."
   },
   {
     "id": "corrections-by-mail",
@@ -392,7 +392,7 @@
   {
     "id": "the-last-connection",
     "ideas": ["one-more-stop"],
-    "rule": "Get off a stop early and walk home so the driver can catch the last connection. Show both arrival times before the cleaner agrees.",
+    "rule": "The cleaner offers to walk the last stretch if it gets the driver back in time for the train. Show both journeys before asking them to agree.",
     "test": "Replace the final four-minute ride with a twelve-minute walk. Verify the cleaner gets home eight minutes later and the driver gains four minutes."
   },
   {
@@ -784,7 +784,7 @@
     "test": "Follow two paths from the same opening. Show which decision made the previewed ending unreachable.",
     "specific": {
       "the-last-order-book": {
-        "rule": "Start with a repair ticket dated twenty years ahead. It says the only person who knew the braid has retired. Decide whether to teach someone in time to change that note.",
+        "rule": "Start with a repair ticket dated twenty years ahead. It says the only person who could cut the gear has retired. Decide whether to teach someone in time to change that note.",
         "test": "Train the apprentice and verify the future note accepts the repair. Skip training and keep the original refusal."
       },
       "the-correction-desk": {
@@ -872,5 +872,71 @@
         "test": "Turn the statue behind the guard but inside the mirror's view and trigger detection. Turn the mirror away before retrying and pass unnoticed."
       }
     }
+  },
+  {
+    "id": "last-box-encore",
+    "ideas": ["last-box"],
+    "rule": "Rehearse arriving without power. Which parts of the morning still work?",
+    "test": "Disable power and replace electric coffee with a ready-made drink without dropping the mugs."
+  },
+  {
+    "id": "sound-postcard-encore",
+    "ideas": ["sound-postcard"],
+    "rule": "Record the same walk after dark and switch between day and night at each stop.",
+    "test": "Switch during the tram stop and play its evening counterpart before the next stop."
+  },
+  {
+    "id": "carbon-copy-encore",
+    "ideas": ["carbon-copy"],
+    "rule": "Use the misprint as a third drawing that appears only when one plate slips.",
+    "test": "Shift a cutout one step to reveal a hidden eye and return it to hide the eye."
+  },
+  {
+    "id": "first-chair-encore",
+    "ideas": ["first-chair"],
+    "rule": "One musician doubles on two instruments but can only play one part at a time.",
+    "test": "Require flute and piccolo together and leave a vacancy when only one doubler is available."
+  },
+  {
+    "id": "dead-air-encore",
+    "ideas": ["dead-air"],
+    "rule": "A caller quotes the show word for word, including something you cut.",
+    "test": "Flag the caller only on the branch where the phrase never aired."
+  },
+  {
+    "id": "borrowed-time-encore",
+    "ideas": ["borrowed-time"],
+    "rule": "Drive through a slow toll lane to repay a second before the finish.",
+    "test": "Pay one of two debts and restore exactly one second to the next lap."
+  },
+  {
+    "id": "paint-thief-encore",
+    "ideas": ["paint-thief"],
+    "rule": "One stripe dries after three moves. Cross it clean or live with the mark.",
+    "test": "Try to repaint the same print on turns three and four and show only the earlier repair succeeds."
+  },
+  {
+    "id": "bad-influence-encore",
+    "ideas": ["bad-influence"],
+    "rule": "When nothing survives, show which single change would bring back the most plans without naming the voter.",
+    "test": "Relax distance in a preview, count newly possible plans and keep all original votes on cancel."
+  },
+  {
+    "id": "time-capsule-encore",
+    "ideas": ["time-capsule"],
+    "rule": "Let the pair reopen the sealed guesses during the finale. Mark the first clue that gave the ending away.",
+    "test": "Revisit episode four from the finale, attach the clue to one prediction and preserve the original wording."
+  },
+  {
+    "id": "duet",
+    "ideas": ["encore"],
+    "rule": "The band offers a medley if two songs tie. Give the crowd one vote on the transition.",
+    "test": "Tie two songs and vote on which opens the medley. Keep the original vote totals unchanged."
+  },
+  {
+    "id": "understudy-encore",
+    "ideas": ["understudy"],
+    "rule": "Once per song the singer follows you instead. Signal the entrance with a cymbal crash.",
+    "test": "Trigger the crash on two different beats and verify the vocal follows the chosen beat."
   }
 ]

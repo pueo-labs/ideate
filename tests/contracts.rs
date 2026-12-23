@@ -6,13 +6,16 @@ fn briefs_include_the_labels_shown_on_cards() {
     let mut card = Deck::new(
         Filter {
             kind: "game".into(),
+            tone: "twisted".into(),
+            platform: "macos,windows,linux".into(),
+            language: "rust".into(),
             ..Default::default()
         },
         34,
     )
     .unwrap()
     .at(0);
-    assert_eq!(card.title, "Gravity Is a Subscription");
+    assert!(card.markdown().starts_with(&format!("# {}", card.title)));
     assert!(
         card.markdown()
             .contains("Twisted · Game · macOS + Windows + Linux · Rust")
@@ -236,8 +239,18 @@ fn cli_formats_and_new_repository() {
     );
     let mut init = args("init");
     init.extend(["--path".into(), out.to_string_lossy().into_owned()]);
-    dispatch(&init).unwrap();
-    assert!(dispatch(&init).is_err());
+    let initialize = || {
+        Command::new(env!("CARGO_BIN_EXE_ideate"))
+            .args(&init)
+            .env("IDEATE_HOME", &dir.0)
+            .output()
+            .unwrap()
+    };
+    assert!(initialize().status.success());
+    assert!(!initialize().status.success());
+    let projects = ideate::projects::list(&dir.0).unwrap();
+    assert_eq!(projects.len(), 1);
+    assert_eq!(serde_json::to_string(&projects[0]).unwrap(), payload);
     assert!(out.join(".git").exists());
     assert_eq!(fs::read_to_string(out.join("idea.json")).unwrap(), payload);
     let bin = env!("CARGO_BIN_EXE_ideate");

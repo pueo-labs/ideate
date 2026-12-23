@@ -29,6 +29,7 @@
     "route"
   ],
   "properties": {
+    "product": {"type": "string", "minLength": 1},
     "engine": {
       "type": "string",
       "minLength": 1
@@ -131,6 +132,9 @@
         "kind": {
           "type": "string"
         },
+        "die": {"enum": ["d6", "d20"]},
+        "scope": {"enum": ["quick", "complex"]},
+        "prefer": {"type": "string"},
         "family": {
           "type": "string"
         },

@@ -1,5 +1,11 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
+#[path = "desktop/dice.rs"]
+mod dice;
+#[path = "desktop/writers.rs"]
+mod writers;
+use writers::Pose;
+
 use eframe::egui::{
     self, Button, Color32, Frame, Key, RichText, Stroke, ThemePreference, Ui, vec2,
 };
@@ -337,6 +343,11 @@ fn main() -> eframe::Result {
                     Err(error) => app.notice = format!("Could not load local palette. {error}"),
                 }
             }
+            if let Some(path) = std::env::var_os("IDEATE_WRITER")
+                && let Err(error) = app.cast.add(Path::new(&path))
+            {
+                app.notice = format!("Could not load writer. {error}");
+            }
             app.settings = Some(
                 ideate::home()
                     .map_err(std::io::Error::other)?
@@ -383,9 +394,17 @@ const PALETTES: [(Palette, &str); 8] = [
     (Palette::Violet, "Violet & Ocher"),
 ];
 
-#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(serde::Serialize, serde::Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 struct Appearance {
+    #[serde(default)]
+    wide: bool,
+    #[serde(default)]
+    influence: bool,
+    #[serde(default)]
+    smoke: bool,
+    #[serde(default = "writers::default_id")]
+    writer: String,
     mode: String,
     palette: String,
     reduced_motion: bool,
@@ -496,12 +515,24 @@ impl Palette {
         .map(rgb)
     }
 
+    fn effective_mode(self, preference: ThemePreference) -> ThemePreference {
+        match self {
+            Self::Neutral => preference,
+            Self::Paper | Self::Madder => ThemePreference::Light,
+            _ => ThemePreference::Dark,
+        }
+    }
+
     fn crt(self, dark: bool) -> bool {
         dark && matches!(self, Self::Green | Self::Amber)
     }
 
     fn apply(self, ui: &mut Ui) {
-        let ui_dark = ui.visuals().dark_mode;
+        let ui_dark = match self.effective_mode(ThemePreference::System) {
+            ThemePreference::System => ui.visuals().dark_mode,
+            ThemePreference::Dark => true,
+            ThemePreference::Light => false,
+        };
         let [canvas, surface, ink, accent] = self.colors(ui_dark);
         let style = ui.style_mut();
         style.spacing.item_spacing = vec2(10., 9.);
@@ -515,6 +546,7 @@ impl Palette {
         style.text_styles.insert(egui::TextStyle::Body, font(15.));
         style.text_styles.insert(egui::TextStyle::Button, font(14.));
         let v = &mut style.visuals;
+        v.dark_mode = ui_dark;
         v.panel_fill = canvas;
         v.window_fill = surface;
         v.override_text_color = Some(ink);
@@ -618,12 +650,47 @@ fn primary(ui: &mut Ui, title: &str) -> bool {
             .min_size(vec2(104., 38.))
             .corner_radius(20),
     )
-    .on_hover_text(if title == "Keep" {
+    .on_hover_text(title)
+    .clicked()
+}
+
+fn vote(ui: &mut Ui, like: bool) -> bool {
+    let label = if like {
         "Save to Collection (K)"
     } else {
-        title
-    })
-    .clicked()
+        "Pass (D)"
+    };
+    let response = ui.add(Button::new("").min_size(vec2(46., 42.)).corner_radius(21));
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label));
+    let center = response.rect.center();
+    let point = |x: f32, y: f32| center + vec2(x, y) * if like { 1. } else { -1. };
+    let stroke = Stroke::new(1.65, ui.visuals().text_color());
+    let contour = [
+        (-5., -2.),
+        (-3., -3.),
+        (0., -7.),
+        (1., -10.),
+        (3., -10.),
+        (4., -8.),
+        (3., -3.),
+        (8., -3.),
+        (9.5, -1.5),
+        (8., 6.),
+        (6., 8.),
+        (-3., 8.),
+        (-5., 7.),
+    ];
+    ui.painter().add(egui::Shape::closed_line(
+        contour.map(|(x, y)| point(x, y)).to_vec(),
+        stroke,
+    ));
+    ui.painter().rect_stroke(
+        egui::Rect::from_two_pos(point(-10., -2.), point(-5., 8.)),
+        1,
+        stroke,
+        egui::StrokeKind::Middle,
+    );
+    response.on_hover_text(label).clicked()
 }
 
 fn panel(ui: &Ui) -> Frame {
@@ -701,6 +768,11 @@ fn pitch(ui: &mut Ui, card: &Card, compact: bool) {
     ui.label(headline(ui, &card.title, if large { 40. } else { 24. }));
     let (concept, twist) = card.concept();
     ui.label(RichText::new(concept).size(if compact { 15. } else { 20. }));
+    if !card.product.is_empty() {
+        ui.push_id(("product", &card.id), |ui| {
+            ui.collapsing("Full experience", |ui| ui.label(&card.product))
+        });
+    }
     if let Some(twist) = twist {
         ui.push_id(&card.id, |ui| {
             ui.collapsing("One more twist", |ui| ui.label(twist));
@@ -773,6 +845,48 @@ fn picker<'a>(
         });
 }
 
+const RETRO_GROUPS: &[(&str, &[&str])] = &[
+    ("Shuffle", &[""]),
+    (
+        "Consoles",
+        &[
+            "nes",
+            "snes",
+            "genesis",
+            "n64",
+            "master-system",
+            "pc-engine",
+        ],
+    ),
+    (
+        "Handhelds",
+        &[
+            "game-boy",
+            "game-boy-color",
+            "gba",
+            "nds",
+            "game-gear",
+            "lynx",
+        ],
+    ),
+    (
+        "Computers",
+        &[
+            "amiga",
+            "c64",
+            "classic-mac",
+            "apple2",
+            "atari-xl",
+            "c128",
+            "plus4",
+            "pet",
+            "spectrum",
+            "msx",
+            "amstrad-cpc",
+        ],
+    ),
+];
+
 fn quick_filters() -> [(&'static str, &'static str, Filter); 5] {
     let project = |kind: &str, capability: &str| Filter {
         kind: kind.into(),
@@ -826,6 +940,13 @@ fn filters(ui: &mut Ui, draft: &mut Filter) -> bool {
                 "Tone",
                 &mut draft.tone,
                 ["grounded", "twisted", "wild"],
+                false,
+            );
+            picker(
+                ui,
+                "Project scope",
+                &mut draft.scope,
+                ["quick", "complex"],
                 false,
             );
             picker(ui, "Era", &mut draft.era, ["modern", "retro"], false);
@@ -997,6 +1118,8 @@ mod local_panel {
 
     pub(super) struct Panel {
         port: u16,
+        read_docs: bool,
+        pub(super) writer: String,
         image_port: u16,
         scene: (String, String),
         directory: Option<PathBuf>,
@@ -1005,6 +1128,7 @@ mod local_panel {
         locale: String,
         models: Vec<String>,
         pending: Option<Receiver<Reply>>,
+        focus: Option<(String, &'static str, Option<Receiver<&'static str>>)>,
         status: String,
         suggestion: Option<(String, String, Result<String, String>)>,
     }
@@ -1012,6 +1136,8 @@ mod local_panel {
         fn default() -> Self {
             Self {
                 port: 11434,
+                read_docs: false,
+                writer: String::new(),
                 image_port: 7860,
                 scene: Default::default(),
                 directory: None,
@@ -1020,6 +1146,7 @@ mod local_panel {
                 locale: "en".into(),
                 models: Vec::new(),
                 pending: None,
+                focus: None,
                 status: String::new(),
                 suggestion: None,
             }
@@ -1062,7 +1189,15 @@ mod local_panel {
             }
         }
         pub(super) fn poll(&mut self, ctx: &egui::Context) {
-            let Some(rx) = &self.pending else { return };
+            if let Some((_, label, Some(progress))) = &mut self.focus {
+                while let Ok(next) = progress.try_recv() {
+                    *label = next;
+                }
+            }
+            let Some(rx) = &self.pending else {
+                self.focus = None;
+                return;
+            };
             match rx.try_recv() {
                 Ok(Reply::Models(models, runtimes)) => {
                     let mut tags = models;
@@ -1106,6 +1241,19 @@ mod local_panel {
                 }
             }
             self.pending = None;
+            self.focus = None;
+        }
+        pub(super) fn focused(&self, id: &str) -> Option<&'static str> {
+            self.focus
+                .as_ref()
+                .filter(|(parent, _, _)| parent == id && self.working())
+                .map(|(_, label, _)| *label)
+        }
+        pub(super) fn minimize(&mut self) {
+            self.focus = None;
+        }
+        pub(super) fn working(&self) -> bool {
+            self.pending.is_some()
         }
         pub(super) fn label(&self, id: Option<&str>, critique: bool) -> &'static str {
             if self.pending.is_some()
@@ -1127,7 +1275,13 @@ mod local_panel {
         pub(super) fn controls(&mut self, ui: &mut Ui, card: Option<&Card>) {
             ui.set_width(280.);
             ui.strong("Local AI");
-            ui.weak("Refine sends this pitch to a local model. It can use IDEATE_RESEARCH notes and does not browse the web.");
+            ui.weak("Recommended for a promising idea. Three local passes compare alternatives, check feasibility and shape the full product.");
+            if !self.writer.is_empty() {
+                ui.weak(format!(
+                    "Design perspective · {}",
+                    ideate::display_name(&self.writer)
+                ));
+            }
             ui.add_enabled_ui(self.pending.is_none(), |ui| self.inputs(ui, card));
         }
         fn inputs(&mut self, ui: &mut Ui, card: Option<&Card>) {
@@ -1180,20 +1334,51 @@ mod local_panel {
                     .char_limit(32),
             )
             .labelled_by(locale.id);
+            ui.checkbox(&mut self.read_docs, "Check docs and a reference online");
+            if self.read_docs {
+                ui.weak("Fetch up to two stack pages, a comparison and an available platform version table. Sites receive no pitch or model data.");
+                if let Some(card) = card {
+                    for url in card
+                        .route
+                        .sources
+                        .iter()
+                        .take(2)
+                        .map(String::as_str)
+                        .chain(ideate::local::reference(&card.family))
+                        .chain(ideate::local::platform_source(card))
+                    {
+                        ui.weak(url);
+                    }
+                }
+            }
             let ready =
                 card.is_some() && !self.model.trim().is_empty() && !self.locale.trim().is_empty();
             if ui
-                .add_enabled(ready, Button::new("Refine this idea"))
+                .add_enabled(ready, Button::new("Critique and refine"))
                 .clicked()
                 && let Some(card) = card.cloned()
             {
                 let model = self.model.trim().to_owned();
                 let locale = self.locale.trim().to_owned();
                 let port = self.port;
+                let read_docs = self.read_docs;
+                let writer = self.writer.clone();
                 self.status = "Waiting for local model...".into();
                 self.suggestion = None;
+                let (tx, rx) = mpsc::channel();
+                self.focus = Some((card.id.clone(), "Preparing the original idea", Some(rx)));
                 self.start(ui.ctx(), move || {
-                    let result = ideate::local::assist(&card, &model, port, &locale);
+                    let result = ideate::local::refine_with_progress(
+                        &card,
+                        &model,
+                        port,
+                        &locale,
+                        read_docs,
+                        &writer,
+                        |stage| {
+                            let _ = tx.send(stage);
+                        },
+                    );
                     Reply::Suggestion(card.id, model, result)
                 });
                 ui.close();
@@ -1237,6 +1422,11 @@ mod local_panel {
                 let directory = directory.clone();
                 let port = self.image_port;
                 let scene = self.scene.1.clone();
+                self.focus = Some((
+                    card.id.clone(),
+                    "Drawing a concept with the local image server",
+                    None,
+                ));
                 self.mockup = Some((card.id.clone(), Mockup::Working));
                 self.status.clear();
                 self.start(ui.ctx(), move || {
@@ -1275,7 +1465,7 @@ mod local_panel {
                         ui.label(text);
                     }
                     Err(error) => {
-                        ui.strong("Local model unavailable");
+                        ui.strong("Refinement did not complete");
                         ui.label(error);
                     }
                 }
@@ -1373,6 +1563,22 @@ mod local_panel {
                     .textures_delta
                     .clear();
             }
+        }
+
+        #[test]
+        fn progress_is_card_specific_and_backgrounding_keeps_worker() {
+            let ctx = egui::Context::default();
+            let mut panel = Panel::default();
+            let (_finish, rx) = mpsc::channel();
+            panel.pending = Some(rx);
+            let (tx, status) = mpsc::channel();
+            panel.focus = Some(("a".into(), "Starting", Some(status)));
+            tx.send("Checking").unwrap();
+            panel.poll(&ctx);
+            assert_eq!(panel.focused("a"), Some("Checking"));
+            assert_eq!(panel.focused("b"), None);
+            panel.minimize();
+            assert!(panel.working() && panel.focused("a").is_none());
         }
 
         #[test]
@@ -1522,6 +1728,11 @@ impl BriefClipboard {
 }
 
 struct Desktop {
+    projects: Option<Vec<Card>>,
+    wide: bool,
+    influence: bool,
+    rolling: Option<std::time::Instant>,
+    cast: writers::Cast,
     clipboard: BriefClipboard,
     session: Session,
     settings: Option<PathBuf>,
@@ -1546,6 +1757,11 @@ struct Desktop {
 impl Desktop {
     fn new(session: Session) -> Self {
         Self {
+            projects: None,
+            wide: session.filter.die == "d20",
+            influence: true,
+            rolling: None,
+            cast: writers::Cast::default(),
             session,
             clipboard: BriefClipboard::default(),
             settings: None,
@@ -1570,6 +1786,10 @@ impl Desktop {
 
     fn appearance(&self) -> Appearance {
         Appearance {
+            wide: self.wide,
+            influence: self.influence,
+            writer: self.cast.selected.clone(),
+            smoke: self.cast.smoke,
             mode: MODES
                 .iter()
                 .find(|(mode, _)| *mode == self.mode)
@@ -1606,11 +1826,24 @@ impl Desktop {
                 .map_or(Palette::Neutral, |(palette, _)| palette)
         };
         self.reduced_motion = state.reduced_motion;
+        self.cast.selected = state.writer;
+        self.cast.smoke = state.smoke;
+        self.wide = state.wide;
+        self.influence = state.influence;
+        self.mode = self.palette.effective_mode(self.mode);
         ctx.set_theme(self.mode);
         Ok(())
     }
 
     fn act(&mut self, action: Action) {
+        let prefer = if self.influence {
+            self.cast.preference()
+        } else {
+            String::new()
+        };
+        let die = if self.wide { "d20" } else { "d6" };
+        #[cfg(feature = "local-ai")]
+        self.local.minimize();
         let (result, success) = if let Some(batch) = &mut self.batch {
             match batch.act(&mut self.session, action) {
                 Ok(message) => (Ok(()), message),
@@ -1619,8 +1852,11 @@ impl Desktop {
         } else {
             match action {
                 Action::Previous => return,
-                Action::Keep => (self.session.decide(true), "Saved to Collection"),
-                Action::Delete => (self.session.decide(false), "Deleted"),
+                Action::Keep => (
+                    self.session.decide_with(true, die, &prefer),
+                    "Saved to Collection",
+                ),
+                Action::Delete => (self.session.decide_with(false, die, &prefer), "Passed"),
                 Action::More => (self.session.more(), "Showing a variation"),
                 Action::Remove(index) => (self.session.remove(index), "Removed from Collection"),
                 Action::Undo => (self.session.undo(), "Decision undone"),
@@ -1646,6 +1882,33 @@ impl Desktop {
             }
         };
         self.celebrate = result.is_ok() && action == Action::Keep;
+        let event = match (action, result.is_ok()) {
+            (Action::Undo, false) => Some(Pose::Shrug),
+            (Action::More, false) => Some(Pose::SideEye),
+            (_, false) => Some(Pose::Oops),
+            (Action::Keep, true)
+                if !self.session.saved.is_empty()
+                    && self.session.saved.len().is_multiple_of(10) =>
+            {
+                Some(Pose::Dance)
+            }
+            (Action::Keep, true) => Some(Pose::Keep),
+            (Action::Undo | Action::Previous, true) => Some(Pose::Wave),
+            (Action::Apply, true) => Some(Pose::Thinking),
+            (Action::More, true) => Some(Pose::Eureka),
+            _ => None,
+        };
+        self.rolling = (result.is_ok()
+            && !self.reduced_motion
+            && self.batch.is_none()
+            && matches!(action, Action::Keep | Action::Delete | Action::More))
+        .then(std::time::Instant::now);
+        self.cast
+            .react(if self.rolling.is_some() && action == Action::Delete {
+                Some(Pose::Thinking)
+            } else {
+                event
+            });
         if result.is_ok()
             && (self.celebrate
                 || (self.batch.is_none()
@@ -1659,32 +1922,50 @@ impl Desktop {
 
     fn appearance_controls(&mut self, ui: &mut Ui) {
         ui.label(headline(ui, "Settings", 20.));
-        ui.weak("Appearance");
-        ui.horizontal(|ui| {
-            for (mode, name) in MODES {
-                if ui.selectable_value(&mut self.mode, mode, name).changed() {
-                    ui.ctx().set_theme(mode);
-                }
+        let system = match ui.ctx().system_theme() {
+            Some(egui::Theme::Dark) => "Dark",
+            Some(egui::Theme::Light) => "Light",
+            None => "Unknown",
+        };
+        ui.weak(format!("System appearance · {system}"));
+        for (mode, name) in MODES {
+            if ui
+                .selectable_label(self.palette == Palette::Neutral && self.mode == mode, name)
+                .clicked()
+            {
+                self.palette = Palette::Neutral;
+                self.mode = mode;
+                ui.ctx().set_theme(mode);
             }
-        });
-        ui.weak("Palette");
+        }
+        ui.separator();
         for (palette, name) in PALETTES
             .into_iter()
+            .skip(1)
             .chain(self.custom.map(|p| (p, "Local palette")))
         {
+            let mode = palette.effective_mode(ThemePreference::System);
+            let colors = palette.colors(mode == ThemePreference::Dark);
             ui.horizontal(|ui| {
-                for dark in [false, true] {
-                    let (rect, _) = ui.allocate_exact_size(vec2(13., 16.), egui::Sense::hover());
-                    ui.painter()
-                        .circle_filled(rect.center(), 6., palette.colors(dark)[3]);
-                    ui.painter()
-                        .circle_stroke(rect.center(), 6., ui.visuals().window_stroke);
+                if ui.selectable_label(self.palette == palette, name).clicked() {
+                    self.palette = palette;
+                    self.mode = mode;
+                    ui.ctx().set_theme(mode);
                 }
-                ui.selectable_value(&mut self.palette, palette, name);
+                for i in [0, 2, 3] {
+                    let (rect, _) = ui.allocate_exact_size(vec2(12., 16.), egui::Sense::hover());
+                    ui.painter().circle_filled(rect.center(), 5., colors[i]);
+                    ui.painter()
+                        .circle_stroke(rect.center(), 5., ui.visuals().window_stroke);
+                }
             });
         }
         ui.separator();
         ui.checkbox(&mut self.reduced_motion, "Reduce motion");
+        self.cast.controls(ui);
+        if !self.cast.selected.is_empty() {
+            ui.checkbox(&mut self.influence, "Writer influences next roll");
+        }
     }
 
     fn toolbar(&mut self, ui: &mut Ui, action: &mut Option<Action>) {
@@ -1695,10 +1976,24 @@ impl Desktop {
             self.collection || self.draft.is_some(),
         );
         if let Some(card) = card {
+            let waiting = self.preview.image.is_none()
+                && self.preview.key.as_ref().is_some_and(|k| k.0 == card.id);
             self.preview.load(ui, &card.id);
+            if waiting && self.preview.image.is_some() {
+                self.cast.react(Some(Pose::Cinema));
+            }
         }
         #[cfg(feature = "local-ai")]
         {
+            self.local.writer = if self.influence
+                && matches!(
+                    self.cast.selected.as_str(),
+                    "glitch" | "morse" | "riff" | "sterling"
+                ) {
+                self.cast.selected.clone()
+            } else {
+                String::new()
+            };
             let label = self.local.label(
                 card.map(|c| c.id.as_str()),
                 card.is_some() && (self.preview.text.is_some() || self.preview.image.is_some()),
@@ -1736,7 +2031,7 @@ impl Desktop {
         if ui.add(quiet("Undo")).on_hover_text("Undo (U)").clicked() {
             *action = Some(Action::Undo);
         }
-        let before = (self.mode, self.palette, self.reduced_motion);
+        let before = self.appearance();
         egui::Popup::from_toggle_button_response(&gear)
             .align(egui::RectAlign::BOTTOM_END)
             .layout(egui::Layout::top_down(egui::Align::Min))
@@ -1758,7 +2053,7 @@ impl Desktop {
                         ui.collapsing("Local AI", |ui| self.local.controls(ui, card));
                     });
             });
-        if before != (self.mode, self.palette, self.reduced_motion) {
+        if before != self.appearance() {
             if let Some(path) = &self.settings
                 && let Err(error) = self.appearance().store(path)
             {
@@ -1773,10 +2068,13 @@ impl Desktop {
             return;
         }
         let choices = quick_filters();
-        let custom = !choices
-            .iter()
-            .any(|(_, _, filter)| filter == &self.session.filter);
-        let narrow = ui.available_width() < 660.;
+        let base = Filter {
+            die: String::new(),
+            prefer: String::new(),
+            ..self.session.filter.clone()
+        };
+        let custom = !choices.iter().any(|(_, _, filter)| filter == &base);
+        let narrow = ui.available_width() < 755.;
         let crt = self.palette.crt(ui.visuals().dark_mode);
         egui::Panel::bottom("project-types")
             .resizable(false)
@@ -1785,11 +2083,11 @@ impl Desktop {
             .exact_size(if narrow { 85. } else { 44. })
             .show(ui, |ui| {
                 ui.vertical_centered(|ui| {
-                    ui.set_max_width(ui.available_width().min(670.));
+                    ui.set_max_width(ui.available_width().min(780.));
                     ui.horizontal_wrapped(|ui| {
                         ui.spacing_mut().item_spacing = vec2(5., 6.);
                         ui.spacing_mut().button_padding =
-                            vec2(if narrow || crt { 6. } else { 11. }, 7.);
+                            vec2(if narrow || crt { 4. } else { 8. }, 7.);
                         if crt {
                             ui.style_mut()
                                 .text_styles
@@ -1799,7 +2097,7 @@ impl Desktop {
                             if narrow && i == 3 {
                                 ui.end_row();
                             }
-                            let selected = self.session.filter == filter;
+                            let selected = base == filter;
                             if ui
                                 .selectable_label(selected, title)
                                 .on_hover_text(hint)
@@ -1810,8 +2108,48 @@ impl Desktop {
                                 *action = Some(Action::Apply);
                             }
                         }
+                        let retro = base.era == "retro";
+                        let button = ui
+                            .selectable_label(retro, "Retro games")
+                            .on_hover_text("Choose a console, handheld or computer");
+                        egui::Popup::from_toggle_button_response(&button)
+                            .align(egui::RectAlign::TOP_END)
+                            .layout(egui::Layout::top_down(egui::Align::Min))
+                            .show(|ui| {
+                                self.palette.apply(ui);
+                                egui::ScrollArea::vertical()
+                                    .max_height((ui.ctx().content_rect().height() - 155.).max(120.))
+                                    .show(ui, |ui| {
+                                        for (label, targets) in RETRO_GROUPS {
+                                            ui.weak(*label);
+                                            for &platform in *targets {
+                                                let name = if platform.is_empty() {
+                                                    "Any retro machine".to_owned()
+                                                } else {
+                                                    display_name(platform)
+                                                };
+                                                if ui
+                                                    .selectable_label(
+                                                        retro && base.platform == platform,
+                                                        name,
+                                                    )
+                                                    .clicked()
+                                                {
+                                                    self.draft = Some(Filter {
+                                                        kind: "game".into(),
+                                                        era: "retro".into(),
+                                                        platform: platform.into(),
+                                                        ..Default::default()
+                                                    });
+                                                    *action = Some(Action::Apply);
+                                                    ui.close();
+                                                }
+                                            }
+                                        }
+                                    });
+                            });
                         if ui
-                            .selectable_label(custom, "Advanced")
+                            .selectable_label(custom && !retro, "Advanced")
                             .on_hover_text("Advanced filters (F)")
                             .clicked()
                         {
@@ -1890,6 +2228,7 @@ impl Desktop {
                 || switched
             {
                 self.draft = None;
+                self.projects = None;
                 self.notice.clear();
             }
             if narrow {
@@ -1910,6 +2249,14 @@ impl Desktop {
             if filters(ui, draft) {
                 *action = Some(Action::Apply);
             }
+            return;
+        }
+        if self.rolling.is_some() {
+            ui.add_space((ui.available_height() * 0.42).max(0.));
+            ui.horizontal(|ui| {
+                ui.spinner();
+                ui.weak("Thinking…");
+            });
             return;
         }
         let card = if let Some(batch) = &self.batch {
@@ -1960,25 +2307,10 @@ impl Desktop {
             #[cfg(feature = "local-ai")]
             self.local.show(ui, &card.id);
             ui.horizontal_wrapped(|ui| {
-                if primary(ui, "Keep") {
+                if vote(ui, true) {
                     *action = Some(Action::Keep);
                 }
-                if ui
-                    .add(
-                        Button::new(if self.batch.is_some() {
-                            "Skip"
-                        } else {
-                            "Delete"
-                        })
-                        .min_size(vec2(100., 38.)),
-                    )
-                    .on_hover_text(if self.batch.is_some() {
-                        "Skip (D)"
-                    } else {
-                        "Delete (D)"
-                    })
-                    .clicked()
-                {
+                if vote(ui, false) {
                     *action = Some(Action::Delete);
                 }
                 if self.batch.is_none()
@@ -1991,6 +2323,12 @@ impl Desktop {
                 }
                 if ui.add(quiet("Copy brief")).clicked() {
                     self.notice = self.clipboard.copy(card);
+                    self.cast
+                        .react(Some(if self.notice.starts_with("Brief copied") {
+                            Pose::Proud
+                        } else {
+                            Pose::Facepalm
+                        }));
                     ui.ctx().request_repaint();
                 }
             });
@@ -2000,6 +2338,43 @@ impl Desktop {
     }
 
     fn saved(&mut self, ui: &mut Ui, action: &mut Option<Action>) {
+        ui.horizontal(|ui| {
+            if ui
+                .selectable_label(self.projects.is_none(), "Likes")
+                .clicked()
+            {
+                self.projects = None;
+            }
+            if ui
+                .selectable_label(self.projects.is_some(), "Hall of Fame")
+                .clicked()
+            {
+                match ideate::home().and_then(|root| ideate::projects::list(&root)) {
+                    Ok(cards) => {
+                        self.projects = Some(cards);
+                        self.cast.react(Some(Pose::Proud));
+                    }
+                    Err(error) => self.notice = error,
+                }
+            }
+        });
+        if let Some(projects) = &self.projects {
+            ui.weak("Projects started locally with ideate init. A repository is a first step toward shipping.");
+            if !self.cast.selected.is_empty() {
+                ui.allocate_ui(vec2(192., 152.), |ui| {
+                    self.cast.show(ui, false, self.reduced_motion)
+                });
+            }
+            if projects.is_empty() {
+                ui.label("No projects started yet.");
+            }
+            for card in projects {
+                ui.push_id(&card.id, |ui| {
+                    panel(ui).show(ui, |ui| pitch(ui, card, true));
+                });
+            }
+            return;
+        }
         ui.horizontal_wrapped(|ui| {
             let label = ui.label("Search");
             ui.add(
@@ -2040,7 +2415,7 @@ impl Desktop {
             ui.add_space(30.);
             if self.session.saved.is_empty() {
                 ui.heading("No saved ideas yet");
-                ui.label("Choose Keep on a Discover card to save it here.");
+                ui.label("Give an idea a thumbs-up in Discover to save it here.");
             } else {
                 ui.heading("No matching ideas");
             }
@@ -2049,11 +2424,34 @@ impl Desktop {
 
     fn draw(&mut self, ui: &mut Ui) {
         #[cfg(feature = "local-ai")]
-        self.local.poll(ui.ctx());
+        {
+            self.local.poll(ui.ctx());
+        }
         self.palette.apply(ui);
+        let progress = if let Some(start) = self.rolling {
+            (start.elapsed().as_secs_f32() / 0.8).min(1.)
+        } else {
+            1.
+        };
+        if progress >= 1. || self.reduced_motion || self.collection {
+            self.rolling = None;
+        } else {
+            ui.ctx().request_repaint();
+        }
         // Ignore held keys, text input and modified shortcuts to prevent accidental deletion.
+        #[cfg(feature = "local-ai")]
+        let working = self.local.working();
         let mut action = None;
-        if !ui.ctx().text_edit_focused() && !egui::Popup::is_any_open(ui.ctx()) {
+        #[cfg(feature = "local-ai")]
+        let focused = active_card(
+            &self.session,
+            self.batch.as_ref(),
+            self.collection || self.draft.is_some(),
+        )
+        .is_some_and(|c| self.local.focused(&c.id).is_some());
+        #[cfg(not(feature = "local-ai"))]
+        let focused = false;
+        if !focused && !ui.ctx().text_edit_focused() && !egui::Popup::is_any_open(ui.ctx()) {
             action = ui.input(|i| {
                 i.events.iter().find_map(|e| match e {
                     egui::Event::Key {
@@ -2066,7 +2464,7 @@ impl Desktop {
                         if self.draft.is_some() {
                             matches!(key, Key::F | Key::Escape).then_some(Action::Filters)
                         } else {
-                            shortcut(*key, !self.collection).filter(|a| {
+                            shortcut(*key, !self.collection && self.rolling.is_none()).filter(|a| {
                                 self.batch.is_none() || !matches!(a, Action::More | Action::Filters)
                             })
                         }
@@ -2080,23 +2478,113 @@ impl Desktop {
             .show(ui, |ui| {
                 self.shortcuts_bar(ui, &mut action);
                 self.header(ui, &mut action);
+                #[cfg(feature = "local-ai")]
+                if !working && self.local.working() {
+                    self.cast.react(Some(Pose::Focus));
+                }
                 let scroll = egui::ScrollArea::vertical().id_salt((
                     "ideas",
                     self.collection,
                     self.draft.is_some(),
                 ));
-                scroll.show(ui, |ui| {
+                let area = ui.available_rect_before_wrap();
+                #[cfg(feature = "local-ai")]
+                if let Some(card) = active_card(
+                    &self.session,
+                    self.batch.as_ref(),
+                    self.collection || self.draft.is_some(),
+                ) && let Some(stage) = self.local.focused(&card.id)
+                {
                     ui.vertical_centered(|ui| {
-                        ui.set_max_width(ui.available_width().min(670.));
-                        ui.vertical(|ui| {
-                            if self.collection {
-                                self.saved(ui, &mut action);
-                            } else {
-                                self.discover(ui, &mut action);
-                            }
+                        let scale = ((area.height() - 102.) / 76.)
+                            .min(area.width() / 96.)
+                            .clamp(0., 4.);
+                        let h = 76. * scale;
+                        ui.add_space(((area.height() - h - 102.) * 0.45).max(0.));
+                        if !self.cast.selected.is_empty() && scale > 0. {
+                            let rect = egui::Rect::from_min_size(
+                                egui::pos2(area.center().x - 48. * scale, ui.cursor().top()),
+                                vec2(96. * scale, h),
+                            );
+                            ui.scope_builder(
+                                egui::UiBuilder::new()
+                                    .max_rect(rect)
+                                    .layout(egui::Layout::top_down(egui::Align::Min)),
+                                |ui| {
+                                    self.cast.focus(ui, self.reduced_motion);
+                                },
+                            );
+                        }
+                        ui.strong(stage);
+                        if ui
+                            .button("Return to pitch")
+                            .on_hover_text("Continue working in the background")
+                            .clicked()
+                        {
+                            self.local.minimize();
+                        }
+                    });
+                    return;
+                }
+                let writer = active_card(
+                    &self.session,
+                    self.batch.as_ref(),
+                    self.collection || self.draft.is_some() || self.cast.selected.is_empty(),
+                )
+                .map(|card| card.shiny);
+                let dock = writer.map(|_| writers::dock(area));
+                let mut content = area;
+                if let Some(rect) = dock {
+                    content.max.x = rect.left() - 6.;
+                }
+                if !self.collection && self.draft.is_none() && self.batch.is_none() {
+                    let size = vec2(52., area.height().clamp(0., 72.));
+                    let rect =
+                        egui::Rect::from_min_size(area.left_bottom() - vec2(0., size.y), size);
+                    content.min.x = rect.right() + 6.;
+                    let card = &self.session.current;
+                    let value = ideate::face(
+                        u64::from_str_radix(&card.seed, 16).unwrap_or_default(),
+                        card.index,
+                        self.wide,
+                    );
+                    let before = self.wide;
+                    ui.scope_builder(egui::UiBuilder::new().max_rect(rect), |ui| {
+                        dice::show(ui, &mut self.wide, value, progress)
+                    });
+                    if self.wide != before {
+                        self.notice = if self.wide {
+                            "D20 · More twists on the next roll"
+                        } else {
+                            "D6 · Fewer twists on the next roll"
+                        }
+                        .into();
+                        if let Some(path) = &self.settings
+                            && let Err(e) = self.appearance().store(path)
+                        {
+                            self.notice = e.to_string();
+                        }
+                    }
+                }
+                ui.scope_builder(egui::UiBuilder::new().max_rect(content), |ui| {
+                    scroll.show(ui, |ui| {
+                        ui.vertical_centered(|ui| {
+                            ui.set_max_width(ui.available_width().min(670.));
+                            ui.vertical(|ui| {
+                                if self.collection {
+                                    self.saved(ui, &mut action);
+                                } else {
+                                    self.discover(ui, &mut action);
+                                }
+                            });
                         });
                     });
                 });
+                if let (Some(shiny), Some(rect)) = (writer, dock) {
+                    ui.scope_builder(egui::UiBuilder::new().max_rect(rect), |ui| {
+                        self.cast.show(ui, shiny, self.reduced_motion);
+                    });
+                }
             });
         if self.palette.crt(ui.visuals().dark_mode) {
             crt_finish(ui);
@@ -2236,7 +2724,7 @@ mod tests {
             app.reduced_motion = !reduce;
             app.restore_appearance(&ctx).unwrap();
             assert_eq!(app.reduced_motion, reduce);
-            assert!(app.palette == palette && app.mode == mode);
+            assert!(app.palette == palette && app.mode == palette.effective_mode(mode));
         }
         std::fs::write(&path, b"invalid").unwrap();
         assert!(app.restore_appearance(&ctx).is_err());
@@ -2356,6 +2844,64 @@ mod tests {
     }
 
     #[test]
+    fn writer_is_inside_its_clip_even_in_short_windows() {
+        let ctx = egui::Context::default();
+        let mut app = Desktop::new(Session::new(42, Filter::default()).unwrap());
+        for (width, height) in [
+            (420., 380.),
+            (620., 380.),
+            (940., 380.),
+            (940., 720.),
+            (1280., 900.),
+        ] {
+            let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, vec2(width, height));
+            app.wide = width > 600.;
+            let mut output = ctx.run_ui(
+                egui::RawInput {
+                    screen_rect: Some(screen),
+                    ..Default::default()
+                },
+                |ui| app.draw(ui),
+            );
+            output.textures_delta.clear();
+            let (rect, clip) = ctx
+                .tessellate(output.shapes, output.pixels_per_point)
+                .iter()
+                .find_map(|item| {
+                    if let egui::epaint::Primitive::Mesh(mesh) = &item.primitive
+                        && mesh.texture_id != egui::TextureId::default()
+                    {
+                        Some((mesh.calc_bounds(), item.clip_rect))
+                    } else {
+                        None
+                    }
+                })
+                .expect("writer mesh");
+            assert!(
+                clip.expand(1.).contains_rect(rect) && screen.contains_rect(rect),
+                "{rect:?} {clip:?}"
+            );
+            assert!(rect.center().x > screen.center().x && rect.center().y > screen.center().y);
+            assert!((rect.width() / rect.height() - 96. / 76.).abs() < 0.03);
+        }
+    }
+
+    #[test]
+    fn retro_picker_covers_machine_routes() {
+        let targets: BTreeSet<_> = RETRO_GROUPS
+            .iter()
+            .flat_map(|(_, targets)| targets.iter().copied())
+            .filter(|s| !s.is_empty())
+            .collect();
+        let machines: BTreeSet<_> = routes()
+            .iter()
+            .filter(|r| r.legacy() && r.id != "fixed-form-fortran")
+            .map(|r| r.targets[0].as_str())
+            .collect();
+        assert_eq!(targets, machines);
+    }
+
+    #[test]
     fn compact_toolbar_stays_visible() {
         let ctx = egui::Context::default();
         let mut app = Desktop::new(Session::new(73, Filter::default()).unwrap());
@@ -2381,6 +2927,7 @@ mod tests {
                 "Undo",
                 "Advanced",
                 "Native apps",
+                "Retro games",
                 "Cloud services",
             ] {
                 let bounds = output
@@ -2431,6 +2978,13 @@ mod tests {
             let pos = render(app, vec![])
                 .iter()
                 .find_map(|item| match &item.shape {
+                    egui::Shape::Path(p)
+                        if label == "Save"
+                            && p.points.len() == 13
+                            && p.points[3].y < p.points[10].y =>
+                    {
+                        Some(p.points[0] + vec2(5., 2.))
+                    }
                     egui::Shape::Circle(c) if label == "Settings" && c.radius == 3. => {
                         Some(c.center)
                     }
@@ -2472,7 +3026,7 @@ mod tests {
                     .replace("\r\n", "\n")
             }
         };
-        click(&mut app, "Keep");
+        click(&mut app, "Save");
         assert_eq!(app.session.saved.len(), 1);
         click(&mut app, "Collection  1");
         assert!(app.collection);
@@ -2506,6 +3060,9 @@ mod tests {
         click(&mut app, "Settings");
         click(&mut app, "Amber");
         assert!(app.palette == Palette::Amber);
+        assert!(app.mode == ThemePreference::Dark);
+        click(&mut app, "System");
+        assert!(app.mode == ThemePreference::System && app.palette == Palette::Neutral);
     }
 
     #[test]

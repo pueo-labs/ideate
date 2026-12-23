@@ -1,0 +1,30 @@
+[
+  {
+    "id": "glitch",
+    "name": "Glitch",
+    "focus": "Clever inventions & playful tech",
+    "story": "Glitch used to diagnose broken computers. One night a test program turned into a game. Now he finds uses for the things that go wrong.",
+    "prefer": "device,arcade,audio"
+  },
+  {
+    "id": "sterling",
+    "name": "Sterling",
+    "focus": "Practical apps & niche businesses",
+    "story": "Sterling ran the books for a covered market. His first venture matched a baker\u2019s spare oven hours to a night-shift pie maker. He looks for customers other people miss.",
+    "prefer": "service,utility,data"
+  },
+  {
+    "id": "morse",
+    "name": "Morse",
+    "focus": "Retro systems & strategy",
+    "story": "Morse kept a library of abandoned machines running after hours. He still thinks a clever trick from a 1980s home computer can rescue a modern design.",
+    "prefer": "grid,narrative"
+  },
+  {
+    "id": "riff",
+    "name": "Riff",
+    "focus": "Wild ideas & visual experiments",
+    "story": "Riff painted scenery for a traveling theater. A spilled tin of blue became an inland sea, and the actors finished the play in a boat. He still starts with the accident.",
+    "prefer": "spatial,sketch,arcade"
+  }
+]

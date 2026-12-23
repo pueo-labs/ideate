@@ -4,6 +4,8 @@
 
 Product design and experiments. See [implemented behavior](architecture.md) for the current subset. The generator should be fun to read even on a day you have no intention of starting a project.
 
+The [writers and dice design](writers.md) describes the proposed first roll, character personalities, animation states, optional weighting and Hall of Fame. A first-time visitor should be able to read and roll several ideas without configuring anything.
+
 ## What comes first?
 
 **Surprise me** chooses a different starting field on each roll when possible. You can also pick the field or supply its value. A person who picks “language first” might get Fortran. A person who supplies Fortran gets it every time until they change the setting. Both can still get a serious utility or a wonderfully stupid game.
@@ -37,7 +39,7 @@ For short sessions take a prefix of the same deck. When the mix is impossible, r
 
 ## Two views, two decisions
 
-- **Discover** leads with title, one-sentence hook and what you actually do. Details show the build path, alternatives, costs, unknowns and first test. Keep (K) adds to Collection once. Delete (D on desktop, X in the terminal) dismisses. Both advance immediately.
+- **Discover** leads with title, one-sentence hook and what you actually do. Details show the build path, alternatives, costs, unknowns and first test. Thumbs up (K) saves once. Thumbs down (D on desktop, X in the terminal) passes. Both advance immediately.
 - **Collection** opens locally even offline. Show newest saves first, a count, text search, filters for kind, platform, language and shiny status, and an empty state linking to Discover. Open the full card, export selected cards, request variations, research or start one project. Delete removes only the saved card. Show “Undo” after either decision.
 - **Undo (U)** reverses the most recent decision across both views. Restore the exact card, previous membership and position. Persist up to ten decisions across restart. An eleventh evicts the oldest undo record. Viewing, searching and rolling consume no slots. A saved idea stays until deleted, however old it gets.
 - **More like this** offers a related idea based on the part you enjoyed, such as the mechanic or the language. Keep it separate from the original. A fresh roll always remains available.

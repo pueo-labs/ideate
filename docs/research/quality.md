@@ -2,7 +2,36 @@
 
 December 23, 2026. [Generator](../../src/engine.rs) | [Catalog](../../catalog/README.md) | [Model setup](../models.md)
 
-## Sample
+## Source build, 100 individual editorial rounds
+
+At seed 42 the previous engine yielded 56 distinct core ideas in 100 positions. The revised deck has 100 eligible core ideas. We reviewed one position at a time with model servers stopped, edited its source and regenerated it before moving on. A temporary build loaded the working JSON on each invocation. The production build embeds those files. The 100 rounds changed 14 pitches, 61 first builds, 15 acceptance tests and 10 explanations of value. Related variations received a consistency pass afterward.
+
+- **Meet Me Kal** had a test that sent the traveler to a party held yesterday. Now the past-tense branch lets them call home to hear what they missed.
+- **Recipe Witness Protection** offers a change of texture. Choose crisp dumplings or cold noodles, then check only the relevant ingredients. This replaces the portion ledger.
+- **Shadow Department** now tests the player's ability to rotate a stapler under a fixed lamp. Moving the lamp broke the premise.
+- **One More Song** goes straight to the encore when every table nominates the same song. Otherwise nobody could vote for it.
+
+Before adding procedural composition, a release-mode check of seeds 0 through 99 plus 731 and 19863 covered 10,200 cards. Each default run had 100 distinct core IDs, the 3/5/2 tone mix and one legacy route per ten. Across those runs all 161 eligible idea and variation pairings appeared. This measures scheduling and coverage. It cannot establish that every idea is good. That version repeated the same 100 concepts across seeds.
+
+An earlier experimental critique gave 98 of 100 cards the same score and proposed game incentives for practical utilities. We discarded those scores. An optional local model may suggest a refinement after generation, but it does not judge the offline catalog.
+
+## Composition and a second audit
+
+The current engine uses ten families. Each setting has an activity, a compatible rule and corresponding checks. The [mix packs](../../catalog/mixes) contain 100 settings, 36 mechanics and 27 rules. Counting the Cartesian product within each family gives 1,302 combinations before optional twists. The 100 authored concepts also remain eligible. That count measures data combinations only. Reusing the same mechanic in different settings can still feel repetitive. A narrow profile can exhaust the available choices.
+
+For example, an early version sent two mirrored pieces to opposite exits while relocating a single exit. The timed shortcut now works with one or two pieces. A skating game referred to a throttle. The revised control changes speed directly. The packing list became a dependency rehearsal. Each card now carries a longer product outline alongside a test small enough to try first.
+
+Repeated the release-mode audit across the same 102 seeds after composition. All 10,200 cards passed the ID, tone and legacy distribution checks. The 1,020 groups of ten averaged 7.05 distinct families. This is an automated regression check. The 100 manual edits above were on the earlier authored material. Blind review of the new combinations remains open.
+
+## Local design review on 2026-12-23
+
+This review adapts the divergent and convergent work in the [Design Council Double Diamond](https://www.designcouncil.org.uk/our-resources/the-double-diamond/) and the practice of [testing risky assumptions first](https://www.gov.uk/service-manual/agile-delivery/how-the-alpha-phase-works). One model takes three roles, so the passes are correlated. The original remains available.
+
+Used a local Qwen4 35B A3B IQ4_XS model served by llama.cpp on loopback. For a mirrored detective puzzle, Riff proposed using the detective's own evidence tape as a barrier for her reflection. A revision both removed and relied on the single-use jump. A comparison with [PuzzleScript](https://www.puzzlescript.net/Documentation/rules.html) also tempted the model to abandon the requested stack. The editor now asks for one consistent rule set and a target-specific test. Structured output rejects missing fields. It cannot prove semantic consistency.
+
+For the macOS AppKit roll at seed 14, index 2, Sterling proposed indicating which repairs become impossible when a volunteer removes a tool. Removing the middle item in a chain of three gives the team a test. The [Trello overview](https://trello.com/guide/trello-101) was a workflow comparison. The [Xcode requirements table](https://developer.apple.com/xcode/system-requirements) supplied platform context. A model-suggested deployment minimum was unverified. The tool now separates the retrieved table row from the proposal. Verify current stable versions independently.
+
+## Earlier sample, version 0.1.1
 
 We compared the original and revised decks at seed 731, positions 0 through 99, with no filters. Use a fresh directory to reproduce the raw sample.
 

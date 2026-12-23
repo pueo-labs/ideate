@@ -84,3 +84,14 @@ int main(void) {
 ## Equivalent checks for current devices
 
 [Apple's submission requirements](https://developer.apple.com/support/upcoming-requirements/) list Xcode 26 or later and the iOS 26 SDK for current submissions at review time. The deployment target is a separate decision. Check the engine exporter, supported OS range, signing and real touch input. [Google Play policy](https://support.google.com/googleplay/android-developer/answer/16561298?hl=en) changes independently of Android runtime compatibility. Check [16 KB page sizes](https://developer.android.com/guide/practices/page-sizes) for all native libraries, including those packaged by an engine. Recheck these sources when building. The generator adds target checks offline and never promises store acceptance.
+
+
+## Retro games selector
+
+The [additional routes](../../catalog/retro.json) list inputs, constraints and a test for every machine. The first pass covers small turn-based boards. Modern Fortran is a separate language choice. The engine does not infer a homebrew build path from a current commercial console SDK.
+
+- Consoles include NES, SNES, Genesis, Nintendo 64, Master System and PC Engine. See [cc65 NES](https://github.com/cc65/cc65/blob/master/doc/nes.sgml), [PVSnesLib](https://github.com/alekmaul/pvsneslib), [SGDK](https://github.com/Stephane-D/SGDK) and [libdragon](https://github.com/DragonMinded/libdragon).
+- Handhelds include Game Boy, Game Boy Color, Game Boy Advance, Nintendo DS, Game Gear and Atari Lynx. See [GBDK targets](https://gbdk.org/docs/api/docs_supported_consoles.html), [GBA examples](https://github.com/devkitPro/gba-examples) and [DS examples](https://github.com/devkitPro/nds-examples).
+- Computers include Amiga, C64, classic Macintosh, Apple II, Atari 800XL, C128, Plus/4, PET, ZX Spectrum, MSX and Amstrad CPC. Check [cc65](https://cc65.github.io/doc/intro.html) and [z88dk](https://github.com/z88dk/z88dk) for individual targets.
+
+On December 23 we removed the success print from the TEST branch above and compiled with `cl65 -t TARGET -O -DTEST -m TARGET.map -o TARGET.rom soup.c`. Linked image sizes in bytes were NES 40,976, Apple II 1,092, Atari XL 3,491, C128 911, Plus/4 1,025, PET 910, Lynx 1,219 and PC Engine 8,192. sim6502 produced 857 bytes and sim65 returned zero on both traces together. The suffix is a scratch filename. The binaries prove linking only. No target graphics, controls, ROM boot or hardware playthrough was verified.

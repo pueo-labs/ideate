@@ -8,8 +8,16 @@ use std::{
 // Only change when replay semantics change. UI patch releases must preserve
 // saved receipts and batch identities.
 const ORIGINAL_VERSION: &str = "0.1.0";
-const ENGINE_VERSION: &str = "0.1.1";
+const PREVIOUS_VERSION: &str = "0.1.1";
+const ENGINE_VERSION: &str = "0.1.2";
+mod deal;
+mod mix;
+pub use mix::face;
 
+const PRODUCTS: &str = include_str!("../catalog/products.json");
+static EXPERIENCES: LazyLock<BTreeMap<String, String>> =
+    LazyLock::new(|| serde_json::from_str(PRODUCTS).expect("product outlines"));
+const RETRO: &str = include_str!("../catalog/retro.json");
 const CONSOLES: &str = include_str!("../catalog/consoles.json");
 const PACKS: [&str; 7] = [
     include_str!("../catalog/mobile.json"),
@@ -41,6 +49,7 @@ pub fn routes() -> &'static [Route] {
             .flat_map(|s| serde_json::from_str::<Vec<Route>>(s).expect("embedded route catalog"))
             .collect();
         v.extend(serde_json::from_str::<Vec<Route>>(CONSOLES).expect("embedded console catalog"));
+        v.extend(serde_json::from_str::<Vec<Route>>(RETRO).expect("retro homebrew routes"));
         v.sort_by(|a, b| a.id.cmp(&b.id));
         v
     });
@@ -116,17 +125,80 @@ impl Catalog {
     }
 }
 
-static CURRENT: LazyLock<Catalog> = LazyLock::new(|| Catalog::load(PACKS[5], PACKS[6]));
+fn study_mix() -> Catalog {
+    let mut catalog = Catalog::load(PACKS[5], PACKS[6]);
+    let mut hash = Sha256::new();
+    hash.update(&catalog.digest);
+    for (family, source) in mix::SOURCES {
+        hash.update(family);
+        hash.update(source.replace("\r\n", "\n").trim_end().as_bytes());
+        hash.update([0]);
+    }
+    catalog.digest = format!("{:x}", hash.finalize());
+    catalog
+}
+static STUDY_MIX: LazyLock<Catalog> = LazyLock::new(study_mix);
+static STUDY_MIX_CONSOLES: LazyLock<Catalog> = LazyLock::new(|| with_consoles(study_mix()));
+fn current() -> Catalog {
+    let mut data = study_mix();
+    let mut hash = Sha256::new();
+    hash.update(&data.digest);
+    hash.update(PRODUCTS.replace("\r\n", "\n").trim_end().as_bytes());
+    hash.update(RETRO.replace("\r\n", "\n").trim_end().as_bytes());
+    data.digest = format!("{:x}", hash.finalize());
+    data
+}
+const SCOPE: &str = include_str!("../catalog/complex.txt");
+static COMPLEX: LazyLock<BTreeSet<&str>> = LazyLock::new(|| SCOPE.split_whitespace().collect());
+static CURRENT: LazyLock<Catalog> = LazyLock::new(current);
+static STUDY: LazyLock<Catalog> = LazyLock::new(|| Catalog::load(PACKS[5], PACKS[6]));
+static STUDY_CONSOLES: LazyLock<Catalog> =
+    LazyLock::new(|| with_consoles(Catalog::load(PACKS[5], PACKS[6])));
 // Optional expansions have their own receipts. Regular and archived decks
 // must replay exactly as they did before adding restricted console targets.
-static WITH_CONSOLES: LazyLock<Catalog> = LazyLock::new(|| {
-    let mut catalog = Catalog::load(PACKS[5], PACKS[6]);
+static WITH_CONSOLES: LazyLock<Catalog> = LazyLock::new(|| with_consoles(current()));
+fn with_consoles(mut catalog: Catalog) -> Catalog {
     let mut hash = Sha256::new();
     hash.update(&catalog.digest);
     hash.update(CONSOLES.replace("\r\n", "\n").trim_end().as_bytes());
     catalog.digest = format!("{:x}", hash.finalize());
     catalog
-});
+}
+fn previous() -> Catalog {
+    Catalog::load(
+        include_str!("../catalog/history/0.1.1/ideas.json"),
+        include_str!("../catalog/history/0.1.1/variations.json"),
+    )
+}
+static PREVIOUS: LazyLock<Catalog> = LazyLock::new(previous);
+static PREVIOUS_CONSOLES: LazyLock<Catalog> = LazyLock::new(|| with_consoles(previous()));
+fn edition(console: bool, digest: &str) -> Option<(&'static Catalog, &'static str)> {
+    let current = if console { &*WITH_CONSOLES } else { &*CURRENT };
+    if current.digest == digest {
+        return Some((current, ENGINE_VERSION));
+    }
+    let mix = if console {
+        &*STUDY_MIX_CONSOLES
+    } else {
+        &*STUDY_MIX
+    };
+    if mix.digest == digest {
+        return Some((mix, ENGINE_VERSION));
+    }
+    let study = if console { &*STUDY_CONSOLES } else { &*STUDY };
+    if study.digest == digest {
+        return Some((study, ENGINE_VERSION));
+    }
+    let old = if console {
+        &*PREVIOUS_CONSOLES
+    } else {
+        &*PREVIOUS
+    };
+    if old.digest == digest {
+        return Some((old, PREVIOUS_VERSION));
+    }
+    (digest == ORIGINAL.digest).then_some((&*ORIGINAL, ORIGINAL_VERSION))
+}
 static ORIGINAL: LazyLock<Catalog> = LazyLock::new(|| {
     Catalog::load(
         include_str!("../catalog/history/0.1.0/ideas.json"),
@@ -137,6 +209,12 @@ static ORIGINAL: LazyLock<Catalog> = LazyLock::new(|| {
 #[derive(Clone, Default, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(default, deny_unknown_fields)]
 pub struct Filter {
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub scope: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub die: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub prefer: String,
     pub era: String,
     pub family: String,
     pub kind: String,
@@ -189,7 +267,18 @@ impl Filter {
     }
 
     pub fn check(&self) -> Result<(), String> {
+        if !matches!(self.scope.as_str(), "" | "quick" | "complex") {
+            return Err("Choose quick or complex scope".into());
+        }
+        if values(&self.prefer).any(|family| !mix::SOURCES.iter().any(|(name, _)| *name == family))
+        {
+            return Err("Unknown preferred family".into());
+        }
+        if !matches!(self.die.as_str(), "" | "d6" | "d20") {
+            return Err("Choose d6 or d20".into());
+        }
         for s in [
+            &self.prefer,
             &self.platform,
             &self.language,
             &self.capability,
@@ -298,6 +387,8 @@ impl Idea {
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct Card {
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub product: String,
     pub id: String,
     pub seed: String,
     pub index: u64,
@@ -331,6 +422,29 @@ pub fn display_name(value: &str) -> String {
             .join(" + ");
     }
     match value {
+        "nes" => "NES".into(),
+        "snes" => "SNES".into(),
+        "genesis" => "Genesis / Mega Drive".into(),
+        "n64" => "Nintendo 64".into(),
+        "game-boy" => "Game Boy".into(),
+        "game-boy-color" => "Game Boy Color".into(),
+        "gba" => "Game Boy Advance".into(),
+        "nds" => "Nintendo DS".into(),
+        "master-system" => "Master System".into(),
+        "game-gear" => "Game Gear".into(),
+        "apple2" => "Apple II".into(),
+        "atari-xl" => "Atari 800XL".into(),
+        "c128" => "Commodore 128".into(),
+        "plus4" => "Commodore Plus/4".into(),
+        "pet" => "Commodore PET".into(),
+        "lynx" => "Atari Lynx".into(),
+        "pc-engine" => "PC Engine".into(),
+        "spectrum" => "ZX Spectrum".into(),
+        "msx" => "MSX".into(),
+        "amstrad-cpc" => "Amstrad CPC".into(),
+        "c64" => "Commodore 64".into(),
+        "amiga" => "Amiga 500".into(),
+        "classic-mac" => "Classic Macintosh".into(),
         "switch" => "Nintendo Switch".into(),
         "playstation" => "PlayStation".into(),
         "xbox" => "Xbox".into(),
@@ -342,6 +456,7 @@ pub fn display_name(value: &str) -> String {
         "watchos" => "watchOS".into(),
         "javascript" => "JavaScript".into(),
         "typescript" => "TypeScript".into(),
+        "objc" => "Objective-C".into(),
         "cpp" => "C++".into(),
         "csharp" => "C#".into(),
         "gdscript" => "GDScript".into(),
@@ -358,15 +473,12 @@ pub fn display_name(value: &str) -> String {
 impl Card {
     /// Only split a recognized, exact pitch. Unknown receipts stay visible in full.
     pub fn concept(&self) -> (&str, Option<&str>) {
-        let catalog = if self.filter.requests_consoles() && self.catalog == WITH_CONSOLES.digest {
-            &WITH_CONSOLES
-        } else if self.catalog == CURRENT.digest {
-            &CURRENT
-        } else if self.catalog == ORIGINAL.digest {
-            &ORIGINAL
-        } else {
+        let Some((catalog, _)) = edition(self.filter.requests_consoles(), &self.catalog) else {
             return (&self.premise, None);
         };
+        if let Some(parts) = mix::split(self) {
+            return parts;
+        }
         if !self.variation.is_empty()
             && let Some(idea) = catalog.ideas.iter().find(|idea| idea.id == self.idea)
             && let Some(twist) = self
@@ -383,6 +495,9 @@ impl Card {
     pub fn markdown(&self) -> String {
         let (concept, twist) = self.concept();
         let mut pitch = concept.to_owned();
+        if !self.product.is_empty() {
+            pitch.push_str(&format!("\n\n## Full experience\n\n{}", self.product));
+        }
         if let Some(rule) = twist {
             pitch.push_str(&format!("\n\nOptional twist: {rule}"));
         }
@@ -454,9 +569,11 @@ const STARTS: [&str; 5] = ["name", "language", "platform", "stack", "constraint"
 type Pair = (&'static Idea, &'static Route);
 pub struct Deck {
     pool: Vec<Pair>,
+    order: Vec<&'static Idea>,
     filter: Filter,
     seed: u64,
     key: u64,
+    composed: bool,
     receipt: u64,
     engine: &'static str,
     catalog: &'static Catalog,
@@ -473,26 +590,32 @@ impl Deck {
 
     pub(crate) fn for_catalog(filter: Filter, seed: u64, digest: &str) -> Result<Self, String> {
         let console = filter.requests_consoles();
-        let catalog = if console && digest == WITH_CONSOLES.digest {
-            &*WITH_CONSOLES
-        } else if !console && digest == CURRENT.digest {
-            &*CURRENT
-        } else if digest == ORIGINAL.digest {
-            &*ORIGINAL
-        } else {
-            return Err("Unknown catalog revision".into());
-        };
+        let (catalog, engine) = edition(console, digest).ok_or("Unknown catalog revision")?;
         filter.check()?;
         if !filter.start.is_empty() && !STARTS.contains(&filter.start.as_str()) {
             return Err("Start with name, language, platform, stack or constraint".into());
         }
+        let current_routes =
+            std::ptr::eq(catalog, &*CURRENT) || std::ptr::eq(catalog, &*WITH_CONSOLES);
         let mut pool = vec![];
         for r in routes()
             .iter()
             .filter(|r| (console || r.id != "unity-console") && filter.matches(r))
+            .filter(|r| {
+                current_routes
+                    || !r.legacy()
+                    || matches!(
+                        r.id.as_str(),
+                        "c64-cc65" | "amiga-ace" | "classic-mac-retro68" | "fixed-form-fortran"
+                    )
+            })
         {
             for i in catalog.ideas.iter().filter(|i| {
-                allows(&filter.tone, &i.tone) && allows(&filter.family, &i.family) && i.fits(r)
+                allows(&filter.tone, &i.tone)
+                    && allows(&filter.family, &i.family)
+                    && (filter.scope.is_empty()
+                        || (filter.scope == "complex") == COMPLEX.contains(i.id.as_str()))
+                    && i.fits(r)
             }) {
                 if i.kinds()
                     .iter()
@@ -508,21 +631,48 @@ impl Deck {
             ));
         }
         // Preserve the shuffle across copy edits, but bind card IDs to the exact edition.
-        let make_key = |digest: &str, version: &str| {
+        let composed = current_routes
+            || std::ptr::eq(catalog, &*STUDY_MIX)
+            || std::ptr::eq(catalog, &*STUDY_MIX_CONSOLES);
+        if !composed
+            && (!filter.scope.is_empty() || !filter.die.is_empty() || !filter.prefer.is_empty())
+        {
+            return Err("These controls require the current catalog".into());
+        }
+        let make_key = |digest: &str, version: &str, filter: &Filter| {
             let hash =
                 Sha256::digest(serde_json::to_vec(&(seed, &filter, digest, version)).unwrap());
             u64::from_le_bytes(hash[..8].try_into().unwrap())
         };
-        let key = make_key(&ORIGINAL.digest, ORIGINAL_VERSION);
-        let engine = if catalog.digest == ORIGINAL.digest {
-            ORIGINAL_VERSION
-        } else {
-            ENGINE_VERSION
+        let base = Filter {
+            die: String::new(),
+            prefer: String::new(),
+            ..filter.clone()
         };
-        let receipt = make_key(&catalog.digest, engine);
+        let key = make_key(&ORIGINAL.digest, ORIGINAL_VERSION, &base);
+        let order = if engine == ENGINE_VERSION {
+            deal::plan(&pool, key)
+        } else {
+            vec![]
+        };
+        let receipt = if filter.scope.is_empty() {
+            make_key(&catalog.digest, engine, &filter)
+        } else {
+            make_key(
+                &format!(
+                    "{}{:x}",
+                    catalog.digest,
+                    Sha256::digest(SCOPE.replace("\r\n", "\n").trim_end().as_bytes())
+                ),
+                engine,
+                &filter,
+            )
+        };
         Ok(Self {
             catalog,
+            order,
             receipt,
+            composed,
             engine,
             pool,
             filter,
@@ -545,17 +695,68 @@ impl Deck {
         let mut used = BTreeSet::new();
         let mut families = BTreeSet::new();
         let mut last = None;
-        let retro_slot = rng.pick(10);
-        for pos in 0..=(index % 10) as usize {
-            let mut pairs: Vec<_> = self
+        let mut retro_slot = rng.pick(10);
+        let mut block = self.pool.as_slice();
+        let mut selected;
+        let mut remaining = BTreeSet::new();
+        if !self.order.is_empty() {
+            let len = self.order.len();
+            let offset = ((index / 10 * 10) % len as u64) as usize;
+            if len >= 10 && offset + 10 > len {
+                remaining.extend(self.order[offset..].iter().map(|i| i.id.as_str()));
+            }
+            let ids: BTreeSet<_> = (0..10.min(len))
+                .map(|n| self.order[(offset + n) % len].id.as_str())
+                .collect();
+            selected = self
                 .pool
+                .iter()
+                .copied()
+                .filter(|(i, _)| ids.contains(i.id.as_str()))
+                .collect::<Vec<_>>();
+            // Reserve one eligible concept so a modern pick cannot consume the retro slot.
+            if let Some((idea, _)) = selected.iter().find(|(_, r)| r.legacy()) {
+                if let Some(slot) = tones.iter().position(|&t| t == idea.tone) {
+                    tones.swap(slot, retro_slot);
+                }
+                let reserved = idea.id.as_str();
+                // A second retro-capable concept must use its modern route when
+                // possible. A filter that allows only retro hardware still wins.
+                let modern: BTreeSet<_> = selected
+                    .iter()
+                    .filter(|(_, r)| !r.legacy())
+                    .map(|(i, _)| i.id.as_str())
+                    .collect();
+                selected.retain(|(i, r)| {
+                    if i.id == reserved {
+                        r.legacy()
+                    } else {
+                        !r.legacy() || !modern.contains(i.id.as_str())
+                    }
+                });
+            } else {
+                retro_slot = 10;
+            }
+            block = &selected;
+        }
+        for pos in 0..=(index % 10) as usize {
+            let mut pairs: Vec<_> = block
                 .iter()
                 .copied()
                 .filter(|(i, _)| !used.contains(i.id.as_str()))
                 .collect();
             if pairs.is_empty() {
-                pairs.clone_from(&self.pool);
+                pairs.extend_from_slice(block);
                 used.clear()
+            }
+            // Finish a partial filtered pass before taking any repeats.
+            if pos < remaining.len() {
+                pairs.retain(|(i, _)| remaining.contains(i.id.as_str()));
+            }
+            if !self.order.is_empty()
+                && pairs.iter().any(|(_, r)| r.legacy() == (pos == retro_slot))
+            {
+                pairs.retain(|(_, r)| r.legacy() == (pos == retro_slot));
             }
             if pairs.iter().any(|(i, _)| i.tone == tones[pos]) {
                 pairs.retain(|(i, _)| i.tone == tones[pos])
@@ -608,7 +809,21 @@ impl Deck {
                 .collect::<BTreeSet<_>>()
                 .into_iter()
                 .collect();
-            let first = options[rng.pick(options.len())];
+            let mut first = options[rng.pick(options.len())];
+            // An independent one-in-six redraw gives a preferred option up to
+            // 20 percent more weight without changing any hard constraints.
+            if !f.prefer.is_empty() {
+                let preferred = |key: &str| {
+                    pairs
+                        .iter()
+                        .any(|&(i, r)| allows(&f.prefer, &i.family) && keys(i, r).contains(&key))
+                };
+                let mut bias =
+                    Rng(self.key ^ Rng(index / 10 * 10 + pos as u64).next() ^ 0x62696173);
+                if !preferred(first) && bias.pick(6) == 0 {
+                    first = options[bias.pick(options.len())];
+                }
+            }
             pairs.retain(|&(i, r)| keys(i, r).contains(&first));
             let (i, r) = pairs[rng.pick(pairs.len())];
             used.insert(i.id.as_str());
@@ -640,7 +855,7 @@ impl Deck {
                 r.targets[rng.pick(r.targets.len())].clone()
             };
             let mut r = r;
-            if self.engine == ENGINE_VERSION
+            if self.engine != ORIGINAL_VERSION
                 && f.platform.is_empty()
                 && matches!(*kind, "game" | "app" | "tool")
             {
@@ -684,12 +899,19 @@ impl Deck {
                 }
             }
             let rules = &self.catalog.by_id[&i.id];
+            let draw_extra = if start == "constraint" {
+                false
+            } else if f.die.is_empty() {
+                rng.pick(2) == 0
+            } else {
+                face(self.seed, index, f.die == "d20") > 4
+            };
             let variant = if start == "constraint" {
                 rules
                     .iter()
                     .map(|&idx| &self.catalog.rules[idx])
                     .find(|v| v.id == first)
-            } else if rng.pick(2) == 0 {
+            } else if draw_extra {
                 Some(&self.catalog.rules[rules[rng.pick(rules.len())]])
             } else {
                 None
@@ -701,7 +923,8 @@ impl Deck {
                 premise.push_str(&format!(" {rule}"));
                 test.push_str(&format!(" Then test the variation. {check}"));
             }
-            return Card {
+            let mut card = Card {
+                product: String::new(),
                 id: format!("{:016x}-{index}", self.receipt),
                 seed: format!("{:016x}", self.seed),
                 index,
@@ -726,6 +949,20 @@ impl Deck {
                 start: format!("Started with {start} · {first}"),
                 shiny: self.shiny(index),
             };
+            if self.composed {
+                mix::compose(&mut card, &self.order, self.key, self.seed, start);
+            }
+            if std::ptr::eq(self.catalog, &*CURRENT) || std::ptr::eq(self.catalog, &*WITH_CONSOLES)
+            {
+                let key = if card.idea.starts_with("mix-") {
+                    let index = card.idea.rsplit('-').nth(1).expect("mechanic key");
+                    format!("mix-{}-{index}", card.family)
+                } else {
+                    card.idea.clone()
+                };
+                card.product = EXPERIENCES[&key].clone();
+            }
+            return card;
         }
         unreachable!()
     }
@@ -744,11 +981,65 @@ mod tests {
         let mut card = original.at(0);
         assert_eq!(card.id, "8ffa3e03e7dc7284-0");
         card.validate().unwrap();
-        let revised = Deck::new(filter, 34).unwrap().at(0);
+        let revised = Deck::for_catalog(filter, 34, &PREVIOUS.digest)
+            .unwrap()
+            .at(0);
+        revised.validate().unwrap();
         assert_eq!(revised.idea, card.idea);
         assert_ne!(revised.id, card.id);
         card.premise.push('!');
         assert!(card.validate().is_err());
+    }
+
+    #[test]
+    fn previous_receipts_include_the_console_expansion() {
+        let mut card = Deck::for_catalog(Filter::default(), 42, &PREVIOUS.digest)
+            .unwrap()
+            .at(0);
+        assert_eq!(card.id, "b51feb650d33489c-0");
+        assert_eq!(card.idea, "names-as-given");
+        card.validate().unwrap();
+        card.engine = ENGINE_VERSION.into();
+        assert!(card.validate().is_err());
+        let filter = Filter {
+            platform: "switch".into(),
+            ..Default::default()
+        };
+        Deck::for_catalog(filter, 42, &PREVIOUS_CONSOLES.digest)
+            .unwrap()
+            .at(0)
+            .validate()
+            .unwrap();
+    }
+
+    #[test]
+    fn full_pass_before_repeats() {
+        for kind in ["", "game", "app", "firmware", "service", "tool"] {
+            let deck = Deck::new(
+                Filter {
+                    kind: kind.into(),
+                    ..Default::default()
+                },
+                731,
+            )
+            .unwrap();
+            let n = deck.order.len();
+            let cards: Vec<_> = (0..n).map(|i| deck.at(i as u64)).collect();
+            assert_eq!(
+                cards.iter().map(|c| &c.idea).collect::<BTreeSet<_>>().len(),
+                n,
+                "{kind}"
+            );
+            if kind.is_empty() {
+                assert!(n >= 100);
+                for ten in cards.chunks(10) {
+                    assert_eq!(ten.iter().filter(|c| c.route.legacy()).count(), 1);
+                    for (tone, count) in [("grounded", 3), ("twisted", 5), ("wild", 2)] {
+                        assert_eq!(ten.iter().filter(|c| c.tone == tone).count(), count);
+                    }
+                }
+            }
+        }
     }
 
     #[test]
@@ -917,11 +1208,22 @@ mod tests {
     #[test]
     fn known_stream_and_era() {
         assert_eq!(Rng(0).next(), 0xe220a8397b1dcdaf);
-        for seed in 0..10 {
+        for seed in [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 12] {
             let d = Deck::new(Filter::default(), seed).unwrap();
-            assert_eq!((0..10).filter(|&i| d.at(i).route.legacy()).count(), 1);
+            for start in [0, 10] {
+                assert_eq!(
+                    (start..start + 10)
+                        .filter(|&i| d.at(i).route.legacy())
+                        .count(),
+                    1
+                );
+            }
         }
-        for platform in ["amiga", "classic-mac", "c64"] {
+        for platform in routes()
+            .iter()
+            .filter(|r| r.legacy() && r.id != "fixed-form-fortran")
+            .map(|r| r.targets[0].as_str())
+        {
             let f = Filter {
                 platform: platform.into(),
                 start: "constraint".into(),

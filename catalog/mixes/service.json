@@ -1,0 +1,72 @@
+{
+  "scenes": {
+    "retry-ledger": {
+      "name": "Bench Time",
+      "setup": "A shared machine shop loses hours when booked benches sit empty.",
+      "subject": "bench"
+    },
+    "the-spare-seat": {
+      "name": "Dress Rehearsal",
+      "setup": "Two theater companies share a rehearsal room but keep separate calendars.",
+      "subject": "room"
+    },
+    "build-weather": {
+      "name": "Cold Storage",
+      "setup": "Small farms rent space in a shared cooler by the crate.",
+      "subject": "crate slot"
+    },
+    "the-bureau-of-missing-socks": {
+      "name": "Haunted Housing",
+      "setup": "A Halloween attraction needs a substitute ghost whenever a volunteer cancels a shift.",
+      "subject": "shift"
+    },
+    "first-chair": {
+      "name": "Open Kiln",
+      "setup": "Local potters have one communal kiln and a waiting list that lives in a group chat.",
+      "subject": "firing slot"
+    },
+    "encore": {
+      "name": "Fair Game",
+      "setup": "An arcade rents cabinets by the hour for tournament practice.",
+      "subject": "cabinet"
+    }
+  },
+  "mechanics": [
+    {
+      "name": "Standby",
+      "action": "When a booking falls through, offer the @ to the first person who can actually arrive in time. Everyone else keeps their place.",
+      "test": "Cancel a booking, skip a person whose arrival window is too late and offer it to the next eligible person."
+    },
+    {
+      "name": "Clean Swap",
+      "action": "Let two people exchange bookings without either giving up their @ until both agree.",
+      "test": "Approve a swap from one side, cancel from the other and verify both original bookings remain intact."
+    },
+    {
+      "name": "Split Shift",
+      "action": "Let a customer release the unused end of a booking. Only that part of the @ reservation becomes available again.",
+      "test": "Release the final hour of a three-hour booking and keep the first two hours reserved."
+    }
+  ],
+  "rules": [
+    {
+      "text": "A double tap on a slow connection must count as one request.",
+      "test": "Submit the same request twice with one request ID and record a single change.",
+      "extra": "Show a receipt that explains which retry succeeded.",
+      "check": "Verify both attempts resolve to the same receipt."
+    },
+    {
+      "text": "People can see who has the next turn without seeing anyone else's contact details.",
+      "test": "Compare the public queue with the organizer view for a private booking.",
+      "extra": "Issue a short-lived code that identifies a booking at the door.",
+      "check": "Reject a code after check-in."
+    },
+    {
+      "text": "Give staff a way to reverse a mistake before the next customer arrives.",
+      "test": "Reverse the latest change if nobody else has claimed the slot.",
+      "extra": "Explain what blocks a reversal when someone else has booked.",
+      "check": "Simulate a competing booking and preserve it."
+    }
+  ],
+  "user": "Operators of shared facilities"
+}

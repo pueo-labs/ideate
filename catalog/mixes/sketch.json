@@ -1,0 +1,61 @@
+{
+  "scenes": {
+    "trace-table": {
+      "name": "Shadow Play",
+      "setup": "A puppeteer wants to know which characters read clearly from the back row.",
+      "subject": "puppet"
+    },
+    "ink-allowance": {
+      "name": "Tiny Town",
+      "setup": "A sign painter has to make a shopfront recognizable at the size of a postage stamp.",
+      "subject": "shopfront"
+    },
+    "echo-brush": {
+      "name": "Badges of Office",
+      "setup": "A volunteer crew needs symbols that still look different on a tiny printed badge.",
+      "subject": "badge"
+    },
+    "the-committee-for-straight-bananas": {
+      "name": "Cryptid Bureau",
+      "setup": "A park ranger has to tell eight allegedly different lake monsters apart from a single blurry outline.",
+      "subject": "monster"
+    },
+    "carbon-copy": {
+      "name": "Cut Paper",
+      "setup": "A stencil artist needs a design that survives losing all its interior detail.",
+      "subject": "stencil"
+    }
+  },
+  "mechanics": [
+    {
+      "name": "Squint Test",
+      "action": "Draw the @ at full size while a live thumbnail shows only its silhouette. Every stroke has to earn its place.",
+      "test": "Draw an interior line and an outer spike. Only the spike should change the silhouette."
+    },
+    {
+      "name": "Ink Budget",
+      "action": "The @ has a fixed ink allowance. Trade an elaborate edge for a stronger outline and watch the thumbnail change.",
+      "test": "Draw overlapping strokes and count covered pixels only once."
+    },
+    {
+      "name": "Mirror Test",
+      "action": "Flip the @ at thumbnail size after each edit. Flag details that look convincing in only one direction.",
+      "test": "Mirror a lopsided shape twice and verify no pixels move in the original."
+    }
+  ],
+  "rules": [
+    {
+      "text": "Compare the last two drafts at their actual display size.",
+      "test": "Change one edge and compare before and after at 24 pixels.",
+      "extra": "Offer a blind swap before choosing the winner.",
+      "check": "Verify the selected thumbnail restores the matching full-size drawing."
+    },
+    {
+      "text": "Test the result on both light and dark backgrounds.",
+      "test": "Toggle the background and preserve the original alpha channel.",
+      "extra": "Preview a one-color print beside the original.",
+      "check": "Check that a transparent hole remains open in both versions."
+    }
+  ],
+  "user": "Artists working at small sizes"
+}

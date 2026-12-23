@@ -19,7 +19,7 @@ In the fridge puzzle, hot and cold move a dish up or down one temperature scale.
 The [Westfield Museum's history of whipmaking](https://westfieldmuseum.org/whipmaking/) describes specialization, machinery and the teaching of traditional skills. The buggy whip makes a richer starting point than a simple story of obsolescence.
 
 - **The Buggy Whip Pivot** puts a foreman in charge of the next four wage bills. A new product might keep the shop open.
-- **The Last Order Book** asks an apprentice's question. Will anyone left in twenty years know how to repair what the shop sold?
+- **The Last Order Book** moves the apprentice's question to a fictional clockmaker's shop. Will anyone left in twenty years know how to repair what the shop sold?
 
 The payroll, repair request and contracts are inventions. Check them against period records before claiming historical accuracy.
 

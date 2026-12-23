@@ -6,7 +6,9 @@ Ideate is an offline Rust app for discovering games, apps and tools. Browse for 
 
 The [latest release](https://github.com/pueo-labs/ideate/releases/latest) includes the CLI, terminal deck, native desktop app, local Collection, batch search and read-only MCP server. AI features are optional. See [validation](docs/validation.md) for exactly what has run and [the roadmap](ROADMAP.md) for open work.
 
-![Ideate showing Gravity Is a Subscription in neutral dark mode](docs/screenshots/discover.png)
+The screenshot and new controls below show the **main branch**. The release installer still downloads the published release. Build from source for the writers, retro picker and three-pass editor.
+
+![Native Ideate showing Meeting Tax, thumb controls, the die and Glitch](docs/screenshots/native-writers.png)
 
 ## Install the latest release
 
@@ -46,7 +48,7 @@ For the commands below, install the binaries locally with `cargo install --locke
 
 ## Discover and Collection
 
-**Keep** saves, **Delete** dismisses and **Undo** reverses the last ten decisions across restarts. Collection is searchable and stored locally. A deleted card never deletes a project. **More like this** searches for another pitch in the same family. Browse with the keyboard in either interface.
+**Thumbs up** (K) saves, **thumbs down** (D) passes and **Undo** reverses the last ten decisions across restarts. Collection is searchable and stored locally. Collection has Likes and a Hall of Fame for ideas started with `ideate init`. Removing a like leaves the project alone. New profiles use Documents/Ideate. Set `IDEATE_HOME` for a different location. Existing .ideate directories stay in use. **More like this** searches for another pitch in the same family. Browse with the keyboard in either interface.
 
 The default aims for **3 grounded, 5 twisted and 2 wild** cards per ten. One slot tries a retro route if eligible. Change the era, limit the tone or pin any combination of filters. Leave the rest to the seed. Start with a name, language, stack, platform or creative constraint.
 
@@ -57,21 +59,31 @@ ideate review --kind game --platform android
 ideate roll --platform ios,android --language rust --kind game --seed 42 --count 5
 ideate roll --start language --language fortran --tone wild
 ideate roll --era retro --platform amiga
+ideate roll --platform nes --scope quick --die d20
+ideate projects --format json
 ideate routes --platform web --kind game --format json
 ideate hunt --max-attempts 12000 --seed 42
 ```
 
 A shiny gets a small star mark and a text label. The chance is one in 12,000 eligible rolls. Rarity never improves the recommendation. A replay preserves the result. [Discovery and creative methods](docs/discovery.md)
 
+### Meet the writers
+
+[Glitch, Sterling, Morse and Riff](docs/writers.md) have different tastes. Glitch starts you off. Click the lower-left die to switch between a steadier **d6** and a **d20** that adds more twists. Open the gear to change writer, disable their influence or hide them. **Advanced** includes Quick and Complex scope.
+
+**Try the offline generator first.** Open Full experience to see what someone would do over an entire session and why they would come back. For a promising idea, we recommend **AI off > Critique and refine** with a configured local model. This is a deliberate action. Three passes develop alternatives, challenge feasibility and propose a finished product. Optional source checks and mockups have separate controls. The [portable skill](skills/ideate/SKILL.md) gives a coding harness the same workflow with broader research.
+
 ## The intelligence lives in the catalog
 
-The Discover footer in the source build gives you **All ideas**, **Games**, **Console games**, **Native apps** and **Cloud services**. Choosing a preset replaces the current filters. Open **Advanced** or press F to refine a preset, then use Back or Escape to cancel. The bulb briefly lights up gold when a neutral theme is active. Reduce motion keeps it still.
+The Discover footer in the source build gives you **All ideas**, **Games**, **Console games**, **Native apps**, **Cloud services** and **Retro games**. Choosing a preset replaces the current filters. Open **Advanced** or press F to refine a preset, then use Back or Escape to cancel. The bulb briefly lights up gold when a neutral theme is active. Reduce motion keeps it still.
 
-Console games are opt-in. The [console route](catalog/consoles.json) supports a desktop controller prototype. [Unity console exports](https://unity.com/solutions/console) require approval from each platform holder and a qualifying license. Try `ideate roll --kind game --capability console` or pin a target with `--platform switch`, `--platform playstation` or `--platform xbox`. The cloud shortcut selects managed service ideas. Choosing one never creates or pays for infrastructure.
+**Retro games** offers 23 historical machines, including NES, Genesis, Nintendo 64, Game Boy, Amiga and classic Macintosh. Choose a specific machine for its controls, constraints and test plan. See the [hardware evidence](docs/research/legacy.md).
+
+Modern console SDK routes are opt-in. The [console route](catalog/consoles.json) supports a desktop controller prototype. [Unity console exports](https://unity.com/solutions/console) require approval from each platform holder and a qualifying license. Try `ideate roll --kind game --capability console` or pin a target with `--platform switch`, `--platform playstation` or `--platform xbox`. The cloud shortcut selects managed service ideas. Choosing one never creates or pays for infrastructure.
 
 Discover starts with a short concept. Open **One more twist** on cards with a variation. Build details and sources are available separately. See the [100-draw editorial review](docs/research/quality.md).
 
-[89 original ideas, 101 variation rules and 96 documented routes](catalog/README.md) cover current phones and desktops, browser games, cloud and self-hosted services, boards, C64, Amiga, classic Macintosh and more. Every eligible route has prerequisites, limitations, sources and a platform test. Filters require a single route that covers every requested target. Inspect the reason to build it, the first real behavior and what could break. A documented route still needs a device test.
+The [source catalog](catalog/README.md) contains 100 core pitches, 112 variation rules, 116 documented routes and ten families of compatible scenes, mechanics and constraints. It covers current phones and desktops, browser games, cloud and self-hosted services, boards, C64, Amiga, classic Macintosh and more. Every eligible route has prerequisites, limitations, sources and a platform test. Filters require a single route that covers every requested target. Inspect the reason to build it, the first real behavior and what could break. A documented route still needs a device test.
 
 The interface and built-in pitches are in English. Some cards draw on different languages, places and eras. [Culture and perspectives](docs/research/perspectives.md) · [Language support and gaps](docs/research/languages.md)
 
@@ -102,9 +114,9 @@ Pi, Hermes, Codex, Antigravity, Claude Code and Grok Build are [integration targ
 
 ![Ideate showing Shadow Department in neutral light mode](docs/screenshots/light.png)
 
-The native desktop app follows your system appearance in grayscale by default. Use the **Settings** gear to choose Light or Dark, reduce motion or explore [eight palettes and custom themes](docs/themes.md), including three inspired by Sanzo Wada. The [transparent mark](assets/mark.png) pulses on a new roll and celebrates Keep.
+The native desktop app follows your system appearance in grayscale by default. Use the **Settings** gear to choose Light or Dark, reduce motion or explore [seven fixed themes and a local theme](docs/themes.md), including three inspired by Sanzo Wada. The [transparent mark](assets/mark.png) pulses on a new roll and celebrates Keep.
 
-The AI button opens local model controls. **AI off** means the current pitch has no attached model critique or local proposal. **AI working...** indicates a local check or request. **AI assisted** means the idea has a critique, proposal or concept preview. The original offline pitch stays intact. Choose **Refine this idea** for local feedback or **Create and save mockup** for an image through a separate server. See [research notes and image setup](docs/models.md).
+The AI button opens local model controls. **AI off** means the current pitch has no attached model critique or local proposal. **AI working...** indicates a local check or request. **AI assisted** means the idea has a critique, proposal or concept preview. The original offline pitch stays intact. Choose **Critique and refine** for local feedback or **Create and save mockup** for an image through a separate server. See [research notes and image setup](docs/models.md).
 
 In Discover or Collection, **Copy brief** puts the original Markdown brief on your system clipboard. The title is followed by a line like **Twisted · App · iOS · Swift**, then the pitch, starting constraint, audience, first build, acceptance test, stack, sources and replay details. Optional model suggestions stay separate. On Linux, keep Ideate open until you paste if your desktop has no clipboard manager.
 

@@ -1,12 +1,12 @@
 use crate::{Card, Deck, Filter, Session, routes, session::seed_now};
 use serde_json::json;
 use std::{collections::BTreeMap, fs, path::Path, process::Command};
-const HELP:&str="ideate roll | review | routes | hunt | brief | collection | validate | init | mcp
+const HELP:&str="ideate roll | review | projects | routes | hunt | brief | collection | validate | init | mcp
 batch --path DIR --seed N --count 1000 --top 12    --era mixed|modern|retro --family grid
 curate --path DIR --model NAME:TAG --take 3 [--images N] [--locale TAG]
-With local-ai: assist --idea CARD.json --model NAME:TAG [--locale TAG] or preview --idea CARD.json --output NEW.png [--scene TEXT]
+With local-ai: assist --idea CARD.json --model NAME:TAG [--locale TAG] [--research docs] [--writer glitch|sterling|morse|riff] or preview --idea CARD.json --output NEW.png [--scene TEXT]
 --kind game|app|tool|service|firmware --platform ios,android --language rust,swift
---tone grounded|twisted|wild --stack ID --capability TAG --start language|platform|stack|name|constraint
+--scope quick|complex --die d6|d20 --prefer FAMILY --tone grounded|twisted|wild --stack ID --capability TAG --start language|platform|stack|name|constraint
 --seed N --index N --count 1..100 --format text|markdown|json|jsonl
 hunt --max-attempts N   brief|validate --idea CARD.json   init --idea CARD.json --path NEW_DIR
 collection --format markdown   review opens an interactive local session";
@@ -53,7 +53,7 @@ pub fn dispatch(args: &[String]) -> Result<String, String> {
                 cmd,
                 "routes" | "roll" | "review" | "hunt" | "brief" | "batch"
             ),
-            "family" | "seed" | "tone" | "start" => {
+            "scope" | "die" | "prefer" | "family" | "seed" | "tone" | "start" => {
                 matches!(cmd, "roll" | "review" | "hunt" | "brief" | "batch")
             }
             "count" => matches!(cmd, "roll" | "batch"),
@@ -62,6 +62,8 @@ pub fn dispatch(args: &[String]) -> Result<String, String> {
             "index" => matches!(cmd, "roll" | "brief" | "hunt" | "init"),
             "max-attempts" => cmd == "hunt",
             "idea" => matches!(cmd, "validate" | "brief" | "init" | "assist" | "preview"),
+            "writer" => cmd == "assist",
+            "research" => cmd == "assist" && opts[key] == "docs",
             "model" | "locale" => matches!(cmd, "assist" | "curate"),
             "port" => matches!(cmd, "assist" | "preview" | "curate" | "models"),
             "output" | "scene" => cmd == "preview",
@@ -82,6 +84,9 @@ pub fn dispatch(args: &[String]) -> Result<String, String> {
     let fmt = get("format");
     if !matches!(fmt, "" | "json" | "jsonl" | "text" | "markdown") {
         return Err("Unknown format".into());
+    }
+    if cmd == "projects" {
+        return render(&crate::projects::list(&crate::home()?)?, fmt);
     }
     if cmd == "collection" {
         return render(&Session::open()?.saved, fmt);
@@ -110,6 +115,9 @@ pub fn dispatch(args: &[String]) -> Result<String, String> {
     }
     let filter = Filter {
         family: get("family").into(),
+        scope: get("scope").into(),
+        die: get("die").into(),
+        prefer: get("prefer").into(),
         era: get("era").into(),
         kind: get("kind").into(),
         language: get("language").into(),
@@ -192,7 +200,16 @@ pub fn dispatch(args: &[String]) -> Result<String, String> {
         if opts.keys().any(|k| {
             !matches!(
                 *k,
-                "idea" | "path" | "format" | "port" | "model" | "output" | "locale" | "scene"
+                "idea"
+                    | "path"
+                    | "format"
+                    | "port"
+                    | "model"
+                    | "output"
+                    | "locale"
+                    | "scene"
+                    | "research"
+                    | "writer"
             )
         }) {
             return Err("A saved card already contains its constraints".into());
@@ -210,11 +227,14 @@ pub fn dispatch(args: &[String]) -> Result<String, String> {
                     .try_into()
                     .map_err(err)?;
                 if cmd == "assist" {
-                    return crate::local::assist(
+                    return crate::local::refine_with_progress(
                         &card,
                         get("model"),
                         port,
                         opts.get("locale").copied().unwrap_or("en"),
+                        opts.contains_key("research"),
+                        get("writer"),
+                        |_| {},
                     );
                 }
                 return crate::local::preview_scene(&card, get("output"), port, get("scene"));
@@ -285,7 +305,13 @@ fn single(cmd: &str, card: &Card, fmt: &str, path: &str) -> Result<String, Strin
         if !status.success() {
             return Err("Files created but Git initialization failed".into());
         }
-        return Ok(format!("Initialized {path} locally"));
+        let mut result = format!("Initialized {path} locally");
+        if let Err(error) = crate::home().and_then(|root| crate::projects::record(&root, card)) {
+            result.push_str(&format!(
+                "\nCould not record the project in Hall of Fame. {error}"
+            ));
+        }
+        return Ok(result);
     }
     if matches!(fmt, "json" | "jsonl") {
         json(card)

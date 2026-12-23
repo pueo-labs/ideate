@@ -21,6 +21,10 @@ Windows CI sets `IDEATE_TEST_NATIVE_CLIPBOARD=1` to click Copy brief in Discover
 
 Version 0.1.1 preserves the 0.1.0 shuffle and reads its original catalog for old receipts and batches. Revised cards get new IDs. Tests cover an archived game seed 34 receipt, tampering, exported labels and 100 revised concepts. See the [editorial audit](research/quality.md).
 
+## Current source checks
+
+Windows local tests include 61 all-feature tests and 29 without default features. The desktop suite checks the rendered writer bounds against the clipping rectangle at five sizes from 420 by 380 to 1280 by 900. It exercises thumb actions, Copy brief, settings, persistent themes, writer loading, idle timing and proposal ownership. [Composition and local inference](research/quality.md) and [retro link checks](research/legacy.md) document separate experiments. The README screenshot comes from the native renderer with a deterministic session, macOS as the idea target and a Windows host.
+
 ## Platform preference check
 
 The first draw of seeds 0 through 499 included 84 phone and 226 desktop draws among games, apps and tools. Of these, 62 covered both phone targets and 192 covered all three desktops. The test checks every selected target and language against the chosen route. A separate set of explicit filters confirms that pinned targets remain exact.

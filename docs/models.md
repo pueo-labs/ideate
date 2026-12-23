@@ -13,7 +13,7 @@ Click the AI status button or open **Settings** and expand **Local AI** and requ
 - For [llama.cpp](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md), serve a compatible GGUF with a short alias such as `studio` on 127.0.0.1. Supply `--model llamacpp:studio --port 8080`. The alias must appear in the server's model list. Verify support for chat and JSON output before curation.
 - For Pi, Hermes, Codex, Antigravity, Claude Code or Grok Build, use [the portable skill](harness-adapters.md) with your host. Host subscriptions, model APIs, web tools and image quotas may be billed separately. Ideate neither borrows credentials nor assumes remaining allowance.
 
-**No surprise spend.** Direct adapters accept only loopback, disable HTTP proxies and redirects, and never switch providers. A local endpoint can itself forward requests. Use only a trusted, local-only service, preferably with outbound access blocked. For hosted work use a host with an enforceable zero additional spend limit. If the host cannot enforce that, keep the task offline. An external provider's billing policy is outside Ideate's control.
+**No surprise spend.** Model and image adapters accept only loopback, disable HTTP proxies and redirects, and never switch providers. A local endpoint can itself forward requests. Use only a trusted, local-only service, preferably with outbound access blocked. For hosted work use a host with an enforceable zero additional spend limit. If the host cannot enforce that, keep the task offline. An external provider's billing policy is outside Ideate's control.
 
 ## Candidates reviewed December 23, 2026
 
@@ -49,11 +49,13 @@ Use the exact model name reported by detection. Locale is a generation request, 
 
 ## Refine a selected idea
 
-Choose **Refine this idea** or use `ideate assist`. The local model gets the core concept, optional twist, audience and route constraints. Ask it to point out what could fail and propose a small experiment. Treat its answer as a proposal. It cannot verify a current release on its own.
+Choose **Critique and refine** or use `ideate assist`. The local model gets the core concept, optional twist, audience and route constraints. Ask it to point out what could fail and propose a small experiment. Treat its answer as a proposal. It cannot verify a current release on its own.
 
-For current research, give the [agent skill](../skills/ideate/SKILL.md) a card and authorize browsing if needed. Have the harness check the official release, migration guide and target-specific limits. Set `IDEATE_RESEARCH` to a directory of plain UTF-8 Markdown notes before starting Ideate. Name each file `<card-id>.md` using the exact JSON id. Include a date, source links beginning with `https://`, applicable versions, constraints and unresolved questions. Keep the file within 8 KiB. Only include material you intend to share with the configured local model.
+For a quick source check in the current source build, select **Check docs and a reference online** before refining or add `--research docs` to `ideate assist`. This option defaults to off. The Rust adapter validates the card, requests up to two stack pages, a curated comparison and, for Apple platforms, the Xcode compatibility table. It passes short extracts to the local model. Sites see the page requests and your network address. They do not receive the pitch, local notes or model output. No search service, remote model or automatic redirect is involved. If no stack or platform evidence is readable, refinement stops and offers an offline retry. The links list pages fetched. They do not certify the model's interpretation.
 
-The selected file is included only on an explicit refinement request. A missing note means no research was supplied. Invalid or oversized notes fail before inference. The CLI JSON reports `research_supplied`, which marks the presence of notes and does not certify their accuracy. See the [live offline trial](research/quality.md).
+For broader current research, give the [agent skill](../skills/ideate/SKILL.md) a card and authorize browsing if needed. Have the harness check the official release, migration guide and target-specific limits. Set `IDEATE_RESEARCH` to a directory of plain UTF-8 Markdown notes before starting Ideate. Name each file `<card-id>.md` using the exact JSON id. Include a date, source links beginning with `https://`, applicable versions, constraints and unresolved questions. Keep the file within 8 KiB. Only include material you intend to share with the configured local model.
+
+The selected file is included only on an explicit refinement request. A missing note means no research was supplied. Invalid or oversized notes fail before inference. The CLI JSON reports `research_supplied`, which marks the presence of notes or source extracts and does not certify their accuracy. See the [live offline trial](research/quality.md).
 
 ## Images
 
@@ -64,3 +66,15 @@ A text model does not render the mockups. A compatible local [Stable Diffusion W
 On a new batch, add `--images 2` to the curate command for the top two choices. The default is zero. Use `--image-port` for that server. If image work fails after text selection, keep the picks and retry individual missing PNGs with `ideate preview --idea CARD.json --output NEW.png --port 7860`. The adapter expects a 768 by 512 PNG. No overwrite.
 
 The desktop looks for `<card-id>.png` and `<card-id>.json` in `IDEATE_PREVIEWS`, the batch previews folder or the local Ideate home previews folder, in that order. A supplied image must be at most 8 MiB and 2048 by 2048. A critique file has a text field and should carry the matching parent ID. AI content is illustrative. Never use it to certify a stack or release a project.
+
+
+## Three local passes
+
+```sh
+ideate brief --seed 14 --index 2 --platform macos --stack mac-appkit --format json > card.json
+ideate assist --idea card.json --model llamacpp:qwen4 --port 18421 --writer sterling --research docs
+```
+
+Replace the alias and port with your running local server. Omit the research switch for local-only inference. The design pass compares two alternatives against a workaround. Glitch looks for a surprising use of technology, Sterling for avoided effort, Morse for a productive constraint and Riff for a reversal. The engineering pass examines both against the actual target. The product pass returns a pitch, full session, reason to switch, experiment and technical check. The CLI preserves the first two notes and source list. The desktop keeps the original alongside the unverified final suggestion. It never installs a model, initiates a build or buys credits.
+
+A comparison is a starting point. A family-wide reference may have little in common with the proposed product. For current releases, licensing and direct competitors, use the [research skill](../skills/ideate/SKILL.md) and record dated primary sources. Compare model claims against those sources before accepting the proposal.

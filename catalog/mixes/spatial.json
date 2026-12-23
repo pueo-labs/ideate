@@ -1,0 +1,61 @@
+{
+  "scenes": {
+    "sight-line": {
+      "name": "Blind Corner",
+      "setup": "A stage manager has to get a rolling piano through a half-built set.",
+      "subject": "piano"
+    },
+    "shadow-department": {
+      "name": "Carry On",
+      "setup": "Two movers have to get a grand chandelier out of a hotel before the guests wake up.",
+      "subject": "chandelier"
+    },
+    "elevator-pitch": {
+      "name": "Space Program",
+      "setup": "An astronaut must get a solar panel through a hatch designed for people.",
+      "subject": "panel"
+    },
+    "museum-after-hours": {
+      "name": "After Hours",
+      "setup": "A guard must return an enormous dinosaur skull to the correct gallery before opening time.",
+      "subject": "skull"
+    },
+    "parallel-parking-a-planet": {
+      "name": "Unreasonable Accommodation",
+      "setup": "A giant has hired you to furnish a dollhouse with miniature furniture and an inconveniently long sofa.",
+      "subject": "sofa"
+    }
+  },
+  "mechanics": [
+    {
+      "name": "Clearance",
+      "action": "Rotate the @ in three dimensions. A projection on the far wall shows which corner will catch before you push.",
+      "test": "Slide the object through an opening it fits at only one angle and reject contact at the wrong angle."
+    },
+    {
+      "name": "Pivot",
+      "action": "Pin one corner of the @ and swing the rest around it. Change anchors to walk it through the room.",
+      "test": "Alternate between two anchors and pass a bend that blocks straight translation."
+    },
+    {
+      "name": "Wide Load",
+      "action": "Plan a route for the @ from overhead, then walk beside it to spot obstacles above shoulder height.",
+      "test": "Make a path that clears the floor but hits a beam and repair it by changing the angle."
+    }
+  ],
+  "rules": [
+    {
+      "text": "The shortest route goes through a door that swings inward.",
+      "test": "Check the full swing of the door against the object.",
+      "extra": "Let the player wedge the door at a chosen angle.",
+      "check": "Clear the doorway with the wedge only at a valid angle."
+    },
+    {
+      "text": "Leave enough room to get back out after the delivery.",
+      "test": "Reject a final position that blocks the only way out.",
+      "extra": "Show the remaining walking space as a floor outline.",
+      "check": "Verify the outline changes when the exit is blocked."
+    }
+  ],
+  "user": "Spatial puzzle players"
+}

@@ -39,10 +39,18 @@ pub fn home() -> Result<PathBuf, String> {
         .map(PathBuf::from)
         .or_else(|| {
             std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" })
-                .map(|h| PathBuf::from(h).join(".ideate"))
+                .map(|h| storage_root(&PathBuf::from(h)))
         })
         .ok_or_else(|| "Set IDEATE_HOME to a local directory".into())
 }
+fn storage_root(user: &Path) -> PathBuf {
+    let old = user.join(".ideate");
+    if old.try_exists().unwrap_or(true) {
+        return old;
+    }
+    user.join("Documents").join("Ideate")
+}
+
 impl Session {
     pub fn new(seed: u64, filter: Filter) -> Result<Self, String> {
         let current = Deck::new(filter.clone(), seed)?.at(0);
@@ -123,6 +131,9 @@ impl Session {
         self.undo.push(d)
     }
     pub fn decide(&mut self, keep: bool) -> Result<(), String> {
+        self.decide_with(keep, &self.filter.die.clone(), &self.filter.prefer.clone())
+    }
+    pub fn decide_with(&mut self, keep: bool, die: &str, prefer: &str) -> Result<(), String> {
         let mut next = self.clone();
         let added = keep && !self.saved.iter().any(|c| c.id == self.current.id);
         if added {
@@ -133,7 +144,9 @@ impl Session {
             added,
         });
         let seed = u64::from_str_radix(&self.current.seed, 16).map_err(|_| "Invalid seed")?;
-        next.current = Deck::new(self.filter.clone(), seed)?.at(self
+        next.filter.die = die.to_owned();
+        next.filter.prefer = prefer.to_owned();
+        next.current = Deck::new(next.filter.clone(), seed)?.at(self
             .current
             .index
             .checked_add(1)

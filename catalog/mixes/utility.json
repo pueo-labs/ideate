@@ -1,0 +1,142 @@
+{
+  "scenes": {
+    "where-was-i": {
+      "name": "Last Call",
+      "setup": "A field recorder has one chance to capture the dawn chorus before the park opens.",
+      "subject": "recording kit"
+    },
+    "borrowed-back": {
+      "name": "Lend a Hand",
+      "setup": "Volunteers pack a mobile repair shop into a hatchback every Friday.",
+      "subject": "tool roll"
+    },
+    "packed-twice": {
+      "name": "Dry Run",
+      "setup": "Three friends split the gear for a camping trip across three cars.",
+      "subject": "camp kitchen"
+    },
+    "small-print": {
+      "name": "Rush Order",
+      "setup": "A food stall moves between markets with different power and water hookups.",
+      "subject": "stall setup"
+    },
+    "previously-on": {
+      "name": "Pilot Season",
+      "setup": "Two podcasters take their tiny home studio on the road.",
+      "subject": "recording kit"
+    },
+    "meeting-tax": {
+      "name": "The Long Table",
+      "setup": "A supper club turns a different borrowed room into a restaurant every month.",
+      "subject": "kitchen kit"
+    },
+    "the-drawer-of-many-cables": {
+      "name": "Cable Salad",
+      "setup": "A band needs to rebuild last night's stage rig in a room with half the outlets.",
+      "subject": "pedalboard"
+    },
+    "recipe-witness-protection": {
+      "name": "One Night Stand",
+      "setup": "A pop-up bookstore gets one folding table at a festival.",
+      "subject": "display"
+    },
+    "the-council-of-tiny-tasks": {
+      "name": "Exit Strategy",
+      "setup": "A photographer needs to pack up before the next wedding party arrives.",
+      "subject": "camera bag"
+    },
+    "the-department-of-unfinished-business": {
+      "name": "The Department of Rain",
+      "setup": "A theater crew has to make it rain indoors without soaking the front row.",
+      "subject": "effects rig"
+    },
+    "the-museum-of-things-i-almost-bought": {
+      "name": "Emergency Pants",
+      "setup": "A costume crew runs a backstage triage desk for split seams and lost buttons.",
+      "subject": "repair kit"
+    },
+    "trial-by-fridge": {
+      "name": "Jar Jury",
+      "setup": "A traveling pickle contest fits its entire judging operation into one suitcase.",
+      "subject": "tasting station"
+    },
+    "names-as-given": {
+      "name": "Open House",
+      "setup": "A school runs a science fair in an empty gym with borrowed equipment.",
+      "subject": "demo station"
+    },
+    "the-cordel-line": {
+      "name": "On the Line",
+      "setup": "A street poet sells tiny books from a clothesline between two chairs.",
+      "subject": "book stall"
+    },
+    "the-almost-dictionary": {
+      "name": "Museum of One",
+      "setup": "A curator brings a single precious object to a different classroom each week.",
+      "subject": "travel case"
+    },
+    "out-of-office-for-objects": {
+      "name": "Dinosaur Logistics",
+      "setup": "A parade crew has to fit a twelve-foot dinosaur through a succession of very small doors.",
+      "subject": "puppet rig"
+    },
+    "last-box": {
+      "name": "First Night",
+      "setup": "A family wants to find everything for the first night in a new apartment before opening a second box.",
+      "subject": "first-night box"
+    },
+    "bad-influence": {
+      "name": "The Quiet Set",
+      "setup": "A drummer has to rehearse in an apartment without getting evicted.",
+      "subject": "practice kit"
+    },
+    "time-capsule": {
+      "name": "Closing Time",
+      "setup": "A community cinema turns an empty lot into a movie theater by sunset.",
+      "subject": "projection booth"
+    }
+  },
+  "mechanics": [
+    {
+      "name": "One Bag",
+      "action": "Give each item a size and a job. Shrink the @ until it fits, then see which jobs you can no longer do.",
+      "test": "Remove a bulky item that serves two jobs and restore one job with a smaller substitute."
+    },
+    {
+      "name": "Weak Link",
+      "action": "Link each item to the parts it depends on. Pull one piece out of the @ and see what else stops working.",
+      "test": "Connect three items, remove the middle one and flag the last as unusable until a substitute is added."
+    },
+    {
+      "name": "Pack Backwards",
+      "action": "Walk through setup once. The app turns that sequence into a packing order for the @ so the first thing you need comes out on top.",
+      "test": "Move one setup step earlier and verify the corresponding item moves nearer the top."
+    },
+    {
+      "name": "Next Time",
+      "action": "After a run, mark what stayed in the @ and what you had to borrow. Start the next list with the swaps that would have saved a trip.",
+      "test": "Compare two runs and suggest a borrowed item without automatically dropping emergency gear."
+    }
+  ],
+  "rules": [
+    {
+      "text": "Hand the result to a helper as a single printable card.",
+      "test": "Fit eight items on a card without clipping a long label.",
+      "extra": "Pin the one detail a helper must see first.",
+      "check": "Keep the pinned warning on the first line after a reorder."
+    },
+    {
+      "text": "Keep a second plan for days when half the gear is unavailable.",
+      "test": "Edit the backup plan without changing the original.",
+      "extra": "Highlight the few items that both plans depend on.",
+      "check": "Remove one shared item and flag both plans."
+    },
+    {
+      "text": "Give each borrowed item a home to return to.",
+      "test": "Group the borrowed items by owner and leave owned gear out.",
+      "extra": "List what is still owed after a partial return.",
+      "check": "Return one of two similar items and verify the correct owner remains."
+    }
+  ],
+  "user": "People setting up temporary spaces"
+}

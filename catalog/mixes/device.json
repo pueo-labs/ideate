@@ -1,0 +1,56 @@
+{
+  "scenes": {
+    "door-left-open": {
+      "name": "Practice Light",
+      "setup": "A music teacher wants a quiet way to measure the gap between a cue and a response.",
+      "subject": "practice"
+    },
+    "wrong-number": {
+      "name": "Last Bell",
+      "setup": "A quiz host needs a pocket buzzer trainer that catches people jumping the gun.",
+      "subject": "quiz"
+    },
+    "desk-traffic": {
+      "name": "Launch Window",
+      "setup": "A model rocket club wants a countdown rehearsal that never connects to the launcher.",
+      "subject": "countdown"
+    },
+    "the-oracle-of-usb": {
+      "name": "The Impatient Oracle",
+      "setup": "A fortune teller claims the answer depends on how quickly you react to a flash.",
+      "subject": "prediction"
+    }
+  },
+  "mechanics": [
+    {
+      "name": "False Start",
+      "action": "Watch a single LED. Press when it lights, but an early tap adds a second to your score.",
+      "test": "Inject an early tap, a contact bounce and an on-time press. Count the penalty once."
+    },
+    {
+      "name": "Echo",
+      "action": "The LED blinks twice. Repeat the gap with two taps and get a long or short flash showing which way you missed.",
+      "test": "Feed intervals on either side of the target and check that the feedback reverses."
+    },
+    {
+      "name": "Steady Hand",
+      "action": "Hold the button through the countdown. Release on the first dark beat after a burst of flashes.",
+      "test": "Simulate an early release and a correct release and verify only the second wins."
+    }
+  ],
+  "rules": [
+    {
+      "text": "A long pause between rounds resets the session without a second button.",
+      "test": "Advance the clock through the timeout and check the next round starts cleanly.",
+      "extra": "Give a warning pulse before reset.",
+      "check": "Verify the warning occurs only between rounds."
+    },
+    {
+      "text": "Win three rounds in a row to shorten the timing window.",
+      "test": "Count three successes and show the tighter cutoff on the next round.",
+      "extra": "Relax the window after two misses.",
+      "check": "Check the window never exceeds its starting size."
+    }
+  ],
+  "user": "People building a one-button reaction trainer"
+}

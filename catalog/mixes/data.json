@@ -1,0 +1,71 @@
+{
+  "scenes": {
+    "export-detective": {
+      "name": "Last Import",
+      "setup": "A museum is merging two volunteer catalogs that disagree about who donated each item.",
+      "subject": "accession number"
+    },
+    "quiet-diff": {
+      "name": "Price Check",
+      "setup": "A grocer gets a new price sheet each morning with no indication of what changed.",
+      "subject": "product code"
+    },
+    "file-family-reunion": {
+      "name": "Ghost Train",
+      "setup": "A transit group suspects that weekend trips are vanishing between timetable exports.",
+      "subject": "trip ID"
+    },
+    "the-typo-census": {
+      "name": "Borrowed Names",
+      "setup": "A community archive has three spellings of every surname and one reliable box label.",
+      "subject": "box label"
+    },
+    "the-great-log-bake-off": {
+      "name": "The Census of Dragons",
+      "setup": "Two rival fantasy leagues keep accusing each other of inventing dragons after the draft.",
+      "subject": "dragon ID"
+    },
+    "accent-audit": {
+      "name": "Second Printing",
+      "setup": "A publisher wants to catch changes in the index between two print runs.",
+      "subject": "entry ID"
+    },
+    "the-citation-excavator": {
+      "name": "Deep Cuts",
+      "setup": "A record collector thinks a remaster quietly dropped tracks from the original release.",
+      "subject": "track ID"
+    }
+  },
+  "mechanics": [
+    {
+      "name": "First Divergence",
+      "action": "Line up successive CSV files by @. Find the first version where a selected row changed and show the exact fields.",
+      "test": "Alter one field in the middle of three exports and restore it in the last. Report both transitions."
+    },
+    {
+      "name": "Missing Persons",
+      "action": "Match the files by @. Show which records disappeared, which returned and which simply moved down the page.",
+      "test": "Shuffle a file, remove one row and add it back in the next export. Report one removal and one return."
+    },
+    {
+      "name": "No Guessing",
+      "action": "Try joining the tables by @. Quarantine every ambiguous match with the source lines that caused it.",
+      "test": "Duplicate a key in one input and verify neither candidate is silently selected."
+    }
+  ],
+  "rules": [
+    {
+      "text": "Run the comparison before replacing the live file and stop the import on an unexplained difference.",
+      "test": "Return a failing exit code for an unexpected change and preserve both inputs.",
+      "extra": "Accept an exception for a single record only.",
+      "check": "Change a different record and verify the exception does not suppress it."
+    },
+    {
+      "text": "Send a collaborator the smallest pair of rows that demonstrates the problem.",
+      "test": "Reproduce one finding from the exported evidence alone.",
+      "extra": "Strip unrelated columns before export.",
+      "check": "Check the reduced file still reproduces the finding."
+    }
+  ],
+  "user": "People comparing tabular exports"
+}

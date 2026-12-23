@@ -14,7 +14,7 @@ The library and both binaries share one generator and local state model. All app
 | [cli.rs](../src/cli.rs) | Parsing, formats, export, optional local project setup |
 | [tui.rs](../src/tui.rs) and [desktop.rs](../src/bin/desktop.rs) | Keyboard and native rendering over the same session |
 | [agent.rs](../src/agent.rs) | Read-only MCP over stdin/stdout with bounded JSON frames |
-| [local.rs](../src/local.rs) | Opt-in loopback assistance and image requests, separate from generation |
+| [local.rs](../src/local.rs) | Opt-in loopback assistance, optional HTTPS reads of catalog sources and local image requests |
 
 ## Replay contract
 
@@ -22,13 +22,13 @@ Use the [actual card schema](../schema/card-v1.json). The [original idea draft](
 
 The engine hashes the ordered embedded JSON files after normalizing line endings and trimming trailing whitespace. It derives a 64-bit stream key from the seed, serialized filter, catalog digest and engine version. Receipts store the input seed as 16 lowercase hexadecimal digits. CLI input is decimal. Filter ordering matters. SplitMix64 uses wrapping arithmetic with rejection sampling for bounded draws. This is for replay and has no security purpose.
 
-The candidate pool joins eligible pitches and routes before sampling. Each ten-card block has a shuffled tone schedule and starting field schedule. A soft slot favors a legacy route, and the engine avoids immediate family repeats when possible. Within each slot, it selects a starting value from sorted viable values, then a compatible pair. A constraint start selects an applicable variation. Other starts can keep the base pitch. Requirements always outrank variety. A very narrow profile can cycle after exhausting distinct concepts.
+The candidate pool joins eligible pitches and routes before sampling. The current [deal planner](../src/engine/deal.rs) counts each eligible pitch once regardless of its route count. It reserves retro slots, fills tone quotas and tries 100 swaps between groups of ten. Only same-tone swaps that reduce repeated families survive. After dealing, [composition](../src/engine/mix.rs) selects a compatible scene, action and additional rule. A separate die controls optional twists. Project scope selects editorial groups. Preferences can redraw a starting value once without overriding constraints. Each ten-card block has a shuffled tone schedule and starting field schedule. A soft slot favors a legacy route, and the engine avoids immediate family repeats when possible. Within each slot, it selects a starting value from sorted viable values, then a compatible pair. A constraint start selects an applicable variation. Other starts can keep the base pitch. Requirements always outrank variety. A very narrow profile can cycle after exhausting distinct concepts.
 
 Random access replays at most one ten-card block. Rarity uses a separate stream. The hunt checks that stream first and constructs a complete card only for a hit. Reopening an existing card cannot change the result. Exact replay compares the entire card. Edited receipts fail validation. The digest is an identity aid, not a trust signature.
 
 ## Local state and side effects
 
-The default directory is `~/.ideate` or `%USERPROFILE%\.ideate`. Override with `IDEATE_HOME`. A decision prepares a new snapshot, acquires a file lock, checks the previous revision, syncs a temporary file and renames it before committing the in-memory change. A competing writer gets a conflict. Invalid JSON is preserved and reported. The snapshot limit is 64 MiB. This scheme does not implement synchronized multi-device edits or backups.
+New profiles use Documents/Ideate under the user home. Existing .ideate directories take priority. IDEATE_HOME overrides both. Use that override for a redirected Documents folder or a local-only location. Projects stores validated card receipts without absolute repository paths. A decision prepares a new snapshot, acquires a file lock, checks the previous revision, syncs a temporary file and renames it before committing the in-memory change. A competing writer gets a conflict. Invalid JSON is preserved and reported. The snapshot limit is 64 MiB. This scheme does not implement synchronized multi-device edits or backups.
 
 Raw batch files are separate from Collection. [Batch format](models.md) uses checksummed chunks and hard links for no-overwrite publication. The UI reads the selected card and optional preview. Model results remain separate and unverified. Never execute card contents. Only explicit `init` runs Git, and only for a new local folder. A skill, uploaded content or an MCP call cannot itself authorize remote writes, installations or spend.
 

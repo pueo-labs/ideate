@@ -1,0 +1,102 @@
+{
+  "scenes": {
+    "the-last-order-book": {
+      "name": "The Last Shift",
+      "setup": "A night dispatcher has one bus and two callers on opposite sides of town who need the last ride home.",
+      "subject": ""
+    },
+    "the-correction-desk": {
+      "name": "Public Record",
+      "setup": "Two reporters disagree about what the mayor promised on a damaged tape.",
+      "subject": ""
+    },
+    "one-more-stop": {
+      "name": "The Crossing",
+      "setup": "The ferryman can save the library or the harvest before the river rises.",
+      "subject": ""
+    },
+    "meet-me-kal": {
+      "name": "Lost in Subtitles",
+      "setup": "Two diplomats have hired you to dub opposite sides of a border dispute.",
+      "subject": ""
+    },
+    "the-evidence-suffix": {
+      "name": "Under Oath",
+      "setup": "A courtroom interpreter discovers that the only witness speaks entirely in questions.",
+      "subject": ""
+    },
+    "a-fan-with-an-alibi": {
+      "name": "Home Crowd",
+      "setup": "A retiring referee asks you to announce which team actually won a match played in fog.",
+      "subject": ""
+    },
+    "four-lines-to-make-peace": {
+      "name": "Private Function",
+      "setup": "Two siblings have booked the same hall for rival family reunions.",
+      "subject": ""
+    },
+    "the-whole-thread": {
+      "name": "Pinned Comment",
+      "setup": "Two former friends want you to moderate the last live stream of their shared channel.",
+      "subject": ""
+    },
+    "the-third-verdict": {
+      "name": "Minor Deity",
+      "setup": "Two villages pray for opposite weather on their shared laundry day.",
+      "subject": ""
+    },
+    "terms-of-endearment": {
+      "name": "Petty Cash",
+      "setup": "The moon has submitted an invoice for night lighting. The sun wants back pay.",
+      "subject": ""
+    },
+    "dead-air": {
+      "name": "Dead Letter",
+      "setup": "A radio host gets competing requests from two towns that share a frequency but live a day apart.",
+      "subject": ""
+    }
+  },
+  "mechanics": [
+    {
+      "name": "On Record",
+      "action": "Choose one sentence to put on the record. Everyone remembers it word for word when the facts change.",
+      "test": "Let two people quote the same line in opposite arguments and change the ending when the line changes."
+    },
+    {
+      "name": "The Holdout",
+      "action": "You can make one promise in private. Whoever gets it can cash it in during the final vote.",
+      "test": "Give the promise to either side, then replay the vote and show which option is off the table."
+    },
+    {
+      "name": "Cross Talk",
+      "action": "Pass a message between the two sides, but you can only forward half of it. Choose which detail survives.",
+      "test": "Write a message with two true clauses. Show how forwarding each clause leads to a different demand."
+    },
+    {
+      "name": "Unsaid",
+      "action": "You can answer a question with silence. The other side fills the gap with what they fear most.",
+      "test": "Play one exchange twice. Leave the question open on the second run and carry the assumption into the next scene."
+    }
+  ],
+  "rules": [
+    {
+      "text": "You get three exchanges before everyone has to live with the decision.",
+      "test": "End the conversation after the third reply.",
+      "extra": "Spend your last exchange asking someone else to decide.",
+      "check": "Show who decides and how their answer follows from the previous replies."
+    },
+    {
+      "text": "One person gets to read the transcript before the decision becomes final.",
+      "test": "Choose the reader and give them a chance to object to a specific line.",
+      "extra": "Let the reader add a single correction.",
+      "check": "Change the ending only if the correction contradicts an earlier statement."
+    },
+    {
+      "text": "In the last scene you play the person who got the worse deal.",
+      "test": "Carry the decision into a short playable epilogue from the losing side.",
+      "extra": "Offer the chance to ask for one concession.",
+      "check": "Replay with the opposite outcome and switch the speaker."
+    }
+  ],
+  "user": "Interactive fiction players"
+}

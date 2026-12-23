@@ -1,0 +1,561 @@
+[
+  {
+    "id": "nes-cc65",
+    "kinds": [
+      "game"
+    ],
+    "languages": [
+      "c"
+    ],
+    "targets": [
+      "nes"
+    ],
+    "capabilities": [
+      "legacy",
+      "turn-based",
+      "character-grid",
+      "controller"
+    ],
+    "requires": [
+      "Use cc65 and ca65 with an iNES cartridge header. Poll the D-pad once per frame and move on an edge. Queue tile writes for vertical blank."
+    ],
+    "limits": [
+      "Keep the board and stack within 2 KiB of internal RAM. Start without a mapper or battery."
+    ],
+    "sources": [
+      "https://github.com/cc65/cc65/blob/master/doc/nes.sgml"
+    ],
+    "test": "Load the ROM in Mesen and verify one move per press, clean tile updates and reset."
+  },
+  {
+    "id": "snes-pvsneslib",
+    "kinds": [
+      "game"
+    ],
+    "languages": [
+      "c"
+    ],
+    "targets": [
+      "snes"
+    ],
+    "capabilities": [
+      "legacy",
+      "turn-based",
+      "character-grid",
+      "controller"
+    ],
+    "requires": [
+      "Use PVSnesLib with its 65C816 toolchain. Use a background tilemap and read one controller. Schedule graphics transfers for blanking."
+    ],
+    "limits": [
+      "Use a fixed tile set and budget DMA work per frame. Avoid enhancement chips."
+    ],
+    "sources": [
+      "https://github.com/alekmaul/pvsneslib"
+    ],
+    "test": "Run the cartridge in bsnes and verify every tile after the busiest turn and reset."
+  },
+  {
+    "id": "genesis-sgdk",
+    "kinds": [
+      "game"
+    ],
+    "languages": [
+      "c"
+    ],
+    "targets": [
+      "genesis"
+    ],
+    "capabilities": [
+      "legacy",
+      "turn-based",
+      "character-grid",
+      "controller"
+    ],
+    "requires": [
+      "Use SGDK for the Mega Drive 68000. Read a three-button pad. Draw the board on one VDP plane and a cursor on top."
+    ],
+    "limits": [
+      "Budget VRAM between patterns and planes. Keep gameplay independent of PAL and NTSC refresh rates."
+    ],
+    "sources": [
+      "https://github.com/Stephane-D/SGDK"
+    ],
+    "test": "Try the ROM at both refresh rates in BlastEm and compare the final board after the same moves."
+  },
+  {
+    "id": "n64-libdragon",
+    "kinds": [
+      "game"
+    ],
+    "languages": [
+      "c"
+    ],
+    "targets": [
+      "n64"
+    ],
+    "capabilities": [
+      "legacy",
+      "turn-based",
+      "character-grid",
+      "controller"
+    ],
+    "requires": [
+      "Use libdragon for Nintendo 64. Use a D-pad cursor and RDPQ rectangles or tiles. Keep a readable safe margin on a TV."
+    ],
+    "limits": [
+      "Target the base 4 MiB machine. Count framebuffers and avoid requiring an Expansion Pak or Controller Pak."
+    ],
+    "sources": [
+      "https://github.com/DragonMinded/libdragon"
+    ],
+    "test": "Boot a homebrew ROM in a libdragon-compatible emulator and check the win screen with no accessories."
+  },
+  {
+    "id": "gb-gbdk",
+    "kinds": [
+      "game"
+    ],
+    "languages": [
+      "c"
+    ],
+    "targets": [
+      "game-boy"
+    ],
+    "capabilities": [
+      "legacy",
+      "turn-based",
+      "character-grid",
+      "controller"
+    ],
+    "requires": [
+      "Use GBDK-2020 for monochrome Game Boy. Use a four-shade tile map and a D-pad cursor with A to commit."
+    ],
+    "limits": [
+      "Keep the board and HUD legible at 160 by 144. Respect video memory access periods."
+    ],
+    "sources": [
+      "https://gbdk.org/docs/api/docs_supported_consoles.html"
+    ],
+    "test": "Test on a DMG profile in SameBoy. Check every state with color disabled."
+  },
+  {
+    "id": "gbc-gbdk",
+    "kinds": [
+      "game"
+    ],
+    "languages": [
+      "c"
+    ],
+    "targets": [
+      "game-boy-color"
+    ],
+    "capabilities": [
+      "legacy",
+      "turn-based",
+      "character-grid",
+      "controller"
+    ],
+    "requires": [
+      "Use GBDK-2020 for Game Boy Color. Set the cartridge color mode deliberately and distinguish pieces with silhouettes as well as palettes."
+    ],
+    "limits": [
+      "Keep color attributes separate from tile indices. Do not assume double speed."
+    ],
+    "sources": [
+      "https://gbdk.org/docs/api/docs_supported_consoles.html"
+    ],
+    "test": "Boot in CGB mode and verify bank selection and palette changes through restart."
+  },
+  {
+    "id": "gba-libtonc",
+    "kinds": [
+      "game"
+    ],
+    "languages": [
+      "c"
+    ],
+    "targets": [
+      "gba"
+    ],
+    "capabilities": [
+      "legacy",
+      "turn-based",
+      "character-grid",
+      "controller"
+    ],
+    "requires": [
+      "Use devkitARM with the GBA examples and libtonc. Use a tiled background and D-pad selection. Confirm with A and undo with B."
+    ],
+    "limits": [
+      "Budget tile and screen blocks together. Keep the HUD readable at 240 by 160."
+    ],
+    "sources": [
+      "https://github.com/devkitPro/gba-examples"
+    ],
+    "test": "Run in mGBA and compare the board before and after undo at all four edges."
+  },
+  {
+    "id": "nds-libnds",
+    "kinds": [
+      "game"
+    ],
+    "languages": [
+      "c"
+    ],
+    "targets": [
+      "nds"
+    ],
+    "capabilities": [
+      "legacy",
+      "turn-based",
+      "character-grid",
+      "controller"
+    ],
+    "requires": [
+      "Use devkitARM and libnds. Keep play on the lower screen and the move history above. Support touch and a pad cursor."
+    ],
+    "limits": [
+      "Use the original DS memory budget. Avoid DSi features and network dependencies."
+    ],
+    "sources": [
+      "https://github.com/devkitPro/nds-examples"
+    ],
+    "test": "Compare stylus and D-pad play in melonDS with the same move sequence."
+  },
+  {
+    "id": "sms-gbdk",
+    "kinds": [
+      "game"
+    ],
+    "languages": [
+      "c"
+    ],
+    "targets": [
+      "master-system"
+    ],
+    "capabilities": [
+      "legacy",
+      "turn-based",
+      "character-grid",
+      "controller"
+    ],
+    "requires": [
+      "Use GBDK-2020 for Master System. Use a tile playfield, a two-button pad and a cursor kept inside the visible area."
+    ],
+    "limits": [
+      "Keep critical information away from cropped TV edges. Avoid relying on Game Gear palettes."
+    ],
+    "sources": [
+      "https://gbdk.org/docs/api/docs_supported_consoles.html"
+    ],
+    "test": "Boot an SMS build at both TV timings and check that the bottom row stays visible."
+  },
+  {
+    "id": "gg-gbdk",
+    "kinds": [
+      "game"
+    ],
+    "languages": [
+      "c"
+    ],
+    "targets": [
+      "game-gear"
+    ],
+    "capabilities": [
+      "legacy",
+      "turn-based",
+      "character-grid",
+      "controller"
+    ],
+    "requires": [
+      "Use GBDK-2020 for Game Gear. Center the board inside the handheld viewport with a two-button control scheme."
+    ],
+    "limits": [
+      "Design for the 160 by 144 visible area. Do not assume the full Master System viewport."
+    ],
+    "sources": [
+      "https://gbdk.org/docs/api/docs_supported_consoles.html"
+    ],
+    "test": "Verify all corners and the last line of the HUD in Game Gear mode."
+  },
+  {
+    "id": "apple2-cc65",
+    "kinds": [
+      "game"
+    ],
+    "languages": [
+      "c"
+    ],
+    "targets": [
+      "apple2"
+    ],
+    "capabilities": [
+      "legacy",
+      "turn-based",
+      "character-grid"
+    ],
+    "requires": [
+      "Use cc65 targeting apple2. Use a 40-column board with uppercase key commands and a printed legend."
+    ],
+    "limits": [
+      "Target a 48 KiB machine. Avoid 80-column hardware and lowercase-only cues."
+    ],
+    "sources": [
+      "https://cc65.github.io/doc/apple2.html",
+      "https://cc65.github.io/doc/intro.html"
+    ],
+    "test": "Start from a ProDOS disk image in AppleWin and solve one board without extra cards."
+  },
+  {
+    "id": "atarixl-cc65",
+    "kinds": [
+      "game"
+    ],
+    "languages": [
+      "c"
+    ],
+    "targets": [
+      "atari-xl"
+    ],
+    "capabilities": [
+      "legacy",
+      "turn-based",
+      "character-grid"
+    ],
+    "requires": [
+      "Use cc65 targeting atarixl. Use character graphics and keyboard moves. Keep status rows separate from the board."
+    ],
+    "limits": [
+      "Target a stock 64 KiB XL. Budget display memory alongside program and stack."
+    ],
+    "sources": [
+      "https://cc65.github.io/doc/atari.html",
+      "https://cc65.github.io/doc/intro.html"
+    ],
+    "test": "Load the XEX in Altirra and compare each move with the reference trace."
+  },
+  {
+    "id": "c128-cc65",
+    "kinds": [
+      "game"
+    ],
+    "languages": [
+      "c"
+    ],
+    "targets": [
+      "c128"
+    ],
+    "capabilities": [
+      "legacy",
+      "turn-based",
+      "character-grid"
+    ],
+    "requires": [
+      "Use cc65 targeting c128. Use native C128 mode and keyboard commands in a 40-column layout."
+    ],
+    "limits": [
+      "Avoid assumptions about an 80-column monitor or access to both RAM banks at once."
+    ],
+    "sources": [
+      "https://cc65.github.io/doc/c128.html",
+      "https://cc65.github.io/doc/intro.html"
+    ],
+    "test": "Run the PRG in VICE x128 and verify a full game using the 40-column display."
+  },
+  {
+    "id": "plus4-cc65",
+    "kinds": [
+      "game"
+    ],
+    "languages": [
+      "c"
+    ],
+    "targets": [
+      "plus4"
+    ],
+    "capabilities": [
+      "legacy",
+      "turn-based",
+      "character-grid"
+    ],
+    "requires": [
+      "Use cc65 targeting plus4. Use TED text graphics and a keyboard cursor."
+    ],
+    "limits": [
+      "Avoid VIC-II sprite and SID dependencies. Draw tokens as characters."
+    ],
+    "sources": [
+      "https://cc65.github.io/doc/plus4.html",
+      "https://cc65.github.io/doc/intro.html"
+    ],
+    "test": "Run the PRG in VICE xplus4 and verify each symbol after a redraw."
+  },
+  {
+    "id": "pet-cc65",
+    "kinds": [
+      "game"
+    ],
+    "languages": [
+      "c"
+    ],
+    "targets": [
+      "pet"
+    ],
+    "capabilities": [
+      "legacy",
+      "turn-based",
+      "character-grid"
+    ],
+    "requires": [
+      "Use cc65 targeting pet. Use text glyphs and numbered selections on a 40-column PET."
+    ],
+    "limits": [
+      "Target a 32 KiB configuration. Require neither sound nor color."
+    ],
+    "sources": [
+      "https://cc65.github.io/doc/pet.html",
+      "https://cc65.github.io/doc/intro.html"
+    ],
+    "test": "Play in VICE xpet on a 40-column model and distinguish every tile in monochrome."
+  },
+  {
+    "id": "lynx-cc65",
+    "kinds": [
+      "game"
+    ],
+    "languages": [
+      "c"
+    ],
+    "targets": [
+      "lynx"
+    ],
+    "capabilities": [
+      "legacy",
+      "turn-based",
+      "character-grid",
+      "controller"
+    ],
+    "requires": [
+      "Use cc65 targeting lynx. Use a small board and a high contrast pad cursor."
+    ],
+    "limits": [
+      "Fit the display into 160 by 102. Reserve memory for the framebuffer and sprite data."
+    ],
+    "sources": [
+      "https://cc65.github.io/doc/lynx.html",
+      "https://cc65.github.io/doc/intro.html"
+    ],
+    "test": "Verify all rows in a Lynx emulator with a legal boot setup and check a restart."
+  },
+  {
+    "id": "pce-cc65",
+    "kinds": [
+      "game"
+    ],
+    "languages": [
+      "c"
+    ],
+    "targets": [
+      "pc-engine"
+    ],
+    "capabilities": [
+      "legacy",
+      "turn-based",
+      "character-grid",
+      "controller"
+    ],
+    "requires": [
+      "Use cc65 targeting pce. Use a background map and two-button controller input."
+    ],
+    "limits": [
+      "Start with a HuCard layout. Budget base work RAM separately from video RAM."
+    ],
+    "sources": [
+      "https://cc65.github.io/doc/pce.html",
+      "https://cc65.github.io/doc/intro.html"
+    ],
+    "test": "Load the PCE image in Mednafen without a CD attachment and finish a board."
+  },
+  {
+    "id": "spectrum-z88dk",
+    "kinds": [
+      "game"
+    ],
+    "languages": [
+      "c"
+    ],
+    "targets": [
+      "spectrum"
+    ],
+    "capabilities": [
+      "legacy",
+      "turn-based",
+      "character-grid"
+    ],
+    "requires": [
+      "Use z88dk targeting a 48K Spectrum. Use one glyph per board cell with keyboard commands and a single attribute per character."
+    ],
+    "limits": [
+      "Design around attribute clash. Keep play possible without an expansion or joystick."
+    ],
+    "sources": [
+      "https://github.com/z88dk/z88dk"
+    ],
+    "test": "Load the tape image in Fuse and confirm that adjacent moving pieces remain distinct."
+  },
+  {
+    "id": "msx-z88dk",
+    "kinds": [
+      "game"
+    ],
+    "languages": [
+      "c"
+    ],
+    "targets": [
+      "msx"
+    ],
+    "capabilities": [
+      "legacy",
+      "turn-based",
+      "character-grid"
+    ],
+    "requires": [
+      "Use z88dk targeting first generation MSX. Use character tiles, arrow keys and space to commit a move."
+    ],
+    "limits": [
+      "Do not depend on MSX2 bitmap modes or a disk drive."
+    ],
+    "sources": [
+      "https://github.com/z88dk/z88dk"
+    ],
+    "test": "Load a cartridge build in openMSX using an MSX1 profile and verify the whole board."
+  },
+  {
+    "id": "cpc-z88dk",
+    "kinds": [
+      "game"
+    ],
+    "languages": [
+      "c"
+    ],
+    "targets": [
+      "amstrad-cpc"
+    ],
+    "capabilities": [
+      "legacy",
+      "turn-based",
+      "character-grid"
+    ],
+    "requires": [
+      "Use z88dk targeting CPC 464. Use Mode 1 with four colors and keyboard movement."
+    ],
+    "limits": [
+      "Keep a 64 KiB budget including screen memory. Avoid requiring a disk drive."
+    ],
+    "sources": [
+      "https://github.com/z88dk/z88dk"
+    ],
+    "test": "Boot a tape build in a CPC 464 emulator and replay the shortest solution."
+  }
+]

@@ -1,0 +1,138 @@
+{
+  "scenes": {
+    "breakwater": {
+      "name": "Harbor Run",
+      "setup": "Pilot a launch past drifting buoys to reach a stranded crew.",
+      "subject": ""
+    },
+    "negative-space": {
+      "name": "Red Line",
+      "setup": "Fly a glider through a canyon of signal towers.",
+      "subject": ""
+    },
+    "night-courier": {
+      "name": "Midnight Post",
+      "setup": "Ride a courier bike through a midnight street race.",
+      "subject": ""
+    },
+    "terms-and-conditions-apply": {
+      "name": "Hostile Merger",
+      "setup": "Fly a paper plane through a boardroom full of snapping briefcases.",
+      "subject": ""
+    },
+    "the-last-health-bar": {
+      "name": "Last Nerve",
+      "setup": "Dodge a giant surgeon's tweezers as a runaway nerve ending.",
+      "subject": ""
+    },
+    "gravity-is-a-subscription": {
+      "name": "Orbital Debt",
+      "setup": "Pilot a repossessed moon past the debt collectors.",
+      "subject": ""
+    },
+    "late-fee": {
+      "name": "Overdue",
+      "setup": "Steer a library cart through the closing stacks.",
+      "subject": ""
+    },
+    "your-own-worst-fan": {
+      "name": "Victory Lap",
+      "setup": "Drive through the parade thrown for your defeat.",
+      "subject": ""
+    },
+    "witness-protection-for-snowmen": {
+      "name": "Slush Fund",
+      "setup": "Ski a melting snowman through a tropical resort.",
+      "subject": ""
+    },
+    "human-resources-cannon": {
+      "name": "Office Hours",
+      "setup": "Surf an office chair between departments that keep changing floors.",
+      "subject": ""
+    },
+    "a-very-large-receipt": {
+      "name": "Paper Trail",
+      "setup": "Skate through a supermarket pursued by a stampede of shopping carts.",
+      "subject": ""
+    },
+    "six-seven-inning": {
+      "name": "Seventh Heaven",
+      "setup": "Fly a baseball through a stadium where the fans brought bats.",
+      "subject": ""
+    },
+    "the-comment-section": {
+      "name": "Hot Takes",
+      "setup": "Ride a burning comment through a collapsing forum thread.",
+      "subject": ""
+    },
+    "last-ferry": {
+      "name": "Rush Hour",
+      "setup": "Weave a bike through crowds on a pier.",
+      "subject": ""
+    },
+    "borrowed-time": {
+      "name": "Time Trial",
+      "setup": "Race a battered sidecar down a twisting hill.",
+      "subject": ""
+    },
+    "understudy": {
+      "name": "Stage Dive",
+      "setup": "Steer a rolling drum kit through a live performance.",
+      "subject": ""
+    }
+  },
+  "mechanics": [
+    {
+      "name": "Slingshot",
+      "action": "Hook a passing post and swing around it. Release on the tangent to slip through the next gap.",
+      "test": "Give the player two anchor points. Test early and late releases against the same gap."
+    },
+    {
+      "name": "Afterimage",
+      "action": "A solid copy follows your exact path two seconds late. Cross your own line too slowly and it catches you.",
+      "test": "Record a short trail and replay it as a moving obstacle. Cross safely, then pause and collide."
+    },
+    {
+      "name": "Switch Sides",
+      "action": "Tap to trade places with a marker sliding along the opposite lane. Your abandoned spot becomes the next escape route.",
+      "test": "Swap twice across two lanes and verify each swap leaves the marker at the point of departure."
+    },
+    {
+      "name": "Coast",
+      "action": "Ease off the speed button to shrink your turning circle. A full-speed shortcut takes a very steady hand.",
+      "test": "Run the same bend at two speeds. Make the inside line possible only while coasting."
+    },
+    {
+      "name": "Rebound",
+      "action": "Bank off the walls to build speed. Each rebound makes the next corner harder to judge.",
+      "test": "Cap speed after three rebounds and demonstrate a turn that works after one bounce but misses after three."
+    }
+  ],
+  "rules": [
+    {
+      "text": "Beat the time of your fastest clean run.",
+      "test": "Race a recorded finish and show the time difference.",
+      "extra": "Let a clean run earn a one-second head start.",
+      "check": "Check the stagger against the recording."
+    },
+    {
+      "text": "Three narrow gates must be cleared in order.",
+      "test": "Skip the middle gate and keep the finish closed.",
+      "extra": "Let the middle gate drift sideways.",
+      "check": "Cross it at two different positions."
+    },
+    {
+      "text": "Thread the last stretch with a single emergency brake.",
+      "test": "Use the brake before a bend and confirm it cannot fire twice.",
+      "extra": "Recover the brake by taking a longer route.",
+      "check": "Collect the reset once and brake again."
+    },
+    {
+      "text": "The safest lane closes whenever the warning stripes flash.",
+      "test": "Close the marked lane after a visible warning.",
+      "extra": "Give the player one chance to postpone a closure.",
+      "check": "Delay only the selected closure."
+    }
+  ],
+  "user": "Arcade players"
+}

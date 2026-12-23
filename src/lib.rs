@@ -5,6 +5,7 @@ mod batch;
 pub use batch::{batch, batch_card, finalists};
 mod cli;
 mod engine;
+pub mod projects;
 mod session;
 #[cfg(feature = "tui")]
 pub mod tui;

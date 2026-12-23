@@ -1,0 +1,442 @@
+//! Presentation only. The sprite clock never advances the idea generator.
+use super::{decode_preview, egui, read_bounded};
+use std::{
+    path::Path,
+    time::{Duration, Instant},
+};
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(usize)]
+pub(super) enum Pose {
+    Idle,
+    Pitch,
+    Hopeful,
+    Keep,
+    Shiny,
+    Proud,
+    Thinking,
+    Eureka,
+    Nervous,
+    Oops,
+    Bored,
+    Nap,
+    Smoke,
+    Coffee,
+    SideEye,
+    Wave,
+    Focus,
+    Dance,
+    Shrug,
+    Cinema,
+    Facepalm,
+}
+use Pose::*;
+
+const REACTIONS: [&str; 21] = [
+    "Idle",
+    "Pitch",
+    "Hopeful",
+    "Keep",
+    "Shiny",
+    "Proud",
+    "Thinking",
+    "Eureka",
+    "Nervous",
+    "Oops",
+    "Bored",
+    "Nap",
+    "Smoke break",
+    "Coffee",
+    "Side-eye",
+    "Wave",
+    "Focus",
+    "Dancing",
+    "Shrug",
+    "Cinema",
+    "Facepalm",
+];
+const COLUMNS: usize = 20;
+const SIZE: [usize; 2] = [96 * COLUMNS, 76 * REACTIONS.len()];
+
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Profile {
+    id: String,
+    name: String,
+    focus: String,
+    #[serde(default)]
+    prefer: String,
+    story: String,
+}
+
+struct Writer {
+    profile: Profile,
+    png: std::borrow::Cow<'static, [u8]>,
+}
+
+impl Writer {
+    fn image(&self) -> Result<egui::ColorImage, String> {
+        decode_preview(&self.png)
+            .filter(|image| image.resolution() == SIZE)
+            .ok_or_else(|| "Expected a 1920 by 1596 writer PNG".into())
+    }
+}
+
+pub(super) struct Cast {
+    writers: Vec<Writer>,
+    pub selected: String,
+    texture: Option<(String, egui::TextureHandle)>,
+    start: Instant,
+    event: Option<Pose>,
+    pub smoke: bool,
+    preview: Option<usize>,
+}
+
+impl Default for Cast {
+    fn default() -> Self {
+        let profiles: Vec<Profile> =
+            serde_json::from_str(include_str!("../../../assets/writers/registry.json"))
+                .expect("writer registry");
+        let writers = profiles
+            .into_iter()
+            .map(|profile| {
+                let png: &[u8] = match profile.id.as_str() {
+                    "glitch" => include_bytes!("../../../assets/writers/glitch.png"),
+                    "sterling" => include_bytes!("../../../assets/writers/sterling.png"),
+                    "morse" => include_bytes!("../../../assets/writers/morse.png"),
+                    "riff" => include_bytes!("../../../assets/writers/riff.png"),
+                    _ => unreachable!("missing embedded sprite sheet"),
+                };
+                Writer {
+                    profile,
+                    png: png.into(),
+                }
+            })
+            .collect();
+        Self {
+            writers,
+            selected: default_id(),
+            texture: None,
+            start: Instant::now(),
+            event: Some(Wave),
+            smoke: false,
+            preview: None,
+        }
+    }
+}
+
+pub(super) fn default_id() -> String {
+    "glitch".into()
+}
+
+// End times are absolute within a reaction, so a delayed paint skips missed frames.
+fn frame(
+    ms: u64,
+    event: Option<Pose>,
+    shiny: bool,
+    preview: Option<usize>,
+    reduced: bool,
+    smoke: bool,
+) -> (usize, usize, u64) {
+    if reduced {
+        return (
+            preview.unwrap_or(0),
+            if preview == Some(Facepalm as usize) {
+                6
+            } else {
+                0
+            },
+            0,
+        );
+    }
+    let step = |row| match row {
+        12 => 400,
+        20 => 250,
+        _ => 100,
+    };
+    let animated = |row, elapsed: u64| {
+        let interval = step(row);
+        (
+            row,
+            (elapsed / interval % COLUMNS as u64) as usize,
+            interval - elapsed % interval,
+        )
+    };
+    let blink = |time: u64| match time % 7500 {
+        n @ 0..7350 => (Idle as usize, 0, 7350 - n),
+        n => (Idle as usize, 9, 7500 - n),
+    };
+    if let Some(row) = preview {
+        return if row == 0 {
+            blink(ms)
+        } else {
+            animated(row, ms)
+        };
+    }
+    let mut time = ms;
+    if let Some(pose) = event {
+        let duration = match pose {
+            Keep | Wave | Thinking => 800,
+            Facepalm => 3700,
+            Dance | Cinema => 2000,
+            _ => 1400,
+        };
+        if time < duration {
+            return animated(pose as usize, time);
+        }
+        time -= duration;
+    }
+    // A reaction to the current card should not re-announce it.
+    let fresh = matches!(event, None | Some(Keep | Wave | Dance | Thinking | Eureka));
+    if fresh && time < 2000 {
+        return animated(if shiny { Shiny } else { Pitch } as usize, time);
+    }
+    if fresh && time < 6000 {
+        return (Hopeful as usize, 0, 6000 - time);
+    }
+    if time >= 92000 {
+        return (Nap as usize, 0, 0);
+    }
+    let mut next = 90000;
+    for (at, pose, duration) in [
+        (15000, Nervous, 700),
+        (30000, Coffee, 1700),
+        (50000, Bored, 1600),
+        (70000, Smoke, 8000),
+        (90000, Nap, 2000),
+    ] {
+        if pose == Smoke && !smoke {
+            continue;
+        }
+        if time < at {
+            next = at;
+            break;
+        }
+        if time < at + duration {
+            return animated(pose as usize, time - at);
+        }
+    }
+    let (row, col, wait) = blink(time);
+    (row, col, wait.min(next - time))
+}
+
+pub(super) fn dock(area: egui::Rect) -> egui::Rect {
+    let width = (area.width() * 0.24)
+        .min(192.)
+        .min(area.height().max(0.) * 96. / 76.)
+        .max(0.);
+    let size = egui::vec2(width, width * 76. / 96.);
+    egui::Rect::from_min_size(area.right_bottom() - size, size)
+}
+
+impl Cast {
+    pub fn preference(&self) -> String {
+        self.writers
+            .iter()
+            .find(|w| w.profile.id == self.selected)
+            .map(|w| w.profile.prefer.clone())
+            .unwrap_or_default()
+    }
+    pub fn add(&mut self, path: &Path) -> Result<(), String> {
+        let profile: Profile =
+            serde_json::from_slice(&read_bounded(path, 8192)?).map_err(|e| e.to_string())?;
+        if (ideate::Filter {
+            prefer: profile.prefer.clone(),
+            ..Default::default()
+        })
+        .check()
+        .is_err()
+            || !(1..=40).contains(&profile.id.len())
+            || !profile
+                .id
+                .bytes()
+                .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'-')
+            || self.writers.iter().any(|w| w.profile.id == profile.id)
+            || [&profile.name, &profile.focus, &profile.story]
+                .iter()
+                .any(|s| s.trim().is_empty() || s.contains(char::is_control))
+            || profile.name.chars().count() > 24
+            || profile.focus.chars().count() > 80
+            || profile.story.chars().count() > 500
+        {
+            return Err("Invalid writer profile or duplicate id".into());
+        }
+        let writer = Writer {
+            profile,
+            png: read_bounded(&path.with_extension("png"), 4 * 1024 * 1024)?.into(),
+        };
+        writer.image()?;
+        self.writers.push(writer);
+        Ok(())
+    }
+
+    pub fn react(&mut self, event: Option<Pose>) {
+        self.start = Instant::now();
+        self.event = event;
+        self.preview = None;
+    }
+
+    pub fn controls(&mut self, ui: &mut egui::Ui) {
+        ui.weak("Writer");
+        let old = self.selected.clone();
+        ui.horizontal_wrapped(|ui| {
+            ui.selectable_value(&mut self.selected, String::new(), "Off");
+            for writer in &self.writers {
+                let p = &writer.profile;
+                ui.selectable_value(&mut self.selected, p.id.clone(), &p.name)
+                    .on_hover_text(format!("{}\n{}", p.focus, p.story));
+            }
+        });
+        if old != self.selected {
+            self.react(Some(Wave));
+            self.texture = None;
+        }
+        if !self.selected.is_empty() {
+            ui.checkbox(&mut self.smoke, "Idle smoke break");
+            ui.collapsing("Try a reaction", |ui| {
+                ui.horizontal_wrapped(|ui| {
+                    for (row, name) in REACTIONS.iter().enumerate() {
+                        if ui.button(*name).clicked() {
+                            self.react(None);
+                            self.preview = Some(row);
+                        }
+                    }
+                });
+            });
+        }
+    }
+
+    #[cfg(feature = "local-ai")]
+    pub fn focus(&mut self, ui: &mut egui::Ui, reduced: bool) {
+        let old = self
+            .preview
+            .replace(if self.start.elapsed().as_secs() % 12 < 2 {
+                Thinking as usize
+            } else {
+                Focus as usize
+            });
+        self.paint(
+            ui,
+            false,
+            reduced,
+            self.start.elapsed().as_millis() as u64 % 2000,
+        );
+        self.preview = old;
+    }
+
+    pub fn show(&mut self, ui: &mut egui::Ui, shiny: bool, reduced: bool) {
+        let elapsed = self.start.elapsed().as_millis() as u64;
+        if self.preview.is_some() && elapsed >= 8000 {
+            self.react(Some(Idle));
+            return self.show(ui, shiny, reduced);
+        }
+        self.paint(ui, shiny, reduced, elapsed)
+    }
+    fn paint(&mut self, ui: &mut egui::Ui, shiny: bool, reduced: bool, elapsed: u64) {
+        let Some(writer) = self.writers.iter().find(|w| w.profile.id == self.selected) else {
+            return;
+        };
+        if self
+            .texture
+            .as_ref()
+            .is_none_or(|(id, _)| id != &self.selected)
+        {
+            let Ok(image) = writer.image() else {
+                return;
+            };
+            self.texture = Some((
+                self.selected.clone(),
+                ui.ctx()
+                    .load_texture(&self.selected, image, egui::TextureOptions::NEAREST),
+            ));
+        }
+        let texture = &self.texture.as_ref().unwrap().1;
+        let (row, col, wait) = frame(
+            elapsed,
+            self.event,
+            shiny,
+            self.preview,
+            reduced,
+            self.smoke,
+        );
+        let pos = |x, y| egui::pos2(x as f32 / COLUMNS as f32, y as f32 / REACTIONS.len() as f32);
+        let uv = egui::Rect::from_min_max(pos(col, row), pos(col + 1, row + 1));
+        let size = ui.available_size();
+        ui.add(
+            egui::Image::new((texture.id(), size))
+                .uv(uv)
+                .alt_text(&writer.profile.name),
+        )
+        .on_hover_text(&writer.profile.focus);
+        if wait > 0 {
+            ui.ctx().request_repaint_after(Duration::from_millis(wait));
+        }
+        if self.preview.is_some() {
+            ui.ctx()
+                .request_repaint_after(Duration::from_millis(8000 - elapsed));
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn poses_hold_still_and_milestones_play_once() {
+        for row in 0..REACTIONS.len() {
+            for t in (0..8000).step_by(37) {
+                let (r, col, wait) = frame(t, None, false, Some(row), false, false);
+                assert_eq!(r, row);
+                assert!(col < COLUMNS && wait > 0);
+            }
+        }
+        for (ms, pose) in [
+            (0, Keep),
+            (800, Shiny),
+            (2800, Hopeful),
+            (6800, Idle),
+            (15800, Nervous),
+            (30800, Coffee),
+            (50800, Bored),
+            (70800, Smoke),
+            (90800, Nap),
+            (100000, Nap),
+        ] {
+            assert_eq!(
+                frame(ms, Some(Keep), true, None, false, true).0,
+                pose as usize
+            );
+            assert_eq!(frame(ms, Some(Keep), true, None, true, true), (0, 0, 0));
+        }
+        assert_eq!(
+            frame(70000, None, false, None, false, false).0,
+            Idle as usize
+        );
+        assert_eq!(frame(7400, None, false, None, false, false).1, 9);
+        assert_eq!(frame(92000, None, false, None, false, true).2, 0);
+    }
+
+    #[test]
+    fn writer_files_are_data_only_and_bounded() {
+        let mut cast = Cast::default();
+        for w in &cast.writers {
+            assert!(w.image().is_ok());
+        }
+        let root = std::env::temp_dir().join(format!("ideate-packs-{}", std::process::id()));
+        std::fs::create_dir(&root).unwrap();
+        let file = root.join("test.json");
+        let profile =
+            r#"{"id":"test","name":"Test","focus":"tools","story":"One story","prefer":"data"}"#;
+        std::fs::write(&file, profile.replace("test", "../test")).unwrap();
+        assert!(cast.add(&file).is_err());
+        std::fs::write(&file, profile).unwrap();
+        std::fs::write(file.with_extension("png"), b"not an image").unwrap();
+        assert!(cast.add(&file).is_err());
+        std::fs::write(file.with_extension("png"), &cast.writers[0].png).unwrap();
+        cast.add(&file).unwrap();
+        assert!(cast.add(&file).is_err());
+        cast.selected = "test".into();
+        assert_eq!(cast.preference(), "data");
+        std::fs::remove_dir_all(root).unwrap();
+    }
+}
