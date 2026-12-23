@@ -2,7 +2,7 @@
 
 [Overview](README.md) | [Validation record](docs/validation.md) | [Research](docs/research.md)
 
-This is a source preview. The table separates implemented work from the evidence still needed to release it. Each issue stays open until its acceptance checks are met.
+See the [latest binaries](https://github.com/pueo-labs/ideate/releases/latest) and [validation record](docs/validation.md). The table separates implemented work from remaining tests and improvements. Each issue stays open until its acceptance checks are met.
 
 | Wave | Implemented | Next evidence or work |
 | --- | --- | --- |

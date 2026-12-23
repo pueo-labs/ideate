@@ -1,6 +1,28 @@
 use ideate::{Card, Deck, Filter, Session, dispatch, routes};
 use serde_json::Value;
 use std::{collections::BTreeSet, fs, path::PathBuf, process::Command};
+#[test]
+fn ui_patch_keeps_receipts_and_includes_labels_in_briefs() {
+    let mut card = Deck::new(
+        Filter {
+            kind: "game".into(),
+            ..Default::default()
+        },
+        34,
+    )
+    .unwrap()
+    .at(0);
+    assert_eq!(card.id, "8ffa3e03e7dc7284-0");
+    assert!(card.markdown().contains("Twisted · Game · Linux · Rust"));
+    card.kind = "app".into();
+    card.platform = "ios".into();
+    card.language = "swift".into();
+    assert_eq!(
+        card.markdown().lines().nth(2),
+        Some("Twisted · App · iOS · Swift")
+    );
+}
+
 struct Sandbox(PathBuf);
 impl Sandbox {
     fn new(id: &str) -> Self {

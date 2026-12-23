@@ -4,7 +4,7 @@
 
 Ideate is an offline Rust app for discovering games, apps and tools. Browse for fun. Keep the ones you would actually play or use. When one sticks, take its rules, technical constraints and first experiment into a coding agent or build it yourself.
 
-**Source preview.** The generator, CLI, terminal deck, native desktop app, local Collection, batch search and read-only MCP server are implemented. AI features are optional. See [validation](docs/validation.md) for exactly what has run and [the roadmap](ROADMAP.md) for open work.
+The [latest release](https://github.com/pueo-labs/ideate/releases/latest) includes the CLI, terminal deck, native desktop app, local Collection, batch search and read-only MCP server. AI features are optional. See [validation](docs/validation.md) for exactly what has run and [the roadmap](ROADMAP.md) for open work.
 
 ![Ideate showing Gravity Is a Subscription in neutral dark mode](docs/screenshots/discover.png)
 
@@ -96,6 +96,8 @@ Pi, Hermes, Codex, Antigravity, Claude Code and Grok Build are [integration targ
 
 The native desktop app follows your system appearance in grayscale by default. Use the **Settings** gear to choose Light or Dark, reduce motion or explore [eight palettes and custom themes](docs/themes.md), including three inspired by Sanzo Wada. The [transparent mark](assets/mark.png) pulses on a new roll and celebrates Keep.
 
-The AI button opens local model controls. **AI off** means the current pitch has no attached model critique or local proposal. **AI working...** indicates a local check or request. **AI assisted** means a critique or proposal is available for this idea. The original offline pitch stays intact. These screenshots and controls reflect the development build.
+The AI button opens local model controls. **AI off** means the current pitch has no attached model critique or local proposal. **AI working...** indicates a local check or request. **AI assisted** means a critique or proposal is available for this idea. The original offline pitch stays intact.
+
+In Discover or Collection, **Copy brief** puts the original Markdown brief on your system clipboard. The title is followed by a line like **Twisted · App · iOS · Swift**, then the pitch, starting constraint, audience, first build, acceptance test, stack, sources and replay details. Optional model suggestions stay separate. On Linux, keep Ideate open until you paste if your desktop has no clipboard manager.
 
 [Roadmap and issues](ROADMAP.md) · [Architecture](docs/architecture.md) · [Research library](docs/research.md) · [Card schema](schema/card-v1.json) · [Apache-2.0](LICENSE)

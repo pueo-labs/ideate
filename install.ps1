@@ -4,7 +4,7 @@
     $arch = if ($env:PROCESSOR_ARCHITEW6432) { $env:PROCESSOR_ARCHITEW6432 } else { $env:PROCESSOR_ARCHITECTURE }
     if ($arch -ne 'AMD64') { throw 'Ideate for Windows requires an x64 installation.' }
     $dest = if ($env:IDEATE_BIN) { $env:IDEATE_BIN } else { Join-Path $env:LOCALAPPDATA 'Ideate\bin' }
-    $base = 'https://github.com/pueo-labs/ideate/releases/download/v0.1.0'
+    $base = 'https://github.com/pueo-labs/ideate/releases/download/v0.1.1'
     $stage = Join-Path $dest ('.stage-' + [guid]::NewGuid().ToString('N'))
     $null = New-Item -ItemType Directory -Path $stage -Force
     try {

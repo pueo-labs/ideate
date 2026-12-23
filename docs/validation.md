@@ -17,6 +17,10 @@ cargo build --locked --release --all-features
 
 Coverage requires cargo-llvm-cov and the matching llvm-tools-preview component. The CI matrix tests Windows x64, macOS Intel and Apple Silicon, and Ubuntu 24.04 x64 and ARM64. Each packaging job builds native executables, computes SHA-256 files, installs to a temporary directory and runs a seeded CLI roll. Standard hosted runners have read-only repository permissions. Publishing is separate.
 
+Windows CI sets `IDEATE_TEST_NATIVE_CLIPBOARD=1` to click Copy brief in Discover and Collection and compare the system clipboard with the full expected Markdown. This overwrites the runner clipboard. Local tests use a private buffer by default. macOS and Linux clipboard behavior still needs a native session check.
+
+Version 0.1.1 retains the 0.1.0 generator version in receipts. A regression test checks the earlier game seed 34 identity and the four labels in exported briefs. UI-only changes should preserve replay and saved cards.
+
 ## Evidence on Windows, December 23, 2026
 
 - All-feature tests cover deterministic replay, filters, seed corpus, MCP frames, terminal events and restoration paths, GUI keyboard and pointer actions, themes, data integrity, concurrent writers, undo across restart, local Git initialization, interrupted batch recovery and local inference protocols. The generator test enumerated 5,783 pitch, route, target and language tuples. These are logical checks, not 5,783 working builds.

@@ -3,7 +3,7 @@
 use eframe::egui::{
     self, Button, Color32, Frame, Key, RichText, Stroke, ThemePreference, Ui, vec2,
 };
-use ideate::{Card, Filter, Session, routes};
+use ideate::{Card, Filter, Session, display_name, routes};
 use std::{
     collections::{BTreeSet, VecDeque},
     ffi::OsString,
@@ -681,21 +681,6 @@ fn details(ui: &mut Ui, card: &Card) {
     ui.weak(format!("Card {}  /  Seed {}", card.id, card.seed));
 }
 
-fn display_name(value: &str) -> String {
-    match value {
-        "ios" => "iOS".into(),
-        "macos" => "macOS".into(),
-        "javascript" => "JavaScript".into(),
-        "typescript" => "TypeScript".into(),
-        _ => {
-            let mut chars = value.chars();
-            chars.next().map_or_else(String::new, |c| {
-                format!("{}{}", c.to_uppercase(), chars.as_str().replace('-', " "))
-            })
-        }
-    }
-}
-
 fn pitch(ui: &mut Ui, card: &Card, compact: bool) {
     ui.horizontal_wrapped(|ui| {
         tag(ui, &card.tone);
@@ -1227,7 +1212,41 @@ fn quiet(label: &str) -> Button<'_> {
     Button::new(label).frame_when_inactive(false)
 }
 
+// On Linux the application may own the selection until another client copies.
+#[derive(Default)]
+struct BriefClipboard {
+    native: Option<arboard::Clipboard>,
+    #[cfg(test)]
+    capture: Option<String>,
+}
+
+impl BriefClipboard {
+    fn write(&mut self, text: String) -> Result<(), arboard::Error> {
+        #[cfg(test)]
+        if let Some(buffer) = &mut self.capture {
+            *buffer = text;
+            return Ok(());
+        }
+        let clipboard = match &mut self.native {
+            Some(clipboard) => clipboard,
+            None => self.native.insert(arboard::Clipboard::new()?),
+        };
+        clipboard.set_text(text)
+    }
+
+    fn copy(&mut self, card: &Card) -> String {
+        match self.write(card.markdown()) {
+            Ok(()) => "Brief copied as Markdown".into(),
+            Err(error) => {
+                self.native = None;
+                format!("Could not copy brief. {error}")
+            }
+        }
+    }
+}
+
 struct Desktop {
+    clipboard: BriefClipboard,
     session: Session,
     settings: Option<PathBuf>,
     #[cfg(feature = "local-ai")]
@@ -1252,6 +1271,7 @@ impl Desktop {
     fn new(session: Session) -> Self {
         Self {
             session,
+            clipboard: BriefClipboard::default(),
             settings: None,
             #[cfg(feature = "local-ai")]
             local: local_panel::Panel::default(),
@@ -1623,8 +1643,8 @@ impl Desktop {
                     *action = Some(Action::More);
                 }
                 if ui.add(quiet("Copy brief")).clicked() {
-                    ui.ctx().copy_text(card.markdown());
-                    self.notice = "Brief copied as Markdown".into();
+                    self.notice = self.clipboard.copy(card);
+                    ui.ctx().request_repaint();
                 }
             });
             ui.add_space(14.);
@@ -1659,8 +1679,8 @@ impl Desktop {
                     pitch(ui, card, true);
                     ui.horizontal_wrapped(|ui| {
                         if ui.button("Copy brief").clicked() {
-                            ui.ctx().copy_text(card.markdown());
-                            self.notice = "Brief copied as Markdown".into();
+                            self.notice = self.clipboard.copy(card);
+                            ui.ctx().request_repaint();
                         }
                         if ui.button("Delete").clicked() {
                             *action = Some(Action::Remove(index));
@@ -2067,12 +2087,30 @@ mod tests {
                 );
             }
         };
+        // Native clipboard checks are opt-in so a normal test run never overwrites user data.
+        if std::env::var("IDEATE_TEST_NATIVE_CLIPBOARD").as_deref() != Ok("1") {
+            app.clipboard.capture = Some(String::new());
+        }
+        let copied = |clipboard: &mut BriefClipboard| {
+            if let Some(text) = &clipboard.capture {
+                text.clone()
+            } else {
+                clipboard
+                    .native
+                    .as_mut()
+                    .unwrap()
+                    .get_text()
+                    .unwrap()
+                    .replace("\r\n", "\n")
+            }
+        };
         click(&mut app, "Keep");
         assert_eq!(app.session.saved.len(), 1);
         click(&mut app, "Collection  1");
         assert!(app.collection);
         click(&mut app, "Copy brief");
-        assert!(app.notice.contains("copied"));
+        assert!(app.notice.contains("copied"), "{}", app.notice);
+        assert_eq!(copied(&mut app.clipboard), app.session.saved[0].markdown());
         click(&mut app, "Delete");
         assert!(app.session.saved.is_empty());
         click(&mut app, "Undo");
@@ -2086,7 +2124,8 @@ mod tests {
         assert!(app.draft.is_none());
         assert_eq!(app.session.filter.start, "language");
         click(&mut app, "Copy brief");
-        assert!(app.notice.contains("copied"));
+        assert!(app.notice.contains("copied"), "{}", app.notice);
+        assert_eq!(copied(&mut app.clipboard), app.session.current.markdown());
         click(&mut app, "Settings");
         click(&mut app, "Amber");
         assert!(app.palette == Palette::Amber);

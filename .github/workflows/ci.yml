@@ -37,6 +37,8 @@ jobs:
       - run: cargo clippy --locked --all-targets --all-features -- -D warnings
       - run: cargo test --locked --no-default-features
       - run: cargo test --locked --all-features
+        env:
+          IDEATE_TEST_NATIVE_CLIPBOARD: ${{ runner.os == 'Windows' && '1' || '' }}
       - run: cargo build --locked --release --all-features
       - name: Package binaries and checksums
         shell: bash

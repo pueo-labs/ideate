@@ -5,6 +5,10 @@ use std::{
     sync::LazyLock,
 };
 
+// Only change when replay semantics change. UI patch releases must preserve
+// saved receipts and batch identities.
+const ENGINE_VERSION: &str = "0.1.0";
+
 const PACKS: [&str; 7] = [
     include_str!("../catalog/mobile.json"),
     include_str!("../catalog/games.json"),
@@ -267,18 +271,43 @@ pub struct Card {
     pub shiny: bool,
     pub route: Route,
 }
+pub fn display_name(value: &str) -> String {
+    match value {
+        "ios" => "iOS".into(),
+        "ipados" => "iPadOS".into(),
+        "macos" => "macOS".into(),
+        "visionos" => "visionOS".into(),
+        "javascript" => "JavaScript".into(),
+        "typescript" => "TypeScript".into(),
+        "cpp" => "C++".into(),
+        "csharp" => "C#".into(),
+        "gdscript" => "GDScript".into(),
+        "p8-lua" => "PICO-8 Lua".into(),
+        _ => {
+            let mut chars = value.chars();
+            chars.next().map_or_else(String::new, |c| {
+                format!("{}{}", c.to_uppercase(), chars.as_str().replace('-', " "))
+            })
+        }
+    }
+}
+
 impl Card {
     pub fn markdown(&self) -> String {
         format!(
-            "# {}{}\n\n{}\n\n{}\n\nFor {}. {}\n\n## First build\n\n{}\n\nAcceptance test: {}\n\n## Stack\n\n{} on {} using {}. {}\n\nRequirements: {}\n\nLimits: {}\n\nPlatform test: {}\n\n## Sources to recheck before building\n\n{}\n\nSeed {} / index {} / {}\n",
+            "# {}{}\n\n{} · {} · {} · {}\n\n{}\n\n{}\n\nFor {}. {}\n\n## First build\n\n{}\n\nAcceptance test: {}\n\n## Stack\n\n{} on {} using {}. {}\n\nRequirements: {}\n\nLimits: {}\n\nPlatform test: {}\n\n## Sources to recheck before building\n\n{}\n\nSeed {} / index {} / {}\n",
             self.title,
             if self.shiny { " [Shiny]" } else { "" },
-            self.start,
+            display_name(&self.tone),
+            display_name(&self.kind),
+            display_name(&self.platform),
+            display_name(&self.language),
             if self.lens.is_empty() {
                 self.premise.clone()
             } else {
                 format!("{}\n\nPerspective: {}", self.premise, self.lens)
             },
+            self.start,
             self.user,
             self.why,
             self.slice,
@@ -362,9 +391,8 @@ impl Deck {
                 "No documented complete route for {filter:?}. Check the target intersection, language and capabilities with ideate routes."
             ));
         }
-        let hash = Sha256::digest(
-            serde_json::to_vec(&(seed, &filter, &*DIGEST, env!("CARGO_PKG_VERSION"))).unwrap(),
-        );
+        let hash =
+            Sha256::digest(serde_json::to_vec(&(seed, &filter, &*DIGEST, ENGINE_VERSION)).unwrap());
         let key = u64::from_le_bytes(hash[..8].try_into().unwrap());
         Ok(Self {
             pool,
@@ -497,7 +525,7 @@ impl Deck {
                 id: format!("{:016x}-{index}", self.key),
                 seed: format!("{:016x}", self.seed),
                 index,
-                engine: env!("CARGO_PKG_VERSION").into(),
+                engine: ENGINE_VERSION.into(),
                 catalog: DIGEST.clone(),
                 filter: f.clone(),
                 idea: i.id.clone(),
