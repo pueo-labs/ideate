@@ -6,7 +6,7 @@ Ideate is an offline Rust app for discovering games, apps and tools. Browse for 
 
 **Source preview.** The generator, CLI, terminal deck, native desktop app, local Collection, batch search and read-only MCP server are implemented. AI features are optional. See [validation](docs/validation.md) for exactly what has run and [the roadmap](ROADMAP.md) for open work.
 
-![Ideate showing The 67 Inning in Green glow](docs/screenshots/discover.png)
+![Ideate showing The 67 Inning in neutral dark mode](docs/screenshots/discover.png)
 
 ## Install the latest release
 
@@ -75,7 +75,7 @@ ideate-desktop --batch overnight --finalists
 ideate-desktop --batch overnight
 ```
 
-Use `ideate models` or the desktop Local AI menu to detect available local tools on request. The offline shortlist rewards variety. The raw batch preserves every roll. Multiple rolls can explore the same premise. Optionally ask an installed local model to select and expand a few finalists, or generate concept images through a separate local image server. [Overnight workflow, recommended models and cost controls](docs/models.md)
+Use `ideate models` or the desktop AI status button to detect available local tools on request. The offline shortlist rewards variety. The raw batch preserves every roll. Multiple rolls can explore the same premise. Optionally ask an installed local model to select and expand a few finalists, or generate concept images through a separate local image server. [Overnight workflow, recommended models and cost controls](docs/models.md)
 
 ## From a card to a project
 
@@ -92,8 +92,10 @@ Pi, Hermes, Codex, Antigravity, Claude Code and Grok Build are [integration targ
 
 ## Native appearance
 
-![Ideate showing Terms and Conditions Apply in light Amber](docs/screenshots/light.png)
+![Ideate showing Terms and Conditions Apply in neutral light mode](docs/screenshots/light.png)
 
-System, Light and Dark pair with Neutral, Paper, Graphite, Green glow and Amber. The [transparent mark](assets/mark.png) takes the palette color, rests when idle, pulses on a new roll and celebrates Keep. Reduce motion turns the effects off. Load a [custom paired palette](docs/themes.md) inspired by Omarchy. No browser wrapper.
+The native desktop app follows your system appearance in grayscale by default. Use the **Settings** gear to choose Light or Dark, reduce motion or explore [eight palettes and custom themes](docs/themes.md), including three inspired by Sanzo Wada. The [transparent mark](assets/mark.png) pulses on a new roll and celebrates Keep.
+
+The AI button opens local model controls. **AI off** means the current pitch has no attached model critique or local proposal. **AI working...** indicates a local check or request. **AI assisted** means a critique or proposal is available for this idea. The original offline pitch stays intact. These screenshots and controls reflect the development build.
 
 [Roadmap and issues](ROADMAP.md) · [Architecture](docs/architecture.md) · [Research library](docs/research.md) · [Card schema](schema/card-v1.json) · [Apache-2.0](LICENSE)

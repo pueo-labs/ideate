@@ -6,7 +6,7 @@
 
 No model is needed for generation, recommendations, variations, review, export or the offline shortlist. Prebuilt binaries include the optional adapters. In a source build, enable `--features desktop,local-ai`.
 
-Open **Local AI** in the desktop app and request detection, or run `ideate models`. These checks look for tool filenames on PATH and query the local Ollama model list. They do not start servers, download weights or choose a paid route. A binary can be installed while its server is stopped.
+Click the AI status button or open **Settings** and expand **Local AI** and request detection, or run `ideate models`. These checks look for tool filenames on PATH and query the local Ollama model list. They do not start servers, download weights or choose a paid route. A binary can be installed while its server is stopped.
 
 - Point `IDEATE_MODELS` to one directory containing GGUF files. For a split model, choose its shard directory. `IDEATE_LLAMA_CPP` accepts an executable or bin directory. Detection lists names only. Loading and managing weights remains the runtime's job.
 - For [Ollama](https://docs.ollama.com/api/tags), use an exact installed tag. Run a local-only instance with [cloud disabled](https://docs.ollama.com/faq). Override the loopback port with `--port`.

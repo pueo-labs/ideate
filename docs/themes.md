@@ -1,15 +1,25 @@
 # Desktop themes
 
-Choose **Appearance** to pair System, Light or Dark with Neutral, Paper, Graphite, Green glow or Amber. Reduce motion suppresses animation. A quiet one-color bulb responds briefly to a successful roll and a small burst marks Keep. The terminal uses your terminal palette.
+Open the **Settings** gear. The default is **System** with **Neutral**, which follows your desktop in grayscale. Choose Light or Dark to override it. The two dots beside each palette show its light and dark accents. Paper, Graphite, Green glow and Amber are still available. Reduce motion suppresses the bulb pulse and Keep celebration. The terminal uses your terminal palette.
 
-Try a [paired local palette](../themes/sea-glass.json) from a repository checkout.
+Three optional themes draw on Sanzo Wada's [1933 to 1934 color studies](https://en.seigensha.com/books/978-4-86152-772-2/). We used [digital approximations of the pairs](https://colors.xiaoxiaodong.ai/en/world/wada) and adjusted surrounding surfaces for legibility. The printed colors vary by edition and medium.
+
+| Theme | Pair | Light accent | Dark accent |
+| --- | --- | --- | --- |
+| Indigo & Grenadine | 6 | `#051230` | `#F48067` |
+| Madder & Fawn | 18 | `#4E1D4C` | `#D1B0A7` |
+| Violet & Ocher | 42 | `#4F4086` | `#E2B540` |
+
+![The dark Indigo and Grenadine palette in Discover](screenshots/indigo.png)
+
+Try a [paired local palette](../themes/carmine.json) from a repository checkout.
 
 ```sh
-IDEATE_PALETTE="$PWD/themes/sea-glass.json" ideate-desktop
+IDEATE_PALETTE="$PWD/themes/carmine.json" ideate-desktop
 ```
 
 ```powershell
-$env:IDEATE_PALETTE = (Resolve-Path ./themes/sea-glass.json).Path
+$env:IDEATE_PALETTE = (Resolve-Path ./themes/carmine.json).Path
 ideate-desktop
 ```
 

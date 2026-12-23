@@ -183,7 +183,7 @@ struct Preview {
     text: Option<String>,
 }
 impl Preview {
-    fn show(&mut self, ui: &mut Ui, id: &str) {
+    fn load(&mut self, ui: &mut Ui, id: &str) {
         let Some(dir) = &self.directory else { return };
         if id.is_empty()
             || id.len() > 128
@@ -219,6 +219,9 @@ impl Preview {
                 .and_then(|bytes| critique(&bytes, id));
             self.key = Some(key);
         }
+    }
+
+    fn show(&self, ui: &mut Ui) {
         if let Some(image) = &self.image {
             ui.add(
                 egui::Image::new(image)
@@ -231,6 +234,55 @@ impl Preview {
         if let Some(text) = &self.text {
             ui.collapsing("Model critique (unverified)", |ui| ui.label(text));
         }
+    }
+}
+
+fn install_fonts(ctx: &egui::Context) {
+    let mut fonts = egui::FontDefinitions::default();
+    for (family, paths) in [
+        (
+            egui::FontFamily::Proportional,
+            [
+                "C:/Windows/Fonts/segoeui.ttf",
+                "/System/Library/Fonts/Supplemental/Arial.ttf",
+                "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+            ],
+        ),
+        (
+            egui::FontFamily::Name("headline".into()),
+            [
+                "C:/Windows/Fonts/seguisb.ttf",
+                "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
+                "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+            ],
+        ),
+    ] {
+        let path = paths[if cfg!(windows) {
+            0
+        } else if cfg!(target_os = "macos") {
+            1
+        } else {
+            2
+        }];
+        if let Ok(bytes) = std::fs::read(path) {
+            fonts
+                .font_data
+                .insert(path.into(), egui::FontData::from_owned(bytes).into());
+            let mut list = fonts.families[&egui::FontFamily::Proportional].clone();
+            list.insert(0, path.into());
+            fonts.families.insert(family, list);
+        }
+    }
+    ctx.set_fonts(fonts);
+}
+
+fn headline(ui: &Ui, text: &str, size: f32) -> RichText {
+    let family = egui::FontFamily::Name("headline".into());
+    let label = RichText::new(text).size(size);
+    if ui.fonts(|fonts| fonts.families().contains(&family)) {
+        label.family(family)
+    } else {
+        label.strong()
     }
 }
 
@@ -252,6 +304,7 @@ fn main() -> eframe::Result {
         "Ideate",
         options,
         Box::new(move |cc| {
+            install_fonts(&cc.egui_ctx);
             let session = Session::open().map_err(std::io::Error::other)?;
             let mut app = Desktop::new(session);
             app.batch =
@@ -295,6 +348,9 @@ enum Palette {
     Graphite,
     Green,
     Amber,
+    Indigo,
+    Madder,
+    Violet,
     Custom {
         light: [u32; 4],
         dark: [u32; 4],
@@ -306,12 +362,15 @@ const MODES: [(ThemePreference, &str); 3] = [
     (ThemePreference::Light, "Light"),
     (ThemePreference::Dark, "Dark"),
 ];
-const PALETTES: [(Palette, &str); 5] = [
+const PALETTES: [(Palette, &str); 8] = [
     (Palette::Neutral, "Neutral"),
     (Palette::Paper, "Paper"),
     (Palette::Graphite, "Graphite"),
     (Palette::Green, "Green glow"),
     (Palette::Amber, "Amber"),
+    (Palette::Indigo, "Indigo & Grenadine"),
+    (Palette::Madder, "Madder & Fawn"),
+    (Palette::Violet, "Violet & Ocher"),
 ];
 
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -402,12 +461,17 @@ fn parse_palette(data: &[u8]) -> Result<Palette, String> {
 }
 
 impl Palette {
-    fn apply(self, ui: &mut Ui) {
-        // Canvas, card, ink, accent. One palette works in both lighting modes.
-        let dark = ui.visuals().dark_mode;
-        let [canvas, surface, ink, accent] = match (self, dark) {
-            (Self::Neutral, false) => [0xf3f5f3, 0xffffff, 0x1a2422, 0x186455],
-            (Self::Neutral, true) => [0x141716, 0x1e2422, 0xf0f5f1, 0x96d8c2],
+    fn colors(self, dark: bool) -> [Color32; 4] {
+        // Canvas, surface, ink, accent. Each Wada pair reverses roles in dark mode.
+        match (self, dark) {
+            (Self::Neutral, false) => [0xffffff, 0xf8f8f8, 0x191919, 0x191919],
+            (Self::Neutral, true) => [0x171717, 0x202020, 0xf4f4f4, 0xf4f4f4],
+            (Self::Indigo, false) => [0xfff8f6, 0xffffff, 0x051230, 0x051230],
+            (Self::Indigo, true) => [0x051230, 0x101f40, 0xfff7f4, 0xf48067],
+            (Self::Madder, false) => [0xfbf4f1, 0xfffbfa, 0x321f2e, 0x4e1d4c],
+            (Self::Madder, true) => [0x271527, 0x361d35, 0xfff6f2, 0xd1b0a7],
+            (Self::Violet, false) => [0xfffaf0, 0xfffdf8, 0x291f42, 0x4f4086],
+            (Self::Violet, true) => [0x1d1931, 0x292340, 0xfaf7ff, 0xe2b540],
             (Self::Paper, false) => [0xf3ede3, 0xfffbf2, 0x34271b, 0x984522],
             (Self::Paper, true) => [0x211b17, 0x2d2620, 0xfff4db, 0xf5b584],
             (Self::Graphite, false) => [0xeff1f6, 0xfcfdff, 0x1e273b, 0x3a53a0],
@@ -419,8 +483,11 @@ impl Palette {
             (Self::Custom { light, .. }, false) => light,
             (Self::Custom { dark, .. }, true) => dark,
         }
-        .map(rgb);
+        .map(rgb)
+    }
 
+    fn apply(self, ui: &mut Ui) {
+        let [canvas, surface, ink, accent] = self.colors(ui.visuals().dark_mode);
         let style = ui.style_mut();
         style.spacing.item_spacing = vec2(10., 9.);
         style.spacing.button_padding = vec2(12., 7.);
@@ -437,11 +504,23 @@ impl Palette {
         v.override_text_color = Some(ink);
         v.hyperlink_color = accent;
         v.weak_text_color = Some(ink.lerp_to_gamma(surface, 0.30));
-        v.selection.bg_fill = surface.lerp_to_gamma(accent, 0.16);
+        v.selection.bg_fill = canvas.lerp_to_gamma(accent, 0.09);
+        v.window_corner_radius = 16.into();
+        v.window_stroke = Stroke::new(1., canvas.lerp_to_gamma(ink, 0.12));
+        for widget in [
+            &mut v.widgets.inactive,
+            &mut v.widgets.hovered,
+            &mut v.widgets.active,
+            &mut v.widgets.open,
+        ] {
+            widget.corner_radius = 16.into();
+            widget.weak_bg_fill = canvas.lerp_to_gamma(ink, 0.12);
+            widget.fg_stroke.color = ink;
+        }
         v.selection.stroke = Stroke::new(1.5, accent);
         v.widgets.noninteractive.bg_stroke = Stroke::new(1., surface.lerp_to_gamma(ink, 0.16));
         v.widgets.active.fg_stroke.color = ink;
-        v.widgets.inactive.weak_bg_fill = surface.lerp_to_gamma(ink, 0.07);
+        v.widgets.inactive.weak_bg_fill = canvas.lerp_to_gamma(ink, 0.065);
         v.widgets.hovered.bg_stroke = v.selection.stroke;
         v.widgets.active.bg_stroke = v.selection.stroke;
     }
@@ -456,8 +535,13 @@ fn primary(ui: &mut Ui, title: &str) -> bool {
         Button::new(text)
             .fill(bg)
             .min_size(vec2(104., 38.))
-            .corner_radius(7),
+            .corner_radius(20),
     )
+    .on_hover_text(if title == "Keep" {
+        "Save to Collection (K)"
+    } else {
+        title
+    })
     .clicked()
 }
 
@@ -506,7 +590,7 @@ fn details(ui: &mut Ui, card: &Card) {
         ui.strong(heading);
         ui.label(text);
     }
-    ui.strong("Requirements and tradeoffs");
+    ui.strong(format!("Requirements and tradeoffs · {}", card.route.id));
     for note in card.route.requires.iter().chain(&card.route.limits) {
         ui.label(note);
     }
@@ -519,30 +603,39 @@ fn details(ui: &mut Ui, card: &Card) {
     ui.weak(format!("Card {}  /  Seed {}", card.id, card.seed));
 }
 
+fn display_name(value: &str) -> String {
+    match value {
+        "ios" => "iOS".into(),
+        "macos" => "macOS".into(),
+        "javascript" => "JavaScript".into(),
+        "typescript" => "TypeScript".into(),
+        _ => {
+            let mut chars = value.chars();
+            chars.next().map_or_else(String::new, |c| {
+                format!("{}{}", c.to_uppercase(), chars.as_str().replace('-', " "))
+            })
+        }
+    }
+}
+
 fn pitch(ui: &mut Ui, card: &Card, compact: bool) {
     ui.horizontal_wrapped(|ui| {
         tag(ui, &card.tone);
-        ui.weak(&card.kind);
+        ui.weak(format!(
+            "{}   /   {}   /   {}",
+            display_name(&card.kind),
+            display_name(&card.platform),
+            display_name(&card.language)
+        ));
         if card.shiny {
             shiny(ui);
         }
-        ui.weak(format!(
-            "{}  /  {}  /  {}",
-            card.language, card.platform, card.route.id
-        ));
     });
     let large = !compact && ui.available_width() > 480.;
+    ui.label(headline(ui, &card.title, if large { 40. } else { 24. }));
+    ui.label(RichText::new(&card.premise).size(if compact { 15. } else { 20. }));
     if !compact {
-        ui.add_space(8.);
-    }
-    ui.label(
-        RichText::new(&card.title)
-            .strong()
-            .size(if large { 36. } else { 23. }),
-    );
-    ui.label(RichText::new(&card.premise).size(if compact { 15. } else { 19. }));
-    if !compact {
-        ui.add_space(12.);
+        ui.add_space(20.);
     }
     if compact {
         ui.collapsing("Build details and sources", |ui| details(ui, card));
@@ -830,18 +923,18 @@ mod local_panel {
             }
             self.pending = None;
         }
-        pub(super) fn menu(&mut self, ui: &mut Ui, card: Option<&Card>) {
-            use egui::containers::menu::{MenuButton, MenuConfig};
-            let _ = MenuButton::new("Local AI")
-                .config(
-                    MenuConfig::new().close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside),
-                )
-                .ui(ui, |ui| self.controls(ui, card));
+        pub(super) fn label(&self, id: Option<&str>, critique: bool) -> &'static str {
             if self.pending.is_some() {
-                ui.weak(&self.status);
+                "AI working..."
+            } else if critique || id.is_some_and(|id| matches!(self.matching(id), Some((_, Ok(_)))))
+            {
+                "AI assisted"
+            } else {
+                "AI off"
             }
         }
-        fn controls(&mut self, ui: &mut Ui, card: Option<&Card>) {
+
+        pub(super) fn controls(&mut self, ui: &mut Ui, card: Option<&Card>) {
             ui.set_width(280.);
             ui.strong("Local AI");
             ui.label("Discover lists Ollama tags and local tools.");
@@ -948,7 +1041,7 @@ mod local_panel {
             let ctx = egui::Context::default();
             let mut panel = Panel::default();
             // Opening the UI should never enqueue a request.
-            ctx.run_ui(egui::RawInput::default(), |ui| panel.menu(ui, None))
+            ctx.run_ui(egui::RawInput::default(), |ui| panel.controls(ui, None))
                 .textures_delta
                 .clear();
             assert!(panel.pending.is_none());
@@ -978,6 +1071,9 @@ mod local_panel {
                 &mut panel,
                 Reply::Suggestion("first".into(), "a".into(), response.clone()),
             );
+            assert_eq!(panel.label(Some("first"), false), "AI assisted");
+            assert_eq!(panel.label(Some("second"), false), "AI off");
+            assert_eq!(panel.label(Some("second"), true), "AI assisted");
             assert!(panel.matching("second").is_none());
             assert_eq!(
                 panel.matching("first").unwrap().1.as_deref().unwrap(),
@@ -1005,6 +1101,52 @@ mod local_panel {
             assert_eq!(panel.models, ["first"]);
         }
     }
+}
+
+fn active_card<'a>(
+    session: &'a Session,
+    batch: Option<&'a Batch>,
+    hidden: bool,
+) -> Option<&'a Card> {
+    if hidden {
+        return None;
+    }
+    match batch {
+        Some(batch) => batch.current.as_ref().ok().and_then(Option::as_ref),
+        None => Some(&session.current),
+    }
+}
+
+fn settings_button(ui: &mut Ui) -> egui::Response {
+    let response = ui.add(
+        Button::new("")
+            .min_size(vec2(34., 34.))
+            .frame_when_inactive(false),
+    );
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, "Settings"));
+    let center = response.rect.center();
+    let stroke = Stroke::new(1.6, ui.visuals().text_color());
+    let mut outline = Vec::with_capacity(48);
+    for tooth in 0..8 {
+        for (offset, radius) in [
+            (-0.38, 7.4),
+            (-0.23, 7.6),
+            (-0.16, 9.5),
+            (0.16, 9.5),
+            (0.23, 7.6),
+            (0.38, 7.4),
+        ] {
+            let angle = tooth as f32 * std::f32::consts::FRAC_PI_4 + offset;
+            outline.push(center + egui::Vec2::angled(angle) * radius);
+        }
+    }
+    ui.painter().add(egui::Shape::closed_line(outline, stroke));
+    ui.painter().circle_stroke(center, 3., stroke);
+    response.on_hover_text("Settings")
+}
+
+fn quiet(label: &str) -> Button<'_> {
+    Button::new(label).frame_when_inactive(false)
 }
 
 struct Desktop {
@@ -1141,6 +1283,116 @@ impl Desktop {
         self.notice = result.err().unwrap_or_else(|| success.to_owned());
     }
 
+    fn appearance_controls(&mut self, ui: &mut Ui) {
+        ui.label(headline(ui, "Settings", 20.));
+        ui.weak("Appearance");
+        ui.horizontal(|ui| {
+            for (mode, name) in MODES {
+                if ui.selectable_value(&mut self.mode, mode, name).changed() {
+                    ui.ctx().set_theme(mode);
+                }
+            }
+        });
+        ui.weak("Palette");
+        for (palette, name) in PALETTES
+            .into_iter()
+            .chain(self.custom.map(|p| (p, "Local palette")))
+        {
+            ui.horizontal(|ui| {
+                for dark in [false, true] {
+                    let (rect, _) = ui.allocate_exact_size(vec2(13., 16.), egui::Sense::hover());
+                    ui.painter()
+                        .circle_filled(rect.center(), 6., palette.colors(dark)[3]);
+                    ui.painter()
+                        .circle_stroke(rect.center(), 6., ui.visuals().window_stroke);
+                }
+                ui.selectable_value(&mut self.palette, palette, name);
+            });
+        }
+        ui.separator();
+        ui.checkbox(&mut self.reduced_motion, "Reduce motion");
+    }
+
+    fn toolbar(&mut self, ui: &mut Ui, action: &mut Option<Action>) {
+        let gear = settings_button(ui);
+        let card = active_card(
+            &self.session,
+            self.batch.as_ref(),
+            self.collection || self.draft.is_some(),
+        );
+        if let Some(card) = card {
+            self.preview.load(ui, &card.id);
+        }
+        #[cfg(feature = "local-ai")]
+        {
+            let label = self.local.label(
+                card.map(|c| c.id.as_str()),
+                card.is_some() && self.preview.text.is_some(),
+            );
+            let ai = ui.add(Button::new(label).corner_radius(18)).on_hover_text(
+                "Local AI · Proposals are optional. The original idea is generated offline.",
+            );
+            egui::Popup::from_toggle_button_response(&ai)
+                .align(egui::RectAlign::BOTTOM_END)
+                .layout(egui::Layout::top_down(egui::Align::Min))
+                .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
+                .show(|ui| {
+                    self.palette.apply(ui);
+                    egui::ScrollArea::vertical()
+                        .max_height(ui.ctx().content_rect().height().clamp(230., 650.) - 130.)
+                        .show(ui, |ui| self.local.controls(ui, card));
+                });
+        }
+        #[cfg(not(feature = "local-ai"))]
+        ui.weak(if card.is_some() && self.preview.text.is_some() {
+            "AI critique"
+        } else {
+            "AI off"
+        });
+        if !self.collection
+            && self.batch.is_none()
+            && ui
+                .add(quiet("Filters").selected(self.draft.is_some()))
+                .on_hover_text("Filters (F)")
+                .clicked()
+        {
+            *action = Some(Action::Filters);
+        }
+        if ui.add(quiet("Undo")).on_hover_text("Undo (U)").clicked() {
+            *action = Some(Action::Undo);
+        }
+        let before = (self.mode, self.palette, self.reduced_motion);
+        egui::Popup::from_toggle_button_response(&gear)
+            .align(egui::RectAlign::BOTTOM_END)
+            .layout(egui::Layout::top_down(egui::Align::Min))
+            .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
+            .show(|ui| {
+                self.palette.apply(ui);
+                ui.set_width(288.);
+                egui::ScrollArea::vertical()
+                    .max_height(ui.ctx().content_rect().height().clamp(230., 650.) - 130.)
+                    .show(ui, |ui| {
+                        self.appearance_controls(ui);
+                        #[cfg(feature = "local-ai")]
+                        let card = active_card(
+                            &self.session,
+                            self.batch.as_ref(),
+                            self.collection || self.draft.is_some(),
+                        );
+                        #[cfg(feature = "local-ai")]
+                        ui.collapsing("Local AI", |ui| self.local.controls(ui, card));
+                    });
+            });
+        if before != (self.mode, self.palette, self.reduced_motion) {
+            if let Some(path) = &self.settings
+                && let Err(error) = self.appearance().store(path)
+            {
+                self.notice = format!("Could not save appearance. {error}");
+            }
+            ui.ctx().request_repaint();
+        }
+    }
+
     fn header(&mut self, ui: &mut Ui, action: &mut Option<Action>) {
         ui.horizontal_wrapped(|ui| {
             if let Some(texture) = &self.logo {
@@ -1180,8 +1432,11 @@ impl Desktop {
                     color,
                 );
             }
-            ui.label(RichText::new("Ideate").size(22.).strong());
-            ui.add_space(10.);
+            let narrow = ui.available_width() < 710.;
+            if !narrow {
+                ui.label(headline(ui, "Ideate", 21.));
+                ui.add_space(14.);
+            }
             let switched = ui
                 .selectable_value(&mut self.collection, false, "Discover")
                 .changed();
@@ -1197,55 +1452,17 @@ impl Desktop {
                 self.draft = None;
                 self.notice.clear();
             }
-            if ui.button("Undo  U").clicked() {
-                *action = Some(Action::Undo);
+            if narrow {
+                ui.end_row();
             }
-            if !self.collection
-                && self.batch.is_none()
-                && ui
-                    .selectable_label(self.draft.is_some(), "Filters  F")
-                    .clicked()
-            {
-                *action = Some(Action::Filters);
-            }
-            #[cfg(feature = "local-ai")]
-            if !self.collection && self.draft.is_none() {
-                let card = match &self.batch {
-                    Some(batch) => batch.current.as_ref().ok().and_then(Option::as_ref),
-                    None => Some(&self.session.current),
-                };
-                self.local.menu(ui, card);
-            }
-            let before = (self.mode, self.palette, self.reduced_motion);
-            ui.menu_button("Appearance", |ui| {
-                ui.label("Mode");
-                for (mode, name) in MODES {
-                    if ui.selectable_value(&mut self.mode, mode, name).changed() {
-                        ui.ctx().set_theme(mode);
-                    }
-                }
-                ui.separator();
-                ui.label("Palette");
-                for (palette, name) in PALETTES {
-                    ui.selectable_value(&mut self.palette, palette, name);
-                }
-                if let Some(palette) = self.custom {
-                    ui.selectable_value(&mut self.palette, palette, "Local palette");
-                }
-                ui.separator();
-                ui.checkbox(&mut self.reduced_motion, "Reduce motion");
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                self.toolbar(ui, action);
             });
-            if before != (self.mode, self.palette, self.reduced_motion) {
-                if let Some(path) = &self.settings
-                    && let Err(error) = self.appearance().store(path)
-                {
-                    self.notice = format!("Could not save appearance. {error}");
-                }
-                ui.ctx().request_repaint();
-            }
         });
-        ui.separator();
-        ui.weak(&self.notice);
+        ui.add_space(12.);
+        if !self.notice.is_empty() {
+            ui.weak(&self.notice);
+        }
     }
 
     fn discover(&mut self, ui: &mut Ui, action: &mut Option<Action>) {
@@ -1288,42 +1505,51 @@ impl Desktop {
                 }
             }
         } else {
-            ui.add_space((ui.available_height() * 0.09).clamp(8., 56.));
+            ui.add_space(((ui.available_height() - 320.) * 0.42).clamp(8., 180.));
             &self.session.current
         };
-        panel(ui).show(ui, |ui| {
+        ui.vertical(|ui| {
             ui.set_min_width(ui.available_width());
             pitch(ui, card, false);
-            self.preview.show(ui, &card.id);
+            self.preview.show(ui);
             #[cfg(feature = "local-ai")]
             self.local.show(ui, &card.id);
-            ui.separator();
             ui.horizontal_wrapped(|ui| {
-                if primary(ui, "Keep  K") {
+                if primary(ui, "Keep") {
                     *action = Some(Action::Keep);
                 }
                 if ui
                     .add(
                         Button::new(if self.batch.is_some() {
-                            "Skip  D"
+                            "Skip"
                         } else {
-                            "Delete  D"
+                            "Delete"
                         })
                         .min_size(vec2(100., 38.)),
                     )
+                    .on_hover_text(if self.batch.is_some() {
+                        "Skip (D)"
+                    } else {
+                        "Delete (D)"
+                    })
                     .clicked()
                 {
                     *action = Some(Action::Delete);
                 }
-                if self.batch.is_none() && ui.button("More like this  M").clicked() {
+                if self.batch.is_none()
+                    && ui
+                        .add(quiet("More like this"))
+                        .on_hover_text("More like this (M)")
+                        .clicked()
+                {
                     *action = Some(Action::More);
                 }
-                if ui.button("Copy brief").clicked() {
+                if ui.add(quiet("Copy brief")).clicked() {
                     ui.ctx().copy_text(card.markdown());
                     self.notice = "Brief copied as Markdown".into();
                 }
             });
-            ui.add_space(4.);
+            ui.add_space(14.);
             ui.collapsing("Build details and sources", |ui| details(ui, card));
         });
     }
@@ -1415,7 +1641,7 @@ impl Desktop {
                 ));
                 scroll.show(ui, |ui| {
                     ui.vertical_centered(|ui| {
-                        ui.set_max_width(ui.available_width().min(760.));
+                        ui.set_max_width(ui.available_width().min(670.));
                         ui.vertical(|ui| {
                             if self.collection {
                                 self.saved(ui, &mut action);
@@ -1635,13 +1861,7 @@ mod tests {
         assert!(app.draft.is_none());
         for mode in [ThemePreference::Light, ThemePreference::Dark] {
             ctx.set_theme(mode);
-            for palette in [
-                Palette::Neutral,
-                Palette::Paper,
-                Palette::Graphite,
-                Palette::Green,
-                Palette::Amber,
-            ] {
+            for (palette, _) in PALETTES {
                 ctx.run_ui(egui::RawInput::default(), |ui| {
                     palette.apply(ui);
                     let v = ui.visuals();
@@ -1653,6 +1873,39 @@ mod tests {
                 })
                 .textures_delta
                 .clear();
+            }
+        }
+    }
+
+    #[test]
+    fn compact_toolbar_stays_visible() {
+        let ctx = egui::Context::default();
+        let mut app = Desktop::new(Session::new(73, Filter::default()).unwrap());
+        for width in [420., 640., 800., 940.] {
+            let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, vec2(width, 380.));
+            let mut output = ctx.run_ui(
+                egui::RawInput {
+                    screen_rect: Some(screen),
+                    ..Default::default()
+                },
+                |ui| app.draw(ui),
+            );
+            output.textures_delta.clear();
+            for label in ["Discover", "Collection  0", "AI off", "Undo", "Filters"] {
+                let bounds = output
+                    .shapes
+                    .iter()
+                    .find_map(|item| match &item.shape {
+                        egui::Shape::Text(t) if t.galley.text() == label => {
+                            Some(t.visual_bounding_rect())
+                        }
+                        _ => None,
+                    })
+                    .unwrap_or_else(|| panic!("Missing {label} at {width}"));
+                assert!(
+                    screen.contains_rect(bounds),
+                    "{label} at {width}: {bounds:?}"
+                );
             }
         }
     }
@@ -1680,6 +1933,9 @@ mod tests {
             let pos = render(app, vec![])
                 .iter()
                 .find_map(|item| match &item.shape {
+                    egui::Shape::Circle(c) if label == "Settings" && c.radius == 3. => {
+                        Some(c.center)
+                    }
                     egui::Shape::Text(t) if t.galley.text() == label => {
                         Some(t.pos + t.galley.size() * 0.5)
                     }
@@ -1701,7 +1957,7 @@ mod tests {
                 );
             }
         };
-        click(&mut app, "Keep  K");
+        click(&mut app, "Keep");
         assert_eq!(app.session.saved.len(), 1);
         click(&mut app, "Collection  1");
         assert!(app.collection);
@@ -1709,10 +1965,10 @@ mod tests {
         assert!(app.notice.contains("copied"));
         click(&mut app, "Delete");
         assert!(app.session.saved.is_empty());
-        click(&mut app, "Undo  U");
+        click(&mut app, "Undo");
         assert_eq!(app.session.saved.len(), 1);
         click(&mut app, "Discover");
-        click(&mut app, "Filters  F");
+        click(&mut app, "Filters");
         click(&mut app, "Reset");
         click(&mut app, "Any");
         click(&mut app, "language");
@@ -1721,7 +1977,7 @@ mod tests {
         assert_eq!(app.session.filter.start, "language");
         click(&mut app, "Copy brief");
         assert!(app.notice.contains("copied"));
-        click(&mut app, "Appearance");
+        click(&mut app, "Settings");
         click(&mut app, "Amber");
         assert!(app.palette == Palette::Amber);
     }
