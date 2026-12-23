@@ -7,7 +7,8 @@ use std::{
 
 // Only change when replay semantics change. UI patch releases must preserve
 // saved receipts and batch identities.
-const ENGINE_VERSION: &str = "0.1.0";
+const ORIGINAL_VERSION: &str = "0.1.0";
+const ENGINE_VERSION: &str = "0.1.1";
 
 const PACKS: [&str; 7] = [
     include_str!("../catalog/mobile.json"),
@@ -305,6 +306,12 @@ pub struct Card {
     pub route: Route,
 }
 pub fn display_name(value: &str) -> String {
+    if value.contains(',') {
+        return values(value)
+            .map(display_name)
+            .collect::<Vec<_>>()
+            .join(" + ");
+    }
     match value {
         "ios" => "iOS".into(),
         "ipados" => "iPadOS".into(),
@@ -372,7 +379,7 @@ impl Card {
             self.slice,
             self.test,
             self.language,
-            self.platform,
+            display_name(&self.platform),
             self.route.id,
             self.route.capabilities.join(", "),
             self.route.requires.join(" "),
@@ -426,6 +433,7 @@ pub struct Deck {
     seed: u64,
     key: u64,
     receipt: u64,
+    engine: &'static str,
     catalog: &'static Catalog,
 }
 impl Deck {
@@ -464,17 +472,22 @@ impl Deck {
             ));
         }
         // Preserve the shuffle across copy edits, but bind card IDs to the exact edition.
-        let make_key = |digest: &str| {
-            let hash = Sha256::digest(
-                serde_json::to_vec(&(seed, &filter, digest, ENGINE_VERSION)).unwrap(),
-            );
+        let make_key = |digest: &str, version: &str| {
+            let hash =
+                Sha256::digest(serde_json::to_vec(&(seed, &filter, digest, version)).unwrap());
             u64::from_le_bytes(hash[..8].try_into().unwrap())
         };
-        let key = make_key(&ORIGINAL.digest);
-        let receipt = make_key(&catalog.digest);
+        let key = make_key(&ORIGINAL.digest, ORIGINAL_VERSION);
+        let engine = if catalog.digest == ORIGINAL.digest {
+            ORIGINAL_VERSION
+        } else {
+            ENGINE_VERSION
+        };
+        let receipt = make_key(&catalog.digest, engine);
         Ok(Self {
             catalog,
             receipt,
+            engine,
             pool,
             filter,
             seed,
@@ -578,18 +591,62 @@ impl Deck {
                 .iter()
                 .filter(|l| allows(&f.language, l))
                 .collect();
-            let language = if start == "language" {
+            let mut language = if start == "language" {
                 first.to_string()
             } else {
                 languages[rng.pick(languages.len())].clone()
             };
-            let platform = if !f.platform.is_empty() {
+            let mut platform = if !f.platform.is_empty() {
                 f.platform.clone()
             } else if start == "platform" {
                 first.to_string()
             } else {
                 r.targets[rng.pick(r.targets.len())].clone()
             };
+            let mut r = r;
+            if self.engine == ENGINE_VERSION
+                && f.platform.is_empty()
+                && matches!(*kind, "game" | "app" | "tool")
+            {
+                // A separate stream keeps platform preferences independent of the twist.
+                let mut breadth = Rng(self.key ^ Rng(index).next() ^ 0x74617267657473);
+                let group = match platform.as_str() {
+                    "ios" | "android" => "ios,android",
+                    "macos" | "windows" | "linux" => "macos,windows,linux",
+                    _ => "",
+                };
+                if !group.is_empty() && breadth.pick(10) < 9 {
+                    let covers = |route: &Route| {
+                        values(group).all(|target| route.targets.iter().any(|p| p == target))
+                    };
+                    // Pairs already satisfy the filter and the chosen starting field.
+                    if !covers(r) {
+                        let alternatives: Vec<_> = pairs
+                            .iter()
+                            .filter_map(|&(idea, route)| {
+                                (idea.id == i.id
+                                    && route.kinds.iter().any(|k| k == *kind)
+                                    && covers(route))
+                                .then_some(route)
+                            })
+                            .collect();
+                        if !alternatives.is_empty() {
+                            r = alternatives[breadth.pick(alternatives.len())];
+                            if !r.languages.contains(&language) {
+                                let choices: Vec<_> = r
+                                    .languages
+                                    .iter()
+                                    .filter(|l| allows(&f.language, l))
+                                    .collect();
+                                language = choices[breadth.pick(choices.len())].clone();
+                            }
+                        }
+                    }
+                    if covers(r) {
+                        platform = group.into();
+                    }
+                }
+            }
             let rules = &self.catalog.by_id[&i.id];
             let variant = if start == "constraint" {
                 rules
@@ -612,7 +669,7 @@ impl Deck {
                 id: format!("{:016x}-{index}", self.receipt),
                 seed: format!("{:016x}", self.seed),
                 index,
-                engine: ENGINE_VERSION.into(),
+                engine: self.engine.into(),
                 catalog: self.catalog.digest.clone(),
                 filter: f.clone(),
                 idea: i.id.clone(),
@@ -671,6 +728,58 @@ mod tests {
                 card.premise
             );
             card.validate().unwrap();
+        }
+    }
+
+    #[test]
+    fn target_groups_preserve_starting_choices_and_allow_specialists() {
+        let mut mobile = [0usize; 2];
+        let mut desktop = [0usize; 2];
+        for seed in 0..500 {
+            let card = Deck::new(Filter::default(), seed).unwrap().at(0);
+            let targets = &card.platform;
+            assert!(values(targets).all(|p| card.route.targets.iter().any(|t| t == p)));
+            assert!(card.route.languages.contains(&card.language));
+            let (start, first) = card.start.split_once(" · ").unwrap();
+            match start {
+                "Started with platform" => assert!(values(targets).any(|p| p == first)),
+                "Started with stack" => assert_eq!(card.route.id, first),
+                "Started with language" => assert_eq!(card.language, first),
+                _ => {}
+            }
+            if !matches!(card.kind.as_str(), "app" | "game" | "tool") {
+                continue;
+            }
+            match targets.as_str() {
+                "ios,android" => mobile[0] += 1,
+                "macos,windows,linux" => desktop[0] += 1,
+                "ios" | "android" => mobile[1] += 1,
+                "macos" | "windows" | "linux" => desktop[1] += 1,
+                _ => {}
+            }
+        }
+        println!("Grouped and single: mobile {mobile:?}, desktop {desktop:?}");
+        for counts in [mobile, desktop] {
+            assert!(counts[0] > counts[1] && counts[1] > 0);
+        }
+        for platform in [
+            "android",
+            "ios",
+            "macos",
+            "windows",
+            "linux",
+            "ios,android",
+            "linux,windows,macos",
+        ] {
+            let f = Filter {
+                platform: platform.into(),
+                kind: "game".into(),
+                ..Default::default()
+            };
+            let deck = Deck::new(f, 78).unwrap();
+            for i in 0..10 {
+                assert_eq!(deck.at(i).platform, platform);
+            }
         }
     }
 

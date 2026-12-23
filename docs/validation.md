@@ -21,6 +21,12 @@ Windows CI sets `IDEATE_TEST_NATIVE_CLIPBOARD=1` to click Copy brief in Discover
 
 Version 0.1.1 preserves the 0.1.0 shuffle and reads its original catalog for old receipts and batches. Revised cards get new IDs. Tests cover an archived game seed 34 receipt, tampering, exported labels and 100 revised concepts. See the [editorial audit](research/quality.md).
 
+## Platform preference check
+
+The first draw of seeds 0 through 499 included 84 phone and 226 desktop draws among games, apps and tools. Of these, 62 covered both phone targets and 192 covered all three desktops. The test checks every selected target and language against the chosen route. A separate set of explicit filters confirms that pinned targets remain exact.
+
+The engine first chooses a compatible idea and platform. With no platform filter it tries to expand an eligible target to its full group 90% of the time. If needed, it looks for a matching stack for that same idea among candidates that satisfy the starting field and filters. Otherwise the original target remains. Web, tablet, embedded and retro targets retain their own identities. These are catalog support checks, not completed exports.
+
 ## Evidence on Windows, December 23, 2026
 
 - All-feature tests cover deterministic replay, filters, seed corpus, MCP frames, terminal events and restoration paths, GUI keyboard and pointer actions, themes, data integrity, concurrent writers, undo across restart, local Git initialization, interrupted batch recovery and local inference protocols. The generator test enumerated 5,783 pitch, route, target and language tuples. These are logical checks, not 5,783 working builds.

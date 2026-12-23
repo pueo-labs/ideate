@@ -50,6 +50,8 @@ For the commands below, install the binaries locally with `cargo install --locke
 
 The default aims for **3 grounded, 5 twisted and 2 wild** cards per ten. One slot tries a retro route if eligible. Change the era, limit the tone or pin any combination of filters. Leave the rest to the seed. Start with a name, language, stack, platform or creative constraint.
 
+For games, apps and tools, the default favors **iOS + Android** on phones and **macOS + Windows + Linux** on desktop. Nine in ten eligible draws try the whole group. A single stack must support every target. Platform-specific ideas still appear, especially for native device features or a fixed stack. Use `--platform ios` for just iOS, `--platform ios,android` for both phones or `--platform macos,windows,linux` for all three desktop systems.
+
 ```sh
 ideate review --kind game --platform android
 ideate roll --platform ios,android --language rust --kind game --seed 42 --count 5

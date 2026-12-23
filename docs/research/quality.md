@@ -11,9 +11,9 @@ ideate batch --seed 731 --count 100 --top 12 --path review-731
 ideate brief --seed 731 --index 4 --format markdown
 ```
 
-There were **61 distinct core ideas, 84 distinct pitch texts and 53 stack routes**. The sample contained 30 grounded, 50 twisted and 20 wild cards. Of the 100 draws, 64 included an optional variation. The same idea can surface again across ten-card blocks, including on a different platform. The shorter `roll` command suppresses duplicate combinations and returned 97 rows in the original sample.
+There were **61 distinct core ideas, 84 distinct pitch texts and 53 stack routes before the platform preference change**. The sample contained 30 grounded, 50 twisted and 20 wild cards. Of the 100 draws, 64 included an optional variation. The same idea can surface again across ten-card blocks, including on a different platform. The shorter `roll` command suppresses duplicate combinations and returned 97 rows in the original sample.
 
-We kept the same idea, variation and stack at every position for comparison. Each concept needed a person with a reason to use it, a specific action and a consequence. A game's mechanic should create a decision or skill to learn. A utility should address a recognizable problem. We checked whether the twist changes the central action and whether the proposed first build and test can demonstrate it. These are editorial and logical checks. Nobody has playtested 100 working products.
+We kept the same idea, variation and stack at every position for the writing comparison. A separate platform pass then changed five of those routes to cover more systems, leaving 52 distinct routes in the final sample. Each concept needed a person with a reason to use it, a specific action and a consequence. A game's mechanic should create a decision or skill to learn. A utility should address a recognizable problem. We checked whether the twist changes the central action and whether the proposed first build and test can demonstrate it. These are editorial and logical checks. Nobody has playtested 100 working products.
 
 ## What changed
 
