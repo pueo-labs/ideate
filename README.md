@@ -77,7 +77,7 @@ ideate brief --seed 42 --index 0 --format json > idea.json
 ideate init --idea idea.json --path my-new-project
 ```
 
-This creates a new local Git repository with the card, a README and a research plan. It pushes nothing and installs nothing. **Copy brief** puts the same card on your clipboard. The [portable skill](skills/ideate/SKILL.md) tells a coding agent how to build from it, and a read-only MCP server lets one deal cards. Work with specific agents is [still being tested](docs/harness-adapters.md).
+This creates a new local Git repository with the card, a README and a research plan. It pushes nothing and installs nothing. **Copy brief** puts the same card on your clipboard. The [portable skill](skills/ideate/SKILL.md) tells a coding agent how to build from it or leave checked notes under it, and a read-only MCP server lets one deal cards. Work with specific agents is [still being tested](docs/harness-adapters.md).
 
 ## Build from source
 

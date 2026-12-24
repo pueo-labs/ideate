@@ -10,6 +10,7 @@ With local-ai: assist --idea CARD.json --model NAME:TAG [--locale TAG] [--resear
 --seed N --index N --count 1..100 --format text|markdown|json|jsonl
 audit [filters] --seed N --count 200 checks for repeats and broken sentences
 hunt --max-attempts N   brief|validate --idea CARD.json   init --idea CARD.json --path NEW_DIR
+annotate --idea CARD.json --notes NOTES.json --author NAME adds checked notes to a card
 collection --format markdown | export --path NEW.json | import --path LIKES.json\nreview opens an interactive local session";
 fn json<T: serde::Serialize>(v: &T) -> Result<String, String> {
     serde_json::to_string(v).map_err(|e| e.to_string())
@@ -66,10 +67,15 @@ pub fn dispatch(args: &[String]) -> Result<String, String> {
             "take" | "images" | "image-port" => cmd == "curate",
             "index" => matches!(cmd, "roll" | "brief" | "hunt" | "init"),
             "max-attempts" => cmd == "hunt",
-            "idea" => matches!(cmd, "validate" | "brief" | "init" | "assist" | "preview"),
+            "idea" => matches!(
+                cmd,
+                "validate" | "brief" | "init" | "assist" | "preview" | "annotate"
+            ),
             "writer" => cmd == "assist",
             "research" => cmd == "assist" && opts[key] == "docs",
-            "model" | "locale" => matches!(cmd, "assist" | "curate"),
+            "notes" | "author" => cmd == "annotate",
+            "model" => matches!(cmd, "assist" | "curate"),
+            "locale" => matches!(cmd, "assist" | "curate" | "annotate"),
             "port" => matches!(cmd, "assist" | "preview" | "curate" | "models"),
             "output" | "scene" => cmd == "preview",
             "path" => matches!(cmd, "init" | "batch" | "curate" | "import" | "export"),
@@ -244,6 +250,8 @@ pub fn dispatch(args: &[String]) -> Result<String, String> {
                     | "scene"
                     | "research"
                     | "writer"
+                    | "notes"
+                    | "author"
             )
         }) {
             return Err("A saved card already contains its constraints".into());
@@ -252,6 +260,22 @@ pub fn dispatch(args: &[String]) -> Result<String, String> {
         let card: Card =
             serde_json::from_slice(&crate::session::read_data(path, 1024 * 1024)?).map_err(err)?;
         card.validate()?;
+        if cmd == "annotate" {
+            if get("notes").is_empty() {
+                return Err("Supply --notes NOTES.json and --author NAME".into());
+            }
+            let notes = crate::session::read_data(Path::new(get("notes")), 64 * 1024)?;
+            let dir = std::env::var_os("IDEATE_PREVIEWS")
+                .filter(|v| !v.is_empty())
+                .map_or_else(
+                    || crate::home().map(|h| h.join("previews")),
+                    |v| Ok(v.into()),
+                )?;
+            let locale = opts.get("locale").copied().unwrap_or("en");
+            let notes = String::from_utf8(notes).map_err(err)?;
+            crate::fidelity::annotate(&dir, &card, &notes, get("author"), locale)?;
+            return json(&json!({"saved": card.id}));
+        }
         if matches!(cmd, "assist" | "preview") {
             #[cfg(feature = "local-ai")]
             {
@@ -309,7 +333,7 @@ pub fn dispatch(args: &[String]) -> Result<String, String> {
         }
         "brief" => single(cmd, &deck.at(index), fmt, ""),
         "init" => Err("Select a card first with --idea CARD.json".into()),
-        "validate" | "assist" | "preview" => Err("Use --idea CARD.json".into()),
+        "validate" | "assist" | "preview" | "annotate" => Err("Use --idea CARD.json".into()),
         "hunt" => {
             let n = number("max-attempts", 12000)?;
             if !(1..=1_000_000).contains(&n) {

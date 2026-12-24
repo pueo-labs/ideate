@@ -31,7 +31,9 @@ A model drafts new settings, activities and rules. The audit and a person decide
 
 ## 5. Your coding agent joins in [#6](https://github.com/pueo-labs/ideate/issues/6)
 
-An agent can deal cards today. Next it can send back notes or a variation linked to the original card, checked by the same rules, for you to accept in the app. Claude Code and Codex first, then Pi, Hermes, Antigravity and Grok Build.
+- **Done:** an agent can deal cards, and `ideate annotate` lets it leave notes under one. They go through the same rule check as a local model's and show up in the app.
+- **Next:** send back a variation of a card for you to accept or refuse. Run the round trip in Claude Code and Codex, then Pi, Hermes, Antigravity and Grok Build.
+
 
 - **Done when** each one has completed the round trip on a real install.
 

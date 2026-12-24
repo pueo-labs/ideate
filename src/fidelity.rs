@@ -5,7 +5,7 @@
 //! same sentence used twice.
 use crate::Card;
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeSet;
+use std::{collections::BTreeSet, io::Write, path::Path};
 
 #[derive(Clone, Debug, Default, Deserialize, PartialEq, Serialize)]
 #[serde(deny_unknown_fields)]
@@ -400,6 +400,66 @@ pub fn review(card: &Card, notes: &Notes, locale: &str) -> Vec<Problem> {
     found
 }
 
+/// Put notes where the desktop app looks for them. Existing notes are never replaced.
+/// Returns false when the card already has some.
+pub fn save(dir: &Path, card: &str, author: &str, text: &str) -> Result<bool, String> {
+    if card.is_empty()
+        || card.len() > 128
+        || !card.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
+    {
+        return Err("Invalid card ID".into());
+    }
+    if dir.is_symlink() {
+        return Err("Choose a real preview folder instead of a symbolic link.".into());
+    }
+    let error = |e: std::io::Error| format!("Could not save notes: {e}");
+    std::fs::create_dir_all(dir).map_err(error)?;
+    let data = serde_json::json!({"parent":card,"model":author,"verified":false,"text":text});
+    match std::fs::File::create_new(dir.join(format!("{card}.json"))) {
+        Ok(mut file) => file
+            .write_all(data.to_string().as_bytes())
+            .map(|()| true)
+            .map_err(error),
+        Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => Ok(false),
+        Err(e) => Err(error(e)),
+    }
+}
+
+/// Notes written elsewhere, by a coding agent for example, go through the same check as a
+/// local model's. They are saved whole or not at all, so the author can fix what broke.
+pub fn annotate(
+    dir: &Path,
+    card: &Card,
+    notes: &str,
+    author: &str,
+    locale: &str,
+) -> Result<(), String> {
+    card.validate()?;
+    if author.is_empty() || author.len() > 80 || author.contains(char::is_control) {
+        return Err("Name the --author in at most 80 characters".into());
+    }
+    let notes: Notes = serde_json::from_str(notes).map_err(|e| {
+        format!("Expected one JSON object with moment, example, risk, next and scene. {e}")
+    })?;
+    let problems = review(card, &notes, locale);
+    if !problems.is_empty() {
+        let list: Vec<_> = problems
+            .iter()
+            .map(|p| format!("{}: {}", p.field, p.reason))
+            .collect();
+        return Err(format!(
+            "Nothing saved. Fix these first.\n{}",
+            list.join("\n")
+        ));
+    }
+    let text = format!("Written by {author}\n\n{}", notes.text());
+    if save(dir, &card.id, author, &text)? {
+        Ok(())
+    } else {
+        Err("This card already has notes. They were left alone.".into())
+    }
+}
+
 /// Remove every note that still has a problem. The card's own words are always on screen, so
 /// leaving a gap is better than showing a note that gets the idea wrong.
 /// Returns what was removed, or `None` when fewer than two notes survive.
@@ -516,6 +576,28 @@ mod tests {
         notes.next.clear();
         let problems = review(&card, &notes, "en");
         assert_eq!(settle(&mut notes, &problems), None);
+    }
+
+    #[test]
+    fn agents_notes_are_checked_and_never_overwrite() {
+        let dir = std::env::temp_dir().join(format!("ideate-annotate-{}", std::process::id()));
+        let (card, good) = cable();
+        let text = serde_json::to_string(&good).unwrap();
+        let mut bad = good.clone();
+        bad.risk = "Seamless.".into();
+        let bad = serde_json::to_string(&bad).unwrap();
+        let error = annotate(&dir, &card, &bad, "agent", "en").unwrap_err();
+        assert!(error.contains("risk:") && !dir.exists());
+        assert!(annotate(&dir, &card, "{}", "agent", "en").is_err());
+        assert!(annotate(&dir, &card, &text, "", "en").is_err());
+        annotate(&dir, &card, &text, "agent", "en").unwrap();
+        let file = dir.join(format!("{}.json", card.id));
+        let saved = std::fs::read_to_string(&file).unwrap();
+        assert!(saved.contains("Gerald") && saved.contains("Written by agent"));
+        assert!(annotate(&dir, &card, &text, "other", "en").is_err());
+        assert_eq!(std::fs::read_to_string(&file).unwrap(), saved);
+        assert!(save(&dir, "../up", "agent", "text").is_err());
+        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]

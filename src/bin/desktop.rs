@@ -1568,24 +1568,7 @@ mod local_panel {
             let (Some((model, Ok(text))), Some(dir)) = (self.matching(id), &self.directory) else {
                 return Ok(());
             };
-            if id.is_empty() || !id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-') {
-                return Err("Invalid card ID".into());
-            }
-            if dir.is_symlink() {
-                return Err("Choose a real preview folder instead of a symbolic link.".into());
-            }
-            std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
-            let notes = serde_json::json!({"origin":"local_proposal","parent":id,"model":model,"verified":false,"text":text});
-            match std::fs::OpenOptions::new()
-                .write(true)
-                .create_new(true)
-                .open(dir.join(format!("{id}.json")))
-            {
-                Ok(mut file) => std::io::Write::write_all(&mut file, notes.to_string().as_bytes())
-                    .map_err(|e| e.to_string()),
-                Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => Ok(()),
-                Err(e) => Err(e.to_string()),
-            }
+            ideate::fidelity::save(dir, id, model, text).map(|_| ())
         }
 
         pub(super) fn show(&self, ui: &mut Ui, id: &str) {
