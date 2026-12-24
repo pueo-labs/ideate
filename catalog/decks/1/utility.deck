@@ -14,7 +14,7 @@ seat packed-twice
 name: Three Cars
 user: Friends who camp together
 setup: Three friends split one camping trip across three cars and a group chat.
-words: kit=camp kitchen; crew=friends; options=campsites; item=stove; deadline=departure; cost=shared gear
+words: kit=camp kitchen; crew=friends; options=campsites; item=stove; deadline=departure; cost=shared gear; peers=yes
 
 seat small-print
 name: Rush Order
@@ -26,7 +26,7 @@ seat previously-on
 name: Pilot Season
 user: Podcasters without a studio
 setup: Two podcasters record in borrowed rooms with whatever fits in a backpack.
-words: kit=studio bag; job=soundcheck; options=episode ideas; crew=co-hosts; item=microphone
+words: kit=studio bag; job=soundcheck; options=episode ideas; crew=co-hosts; item=microphone; peers=yes
 
 seat meeting-tax
 name: The Long Table
@@ -92,19 +92,19 @@ seat out-of-office-for-objects
 name: Dinosaur Logistics
 user: Parade crews
 setup: A parade crew has to fit a twelve-foot dinosaur through a series of very small doors.
-words: kit=puppet rig; crew=puppeteers; job=assembly; options=routes; deadline=parade; item=tail
+words: kit=puppet rig; crew=puppeteers; job=assembly; options=routes; deadline=parade
 
 seat last-box
 name: First Night
 user: People moving house
 setup: A family wants to survive the first night in a new flat without opening a second box.
-words: kit=first-night box; crew=family; job=move; deadline=bedtime; item=kettle; cost=takeaway
+words: kit=first-night box; crew=family; job=move; deadline=bedtime; item=kettle; cost=takeaway; peers=yes
 
 seat bad-influence
 name: The Quiet Set
 user: Drummers with neighbors
 setup: A drummer lives in an apartment and would like to keep living there.
-words: options=practice times; crew=neighbors; item=practice pad
+words: options=practice times; crew=neighbors; item=practice pad; peers=yes
 
 seat time-capsule
 name: Sunset Showing
@@ -117,14 +117,14 @@ name: Forty Zucchini
 tone: grounded
 user: Gardeners with generous neighbors
 setup: Six neighbors share one vegetable patch, and in August everybody has forty zucchini.
-words: crew=neighbors; options=crops; job=watering; item=hose; cost=seeds; deadline=first frost
+words: crew=neighbors; options=crops; job=watering; item=hose; cost=seeds; deadline=first frost; peers=yes
 
 seat parents-band
 name: Second Childhood
 tone: grounded
 user: Adults learning an instrument
 setup: Four parents have started a band and can only rehearse when nobody's child is ill.
-words: crew=bandmates; options=songs; deadline=school fair; item=drum kit; cost=rehearsal room
+words: crew=bandmates; options=songs; deadline=school fair; item=drum kit; cost=rehearsal room; peers=yes
 
 seat grandmas-kitchen
 name: A Pinch of That
@@ -138,14 +138,14 @@ name: House Meeting
 tone: twisted
 user: Housemates who are still friends
 setup: Five housemates own one good chair, one bad vacuum cleaner and eleven kinds of mustard.
-words: crew=housemates; options=chores; item=good chair; cost=groceries; job=cleaning
+words: crew=housemates; options=chores; item=good chair; cost=groceries; job=cleaning; peers=yes
 
 seat pub-quiz
 name: Team Name Pending
 tone: wild
 user: Regulars at a pub quiz
 setup: A quiz team has come second for six years and has started to blame the seating plan.
-words: crew=teammates; options=answers; deadline=last round; cost=bar tab; item=lucky pen
+words: crew=teammates; options=answers; deadline=last round; cost=bar tab; item=lucky pen; peers=yes
 
 play one-bag
 name: One Bag
@@ -261,6 +261,7 @@ test: Give someone two awful turns and skip them for the next one.
 session: Look at the last ten turns together. It's shorter than the argument.
 
 play quiet-yes
+needs: crew, peers
 touch: sofa
 name: Quiet Yes
 do: Ask the {crew} something awkward. Everyone answers in private, and you only hear back if it's a yes from all of them.

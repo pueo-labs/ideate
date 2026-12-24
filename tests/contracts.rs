@@ -277,32 +277,42 @@ fn cli_formats_and_new_repository() {
 }
 
 #[test]
+fn model_test_cards_still_replay() {
+    let cards = include_str!("../evals/cards.jsonl").lines();
+    let cards: Vec<ideate::Card> = cards.map(|l| serde_json::from_str(l).unwrap()).collect();
+    assert_eq!(cards.len(), 12);
+    for card in cards {
+        card.validate().unwrap();
+    }
+}
+
+#[test]
 fn stable_receipts_on_every_host() {
     use sha2::{Digest, Sha256};
     for (args, expected) in [
         (
             "--seed 731 --index 400",
-            "fd51bf57aff2bc30c0cc23b2b5402c5b918221d78a54a1474a98bee4e4de1091",
+            "7762a3a4232284a796de80ba41be0bb7a86f471eb7759d45d851fab334a6d8ee",
         ),
         (
             "--seed 18 --platform nes --index 1",
-            "0751b97728cf27a1af416e2231522829437f1c74717603c9dfedcdac9decddc5",
+            "13ffde2b6233c6c43f28265cf73d899a4b11046b34ac2d0d938b30c8cae30e3a",
         ),
         (
             "--seed 30 --platform ios,android --scope complex --prefer arcade --die d20",
-            "9a6ad627d3131e90bc403aab2c6c55b343efce3c80b8fe0316b5c0dc061151ed",
+            "6a9516dc9861fe1d8e4223f085522ca989abecbbff422a1e8dd0817a60eeb63c",
         ),
         (
             "--seed 1 --platform amiga --index 87",
-            "98ce6bf1f8b1334641a0d52b6836ba7962f102d8c95cf4101935e7ce89281627",
+            "c4f18667ad45ca2cc92151a81f5554a4b4c46ab34a04a1dd537e9a52c6829dd8",
         ),
         (
             "--seed 19 --language fortran",
-            "020205678188e46bb30f01003439c8b3d995bccd2854710f827ea400e23f32cf",
+            "b7078874c78921b4fa5f1e8885ed3a5f6d424b7f6d0e2ddd7ca192abe766d771",
         ),
         (
             "--seed 91 --platform switch",
-            "affb6075909afbf5425748db96804b609f22eb0fcea20871498bb88641b0c97b",
+            "23c6c66ea1d620c5fb90240b7d54d2875012524b8f68d248cd218bb404f087aa",
         ),
     ] {
         let card = cli(&format!("brief --format json {args}")).unwrap();

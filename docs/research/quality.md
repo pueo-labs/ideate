@@ -2,6 +2,33 @@
 
 December 23, 2026. [Generator](../../src/engine.rs) | [Catalog](../../catalog/README.md) | [Model setup](../models.md)
 
+## Matched deck, 2026-12-24
+
+The previous generator could pair any setting in a family with any activity. Reading its cards turned up the same complaint again and again: each half was fine, and they had nothing to do with each other. It also copied the pitch into the reason on every mixed card in a sample of 2,700.
+
+The new deck tags both halves and was corrected over several rounds of dealing and reading.
+
+| Round | Cards read | Poor fits |
+| --- | ---: | ---: |
+| 1 | 72 | about 17% |
+| 2 | 75 | about 13% |
+| 3 | 125 | about 6% |
+| 4 | about 100 | 5 to 6% |
+| 5 | 100 | 4 clear, about 3 borderline |
+
+The four clear ones in round five were then fixed: a private vote about rebuilding a stage, a talking fridge that had to survive in a pocket, a laugh matched by finding the least similar takes, and lost-property photos for getting a dinosaur through a door.
+
+These are one reader's judgments, made by the author of the rules with the rules in mind. Treat them as a record of progress, not a measured error rate.
+
+| First repeated activity | Before | Now |
+| --- | ---: | ---: |
+| Services | card 7 | card 31 |
+| Firmware | card 6 to 8 | card 31 |
+| NES | card 12 to 15 | card 34 |
+| All games | card 61 to 63 | card 88 |
+
+"Before" is the range over three seeds of 200 cards. "Now" is the worst of three.
+
 ## Source build, 100 individual editorial rounds
 
 At seed 42 the previous engine yielded 56 distinct core ideas in 100 positions. The revised deck has 100 eligible core ideas. We reviewed one position at a time with model servers stopped, edited its source and regenerated it before moving on. A temporary build loaded the working JSON on each invocation. The production build embeds those files. The 100 rounds changed 14 pitches, 61 first builds, 15 acceptance tests and 10 explanations of value. Related variations received a consistency pass afterward.

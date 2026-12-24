@@ -2,30 +2,57 @@
 
 [Overview](README.md) | [Validation record](docs/validation.md) | [Research](docs/research.md)
 
-See the [latest binaries](https://github.com/pueo-labs/ideate/releases/latest) and [validation record](docs/validation.md). The table separates implemented work from remaining tests and improvements. Each issue stays open until its acceptance checks are met.
+The work goes in waves, and each one repeats the same loop: deal a lot of cards, read them, fix the rules, measure again. A wave is finished when its check passes, not when its code is written.
 
-| Wave | Implemented | Next evidence or work |
-| --- | --- | --- |
-| 1. Offline engine [#1](https://github.com/pueo-labs/ideate/issues/1) | Seeded Rust CLI, typed filters, rotating starting fields, JSON, JSONL, replay and 10,000-seed test | Six cross-host golden receipts are in CI. Continue migration of older receipts and performance budgets |
-| 1. Catalog [#3](https://github.com/pueo-labs/ideate/issues/3) | 116 routes, 100 core pitches, 112 transformations, target conditions and per-route tests | Review stale versions, component-only gaps, multi-role constraints, budgets, signed pack releases and actual target builds |
-| 1. Creative quality [#7](https://github.com/pueo-labs/ideate/issues/7) | Mixed tones, original rules and [workshop study design](docs/research/creativity.md) | Compare enjoyment, diversity, intent after 48 hours and working prototypes |
-| 2. Review [#4](https://github.com/pueo-labs/ideate/issues/4) | Discover presets, advanced filters, Collection, thumbs up, pass, Undo, search, variations, per-writer dice, favorites and exclusions, export and replay-checked likes import | Interrupted import and recovery testing on each supported OS, five-minute review task |
-| 2. Rarity [#8](https://github.com/pueo-labs/ideate/issues/8) | Independent one-in-12,000 roll, bounded hunt, star mark, text badge and Collection filter | More original surprises, cancellation checkpoints, screen-reader tests and measure selection bias |
-| 2. Target budgets [#10](https://github.com/pueo-labs/ideate/issues/10) | Modern preference, retro override, C64 simulation and PRG build | Run on target, qualify Amiga and 68K Mac, verify signed current mobile exports |
-| 2. Overnight review [#11](https://github.com/pueo-labs/ideate/issues/11) | Resumable raw batches, ranking by setting and experience before platform, desktop review, optional local finalist critique | Compare with human choices, test image runtimes and resume interrupted inference |
-| 3. Native app [#5](https://github.com/pueo-labs/ideate/issues/5) | Rust desktop using egui and OpenGL, keyboard TUI, shared state | Installed offline builds on Windows, macOS and Linux, startup, memory, packaging, signing and assistive tech |
-| 3. Languages [#12](https://github.com/pueo-labs/ideate/issues/12) | English deck, international perspectives and locale hints for model output | Reviewed translation packs, shaping, bidirectional text, font and input tests, including constructed languages |
-| 3. Appearance [#13](https://github.com/pueo-labs/ideate/issues/13) | Settings gear, System, Light, Dark, seven fixed themes, file import, responsive logo and reduced motion | Verify OS theme changes, palette persistence and contrast on supported machines |
-| 4. Integrations [#6](https://github.com/pueo-labs/ideate/issues/6) | Portable skill and four read-only MCP tools | Verify Pi, Hermes, Codex, Antigravity, Claude Code and Grok Build independently. Package plugins only after host tests |
-| 4. Local AI [#9](https://github.com/pueo-labs/ideate/issues/9) | Session and single-card modes, four local passes, source checks, writer perspectives and loopback mockups | Measure rule drift after the continuity pass. Check additional models, timeouts, quotas, rendering quality, resource use and blocked egress |
-| 5. Real projects [#2](https://github.com/pueo-labs/ideate/issues/2) | Local Git initialization, brief, research plan and current-source skill | Build selected examples through user-visible behavior, tested packaging and separately authorized publishing |
+## 1. Every card makes sense · on main
 
-## Next evidence for the current desktop build
+Settings and activities now carry tags, so a pairing only happens where it fits. Every card has its own reason and its own test.
 
-1. The [four writers](docs/writers.md), d6 and d20, optional influence, Quick and Complex filters and 23 retro targets are implemented. Test first use on each host, including OS appearance changes and assistive technology.
-2. The offline generator now combines compatible settings, interactions and rules across ten families. Review long sequences for repeated mechanics and awkward combinations. Compare prototype intent after 48 hours against the previous catalog.
-3. Likes and Hall of Fame are separate. Check recovery after conflicting sync copies and test redirected Documents paths. Explicit IDEATE_HOME and older profiles retain priority.
-4. Compare local design, engineering, product and continuity passes with a blind human review. Test additional runtimes and reference pages, handle uncertainty and compare the original with the revision. Later, explore a Writers' Room that combines perspectives.
+- **Done when** a 200-card read finds under 5% poor fits, and no card repeats its pitch as its reason.
+- **So far** the last read of 100 fresh cards found four clear misfits and about three borderline ones. The four are fixed. That was the author reading their own work, so a reader who has not seen the rules still needs to try it. [Method and results](docs/research/quality.md)
+
+## 2. Long sessions stay fresh · partly on main
+
+- **Done:** every main filter gives at least 30 cards before an activity repeats. `ideate audit` measures it and CI fails if it drops. Before this, services repeated at card 7.
+- **Next:** remember recent sessions so tomorrow does not open with yesterday's activities. Make **More like this** follow what you liked, such as the action or the setting, rather than only the family. More activities for services, firmware and retro games, which are the thinnest.
+
+## 3. AI notes you can trust · partly on main
+
+- **Done:** one short pass replaces the old four. A rule check, up to two repairs, and removal of anything that still fails. Notes are saved with a like. Twelve fixed cards for comparing models in [evals](evals/notes.py).
+- **Next:** a blind comparison by a person who did not write the prompts. Catch reversed cause and effect, which the rules cannot see today.
+- **Done when** no known kind of broken rule gets through on the fixed cards, and readers prefer a card with notes to one without.
+
+## 4. AI helps write the offline deck
+
+A model drafts new settings, activities and rules. The audit and a person decide what goes in. What ships is still plain text that works offline.
+
+- **Done when** a drafted batch passes the audit, reads as well as the hand-written deck in a blind mix, and ships as a new edition without changing saved cards.
+
+## 5. Your coding agent joins in [#6](https://github.com/pueo-labs/ideate/issues/6)
+
+An agent can deal cards today. Next it can send back notes or a variation linked to the original card, checked by the same rules, for you to accept in the app. Claude Code and Codex first, then Pi, Hermes, Antigravity and Grok Build.
+
+- **Done when** each one has completed the round trip on a real install.
+
+## 6. Prove it and release [#2](https://github.com/pueo-labs/ideate/issues/2)
+
+Take three cards to working prototypes and write down what the card got wrong. Then test installers, startup, screen readers and saved-data recovery on Windows, macOS and Linux before the next release.
+
+## Still open in earlier areas
+
+| Area | What is left |
+| --- | --- |
+| Engine [#1](https://github.com/pueo-labs/ideate/issues/1) | Performance budgets |
+| Build routes [#3](https://github.com/pueo-labs/ideate/issues/3) | Review stale versions and try real target builds |
+| Creative quality [#7](https://github.com/pueo-labs/ideate/issues/7) | Ask people what they still want to build after 48 hours |
+| Review and Collection [#4](https://github.com/pueo-labs/ideate/issues/4) | Interrupted imports and sync conflicts on each system |
+| Shiny cards [#8](https://github.com/pueo-labs/ideate/issues/8) | Cancel and resume a hunt, screen-reader tests |
+| Retro targets [#10](https://github.com/pueo-labs/ideate/issues/10) | Run on real hardware. Only a C64 build has run, in a simulator |
+| Overnight batches [#11](https://github.com/pueo-labs/ideate/issues/11) | Compare the shortlist with human picks |
+| Desktop app [#5](https://github.com/pueo-labs/ideate/issues/5) | Signing, packaging and assistive technology |
+| Languages [#12](https://github.com/pueo-labs/ideate/issues/12) | Reviewed translations, fonts and right-to-left text |
+| Appearance [#13](https://github.com/pueo-labs/ideate/issues/13) | Contrast and theme changes on each system |
+| Local AI [#9](https://github.com/pueo-labs/ideate/issues/9) | More models, timeouts and image quality |
 
 ## Later, native mobile [#14](https://github.com/pueo-labs/ideate/issues/14)
 

@@ -53,9 +53,9 @@ In Discover, open the AI button, check the port, request discovery and choose a 
 
 Only one job runs at once. If you return to the pitch and roll ahead, only the latest pending Discover card can start next. Collection browsing, Undo and moving between batch entries do not initiate automatic requests. **Turn AI off** clears queued work. An active request can finish. An error stops automatic refinement. Restarting the app always starts offline.
 
-Online checks default to off. If selected before turning AI on, they run for each refinement. To change models or research settings, turn AI off first. Images still require a separate request. **Copy with AI notes** preserves the original and appends a clearly labeled proposal. Copy before moving on if you want to keep the proposal. Likes store the original receipt.
+Online checks default to off. If selected before turning AI on, they run for each refinement. To change models or research settings, turn AI off first. Images still require a separate request. **Copy with AI notes** preserves the original and appends a clearly labeled proposal. The like itself stores only the original card.
 
-The local model gets the core concept, optional twist, audience and route constraints. Ask it to point out what could fail and propose a small experiment. Treat its answer as a proposal. It cannot verify a current release on its own.
+The model sees the card, its platform limits and any notes you supply. It writes four short notes and a scene for the optional mockup. Liking the card saves the notes beside it in the previews folder. Notes that already exist are never replaced.
 
 For a quick source check in the current source build, select **Check docs and a reference online** before refining or add `--research docs` to `ideate assist`. This option defaults to off. The Rust adapter validates the card, requests up to two stack pages, a curated comparison and, for Apple platforms, the Xcode compatibility table. It passes short extracts to the local model. Sites see the page requests and your network address. They do not receive the pitch, local notes or model output. No search service, remote model or automatic redirect is involved. If no stack or platform evidence is readable, refinement stops and offers an offline retry. The links list pages fetched. They do not certify the model's interpretation.
 
@@ -74,13 +74,34 @@ On a new batch, add `--images 2` to the curate command for the top two choices. 
 The desktop looks for `<card-id>.png` and `<card-id>.json` in `IDEATE_PREVIEWS`, the batch previews folder or the local Ideate home previews folder, in that order. A supplied image must be at most 8 MiB and 2048 by 2048. A critique file has a text field and should carry the matching parent ID. AI content is illustrative. Never use it to certify a stack or release a project.
 
 
-## Four local passes
+## What happens to the notes
 
 ```sh
 ideate brief --seed 14 --index 2 --platform macos --stack mac-appkit --format json > card.json
-ideate assist --idea card.json --model llamacpp:qwen4 --port 18421 --writer sterling --research docs
+ideate assist --idea card.json --model gemma4:26b --writer sterling
 ```
 
-Replace the alias and port with your running local server. Omit the research switch for local-only inference. The design pass compares two alternatives against a workaround. Glitch looks for a surprising use of technology, Sterling for avoided effort, Morse for a productive constraint and Riff for a reversal. The engineering pass examines both against the actual target. The product pass drafts a pitch, full session, reason to switch, experiment, technical check and scene. A fourth pass compares the draft against the original actions, tests and target without the earlier notes or raw webpages. It uses the same model and can still make mistakes. The CLI preserves the notes, draft, final text, scene and source list. Review the original acceptance test displayed alongside the result. In the AI panel, **Use scene from refined idea** fills the editable image direction for that card. Image generation requires a separate action. The desktop keeps the original alongside the unverified final suggestion. It never installs a model, initiates a build or buys credits.
+1. **Write.** One request. The model works through the card's test in scratch space first, which keeps its arithmetic straighter, then writes a moment, a worked example, the biggest risk and one thing to try next. The writer you choose changes what kind of moment it looks for.
+2. **Check.** Plain rules in [fidelity.rs](../src/fidelity.rs), with no model involved. The example has to keep every number and condition in the card's test. Notes cannot repeat the card or each other, claim something was tested, or use developer talk in the moment. These rules read English. For other languages only length, links and repeats are checked.
+3. **Repair.** If something broke, the model gets the list and rewrites only those notes, at most twice.
+4. **Remove.** A note that still fails is left out. If fewer than two survive, nothing is shown and the card stays as it was.
 
-A comparison is a starting point. A family-wide reference may have little in common with the proposed product. For current releases, licensing and direct competitors, use the [research skill](../skills/ideate/SKILL.md) and record dated primary sources. Compare model claims against those sources before accepting the proposal.
+The JSON output includes the first draft, every problem found and what was removed.
+
+**The rules cannot understand the idea.** They will miss a note that keeps every word of a test and gets the result backward. Compare the example with the original test, which is always shown beside it.
+
+### Which model
+
+Tried on 2026-12-24 with six of the twelve [test cards](../evals/cards.jsonl), on an RTX 4090. One run each, read by one person.
+
+| Model | Cards with notes | Impression |
+| --- | ---: | --- |
+| qwen3.8:27b | 6 of 6 | Best at cause and effect. Sometimes pads |
+| gemma4:26b | 6 of 6 | Fastest, about 5 seconds a card once loaded. Short and clear. Its moments sometimes miss the rule, and on a later card it got simple arithmetic wrong |
+| ministral-3:8b | 5 of 6 | Long and often confused. Not recommended |
+
+Letting qwen3.8 reason freely before answering was tried and dropped. It could spend over a minute and return nothing. So was asking the model to find its own contradictions, because nearly everything it flagged was correct.
+
+To read them yourself, run `python evals/notes.py target/release/ideate gemma4:26b 11434`.
+
+For current releases, licensing and competitors, use the [research skill](../skills/ideate/SKILL.md) and record dated sources.

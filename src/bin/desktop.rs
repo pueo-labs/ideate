@@ -238,7 +238,7 @@ impl Preview {
             ui.weak("Concept preview");
         }
         if let Some(text) = &self.text
-            && show_more(ui, ("critique", &self.key), "Model critique (unverified)")
+            && show_more(ui, ("critique", &self.key), "Saved AI notes (unverified)")
         {
             ui.label(text);
         }
@@ -1347,7 +1347,7 @@ mod local_panel {
                     ui.weak("The current request will finish.");
                 }
             } else {
-                ui.weak("Four local passes explore alternatives, review feasibility and refine the idea against the original rules.");
+                ui.weak("Adds a moment of use, a worked example, the biggest risk and one thing to try next. Your card never changes.");
             }
             if !self.writer.is_empty() {
                 ui.weak(format!(
@@ -1390,13 +1390,15 @@ mod local_panel {
             let (tx, rx) = mpsc::channel();
             self.focus = Some((card.id.clone(), "Preparing the original idea", Some(rx)));
             self.start(ctx, move || {
-                let result = ideate::local::refine_with_progress(
+                let result = ideate::local::refine(
                     &card,
-                    &model,
-                    port,
-                    &locale,
-                    read_docs,
-                    &writer,
+                    ideate::local::Refinement {
+                        model: &model,
+                        port,
+                        locale: &locale,
+                        read_docs,
+                        writer: &writer,
+                    },
                     |stage| {
                         let _ = tx.send(stage);
                     },
@@ -1561,6 +1563,31 @@ mod local_panel {
             self.matching(id)?.1.as_ref().ok().map(String::as_str)
         }
 
+        /// Keep the notes on screen with a liked card. Notes already saved for it are left alone.
+        pub(super) fn keep(&self, id: &str) -> Result<(), String> {
+            let (Some((model, Ok(text))), Some(dir)) = (self.matching(id), &self.directory) else {
+                return Ok(());
+            };
+            if id.is_empty() || !id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-') {
+                return Err("Invalid card ID".into());
+            }
+            if dir.is_symlink() {
+                return Err("Choose a real preview folder instead of a symbolic link.".into());
+            }
+            std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+            let notes = serde_json::json!({"origin":"local_proposal","parent":id,"model":model,"verified":false,"text":text});
+            match std::fs::OpenOptions::new()
+                .write(true)
+                .create_new(true)
+                .open(dir.join(format!("{id}.json")))
+            {
+                Ok(mut file) => std::io::Write::write_all(&mut file, notes.to_string().as_bytes())
+                    .map_err(|e| e.to_string()),
+                Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => Ok(()),
+                Err(e) => Err(e.to_string()),
+            }
+        }
+
         pub(super) fn show(&self, ui: &mut Ui, id: &str) {
             match self.image_notice(id) {
                 Some(Mockup::Working) => {
@@ -1580,7 +1607,7 @@ mod local_panel {
                 ui.separator();
                 match result {
                     Ok(text) => {
-                        ui.strong(format!("Local proposal · {model} · Unverified"));
+                        ui.strong(format!("AI notes · {model} · Unverified"));
                         if let Some((idea, contract)) =
                             text.rsplit_once("\n\nOriginal acceptance test · ")
                         {
@@ -1611,6 +1638,28 @@ mod local_panel {
     #[cfg(test)]
     mod tests {
         use super::*;
+        #[test]
+        fn liked_cards_keep_their_notes_and_never_replace_them() {
+            let root = std::env::temp_dir().join(format!("ideate-keep-{}", std::process::id()));
+            let mut panel = Panel::default();
+            panel.set_directory(Some(root.clone()));
+            panel.keep("card-1").unwrap();
+            assert!(!root.exists());
+            panel.suggestion = Some(("card-1".into(), "small".into(), Ok("Try a jar.".into())));
+            panel.keep("card-2").unwrap();
+            assert!(!root.exists());
+            panel.keep("card-1").unwrap();
+            let file = root.join("card-1.json");
+            let saved = std::fs::read(&file).unwrap();
+            assert_eq!(critique(&saved, "card-1").as_deref(), Some("Try a jar."));
+            panel.suggestion = Some(("card-1".into(), "small".into(), Ok("Another.".into())));
+            panel.keep("card-1").unwrap();
+            assert_eq!(std::fs::read(&file).unwrap(), saved);
+            panel.suggestion = Some(("../up".into(), "small".into(), Ok("No.".into())));
+            assert!(panel.keep("../up").is_err());
+            std::fs::remove_dir_all(root).unwrap();
+        }
+
         #[test]
         fn mockup_follows_the_requesting_card_and_preserves_files() {
             let ctx = egui::Context::default();
@@ -2155,6 +2204,8 @@ impl Desktop {
     fn act(&mut self, action: Action) {
         let filter = self.personalized(self.session.filter.clone());
         #[cfg(feature = "local-ai")]
+        let shown = self.session.current.id.clone();
+        #[cfg(feature = "local-ai")]
         self.local.minimize();
         let (result, success) = if let Some(batch) = &mut self.batch {
             match batch.act(&mut self.session, action) {
@@ -2193,6 +2244,10 @@ impl Desktop {
                 }
             }
         };
+        #[cfg(feature = "local-ai")]
+        let unsaved = (self.batch.is_none() && result.is_ok() && action == Action::Keep)
+            .then(|| self.local.keep(&shown).err())
+            .flatten();
         #[cfg(feature = "local-ai")]
         if self.batch.is_none()
             && result.is_ok()
@@ -2252,6 +2307,10 @@ impl Desktop {
             self.reveal = Some(std::time::Instant::now());
         }
         self.notice = result.err().unwrap_or_else(|| success.to_owned());
+        #[cfg(feature = "local-ai")]
+        if let Some(error) = unsaved {
+            self.notice = format!("Saved the card, but not its AI notes. {error}");
+        }
     }
 
     fn appearance_controls(&mut self, ui: &mut Ui) {

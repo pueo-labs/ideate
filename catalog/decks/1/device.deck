@@ -3,28 +3,28 @@ suits: timing, calm
 name: Practice Light
 user: Music teachers with patient neighbors
 setup: A music teacher wants to train timing without a metronome ticking through the wall.
-words: who=student; event=lesson; place=practice room
+words: who=student; event=lesson; place=practice room; hand=yes
 
 seat wrong-number
 suits: timing, group
 name: Last Bell
 user: Quiz hosts and sore losers
 setup: A pub quiz needs a pocket buzzer that knows who jumped the gun.
-words: who=contestant; event=round; place=pub
+words: who=contestant; event=round; place=pub; hand=yes
 
 seat desk-traffic
 suits: timing, clock, care
 name: Launch Window
 user: Model rocket clubs
 setup: A model rocket club wants to rehearse its countdown on something that can't launch anything.
-words: who=launch captain; event=countdown; place=clubhouse
+words: who=launch captain; event=countdown; place=clubhouse; hand=yes
 
 seat the-oracle-of-usb
 suits: mood, timing
 name: The Impatient Oracle
 user: Electronics hobbyists with a flair for drama
 setup: A tabletop fortune teller has opinions about how long you hesitate.
-words: who=visitor; event=reading; place=café
+words: who=visitor; event=reading; place=café; hand=yes
 
 seat tea-timer
 suits: clock, mood
@@ -40,7 +40,7 @@ name: Your Move
 tone: grounded
 user: Board game groups with one slow player
 setup: One player at game night takes forever, and everybody is too polite to say so.
-words: who=player; event=turn; place=living room
+words: who=player; event=turn; place=living room; hand=yes
 
 seat bedside-box
 suits: clock, calm, mood
@@ -64,7 +64,7 @@ name: High Noon
 tone: twisted
 user: People who settle things over lunch
 setup: Two colleagues need a dignified way to decide who gets the last doughnut.
-words: who=duelist; event=duel; place=office
+words: who=duelist; event=duel; place=office; hand=yes
 
 seat stage-prop
 suits: care, clock
@@ -80,7 +80,7 @@ name: Do Not Feed
 tone: wild
 user: Makers of slightly unsettling gifts
 setup: A small wooden box would like some attention and has only one way to ask.
-words: who=owner; event=visit; place=living room
+words: who=owner; event=visit; place=living room; hand=yes
 
 seat plant-lawyer
 suits: mood
@@ -396,6 +396,7 @@ test: Enter three yes and two no and get yes. Enter a tie and get both lights at
 session: Use it for something small every day and see how often the loud side loses.
 
 twist pocket-size
+needs: hand
 touch: still
 rule: It has to survive a week in a pocket full of keys.
 test: Lock the button after a long pause and unlock it with a deliberate double press.
@@ -409,6 +410,7 @@ rule: Run it for a year on one coin cell.
 test: Measure the current while it sleeps and work out the year from the number you actually got.
 
 twist one-handed
+needs: hand
 touch: eyes
 rule: It has to work in complete darkness, by touch, with a buzz for every blink.
 test: Finish a full round by touch, with a buzz in place of every light.

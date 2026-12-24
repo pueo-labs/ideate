@@ -266,13 +266,15 @@ pub fn dispatch(args: &[String]) -> Result<String, String> {
                 .try_into()
                 .map_err(err)?;
                 if cmd == "assist" {
-                    return crate::local::refine_with_progress(
+                    return crate::local::refine(
                         &card,
-                        get("model"),
-                        port,
-                        opts.get("locale").copied().unwrap_or("en"),
-                        opts.contains_key("research"),
-                        get("writer"),
+                        crate::local::Refinement {
+                            model: get("model"),
+                            port,
+                            locale: opts.get("locale").copied().unwrap_or("en"),
+                            read_docs: opts.contains_key("research"),
+                            writer: get("writer"),
+                        },
                         |_| {},
                     );
                 }

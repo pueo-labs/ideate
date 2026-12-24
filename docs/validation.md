@@ -2,6 +2,15 @@
 
 [Overview](../README.md) | [Roadmap](../ROADMAP.md) | [Hosted runs](https://github.com/pueo-labs/ideate/actions/workflows/ci.yml)
 
+## Matched deck and AI notes on 2026-12-24
+
+- Windows, all features: 85 tests. Without default features: 46. Formatting and lint are clean. Line coverage is 88.8%.
+- `ideate audit` with 200 cards and three seeds per filter found no writing problems. The earliest repeated activity was at card 31, for services and firmware.
+- 36 cards saved from the build before the change still open unchanged.
+- AI notes ran against a local Ollama server. [What was tried and how it went](models.md#which-model). The desktop saves notes with a like in an automated test. Nobody has checked that by hand yet.
+
+The section below describes the four-pass version these notes replaced.
+
 ## Desktop session checks on 2026-12-24
 
 The Windows desktop test used a real local Ollama server with cloud disabled and the installed `qwen3.8:27b` model. The first card was Meeting Tax. Passing it started the next review automatically. Two complete text reviews took 48 seconds in this run, including model loading. Eight generation calls reached the loopback server. Disabling the mode before the third card prevented another call. Each response included the matching original test and its own proposed scene. This exercised the desktop worker and rendered the next roll headlessly. It did not test online research or image generation in that session.

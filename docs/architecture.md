@@ -14,6 +14,9 @@ The library and both binaries share one generator and local state model. All app
 | [cli.rs](../src/cli.rs) | Parsing, formats, export, optional local project setup |
 | [tui.rs](../src/tui.rs) and [desktop.rs](../src/bin/desktop.rs) | Keyboard and native rendering over the same session |
 | [agent.rs](../src/agent.rs) | Read-only MCP over stdin/stdout with bounded JSON frames |
+| [weave.rs](../src/engine/weave.rs) | Reads the current deck, decides what fits and schedules every activity before any repeats |
+| [audit.rs](../src/audit.rs) | Measures repeats and broken sentences over long sessions |
+| [fidelity.rs](../src/fidelity.rs) | Checks model notes against the card they were written for |
 | [local.rs](../src/local.rs) | Opt-in loopback assistance, optional HTTPS reads of catalog sources and local image requests |
 
 ## Replay contract

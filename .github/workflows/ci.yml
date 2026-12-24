@@ -40,6 +40,9 @@ jobs:
         env:
           IDEATE_TEST_NATIVE_CLIPBOARD: ${{ runner.os == 'Windows' && '1' || '' }}
       - run: cargo build --locked --release --all-features
+      - name: Audit long sessions
+        shell: bash
+        run: ./target/release/ideate audit --seed 1 --count 200
       - name: Package binaries and checksums
         shell: bash
         run: |

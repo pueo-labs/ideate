@@ -12,7 +12,8 @@ Reviewed December 23, 2026. Built into the binary with no runtime lookup.
 | [rust.json](rust.json) | 25 | Rust UI, terminal, game, simulation, service and hardware routes |
 | [platforms.json](platforms.json) | 16 | Desktop, CLI, web, self-hosted and managed services |
 | [retro.json](retro.json) | 20 | Additional consoles, handhelds and computers for small homebrew games |
-| [mixes](mixes) | 10 | Each family supplies compatible scenes, mechanics, rules and acceptance checks |
+| [decks/1](decks/1) | 10 | The current deck. 150 settings, 193 activities and 50 extra rules in ten families, with the tags that decide what fits |
+| [mixes](mixes) | 10 | The previous deck, kept so saved cards still open |
 | [encounters.json](encounters.json) | 10 | Additional rules and paired tests in five families. Earlier receipts retain the original rule counts. |
 | [products.json](products.json) | 136 | Full experiences for 100 authored ideas and 36 mechanics |
 | [complex.txt](complex.txt) | 48 | Editorial scope groups. All other seed ideas are Quick. These are relative estimates, not build durations. |
@@ -28,6 +29,18 @@ Use `ideate routes --platform ios,android --kind game --language rust --format j
 2. Cite the platform owner or project for each new capability. Check export tooling, target restrictions, licenses, costs and hardware. Add a counterexample, the build prerequisite and a target test. Check the exact version again before starting a real project.
 3. Add the smallest eligible family rule. Test an impossible neighbor such as C# with Godot 4 web export or a spatial game on a C64. Distinguish a documented route from one compiled and run on hardware.
 4. Run the [verification suite](../docs/validation.md), inspect seeded distributions and manually review real outputs. Keep older snapshots available for replay. See [catalog evidence and gaps](../docs/research/catalog.md).
+
+## Writing for the deck
+
+Each file in [decks/1](decks/1) is plain text, with a blank line between records.
+
+- A `seat` is a setting. `words` are the parts it can lend to an activity, such as `crew=bandmates`. `suits` lists the kinds of trouble it has.
+- A `play` is an activity. It uses parts as `{crew}`, and only appears where the setting supplies every part it uses or `needs`, and shares a `suits` tag if it has any.
+- A `twist` is an extra rule with its own test. A twist and an activity that share a `touch` tag never meet, because they would change the same thing.
+
+Run `ideate audit` after a change, then deal a hundred cards and **read them**. The audit finds repeats and broken sentences. It cannot tell you that a fridge does not fit in a pocket.
+
+A published edition never changes, because saved cards depend on it. Put later changes in a new numbered folder.
 
 ## Replay and review
 

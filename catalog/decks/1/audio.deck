@@ -198,7 +198,7 @@ test: Answer late by half a beat and hear the overlap in the playback.
 session: Keep your first answer and your fiftieth, and play them as a duet.
 
 play furthest-apart
-suits: compare, find, keep
+suits: find, keep
 name: Furthest Apart
 do: Drop in a folder of {clips} and get back the two that sound least alike.
 why: The average one tells you nothing. The two extremes tell you what you're choosing between.

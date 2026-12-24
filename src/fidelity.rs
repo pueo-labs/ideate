@@ -1,0 +1,534 @@
+//! Do a model's notes still belong to the card they were written for?
+//!
+//! These are plain rules, not a judgment of quality. They catch the mistakes models make
+//! most often: a dropped condition, an invented number, developer talk in a story and the
+//! same sentence used twice.
+use crate::Card;
+use serde::{Deserialize, Serialize};
+use std::collections::BTreeSet;
+
+#[derive(Clone, Debug, Default, Deserialize, PartialEq, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Notes {
+    /// One specific time somebody uses it.
+    pub moment: String,
+    /// The card's own test, worked through with real values.
+    pub example: String,
+    /// What is most likely to go wrong, and the cheapest way to find out.
+    pub risk: String,
+    /// One thing to try after the first build works.
+    pub next: String,
+    /// A still picture of the moment, for the optional mockup.
+    pub scene: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct Problem {
+    pub field: &'static str,
+    pub reason: String,
+}
+
+pub const FIELDS: [&str; 5] = ["moment", "example", "risk", "next", "scene"];
+/// Longest useful note, in words. Prompts ask for less. A worked example has steps to show.
+fn longest(field: &str) -> usize {
+    if field == "example" { 150 } else { 100 }
+}
+
+impl Notes {
+    pub fn get(&self, field: &str) -> &str {
+        match field {
+            "moment" => &self.moment,
+            "example" => &self.example,
+            "risk" => &self.risk,
+            "next" => &self.next,
+            _ => &self.scene,
+        }
+    }
+    pub fn set(&mut self, field: &str, value: String) {
+        *match field {
+            "moment" => &mut self.moment,
+            "example" => &mut self.example,
+            "risk" => &mut self.risk,
+            "next" => &mut self.next,
+            _ => &mut self.scene,
+        } = value;
+    }
+    /// Everything except the scene, which only feeds the mockup.
+    pub fn text(&self) -> String {
+        [
+            ("A moment", &self.moment),
+            ("Worked example", &self.example),
+            ("Biggest risk", &self.risk),
+            ("Try next", &self.next),
+        ]
+        .into_iter()
+        .filter(|(_, text)| !text.is_empty())
+        .map(|(label, text)| format!("{label} · {text}"))
+        .collect::<Vec<_>>()
+        .join("\n\n")
+    }
+}
+
+const SMALL: [&str; 21] = [
+    "zero",
+    "one",
+    "two",
+    "three",
+    "four",
+    "five",
+    "six",
+    "seven",
+    "eight",
+    "nine",
+    "ten",
+    "eleven",
+    "twelve",
+    "thirteen",
+    "fourteen",
+    "fifteen",
+    "sixteen",
+    "seventeen",
+    "eighteen",
+    "nineteen",
+    "twenty",
+];
+const TENS: [&str; 7] = [
+    "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety",
+];
+
+fn words(text: &str) -> Vec<String> {
+    text.to_lowercase()
+        .replace('’', "'")
+        .split(|c: char| !c.is_alphanumeric() && c != '\'')
+        .map(|w| w.trim_matches('\'').trim_end_matches("'s").to_owned())
+        .filter(|w| !w.is_empty())
+        .collect()
+}
+
+fn numbers(text: &str) -> BTreeSet<u64> {
+    let mut found = BTreeSet::new();
+    let mut ten = None;
+    for word in words(text) {
+        let small = SMALL.iter().position(|w| *w == word).map(|n| n as u64);
+        if let (Some(t), Some(n @ 1..=9)) = (ten.take(), small) {
+            found.remove(&t);
+            found.insert(t + n);
+            continue;
+        }
+        let tens = TENS
+            .iter()
+            .position(|w| *w == word)
+            .map(|n| n as u64 * 10 + 30)
+            .or(small.filter(|n| *n == 20));
+        ten = tens;
+        found.extend(tens.or(small).or_else(|| word.parse().ok()));
+    }
+    found
+}
+
+const FILLER: &str = "about above after again against all also although always and any are around as at away back be because been before being below between but by can come could day did do does doing done down during each else even ever every few find first for from get give go goes gone got had has have having he her here hers him his how if in inside into is it its just keep keeps know last leave let like look made make makes many may me might more most much must my need new next now of off on once one onto or other our out over own part past put rather real same say see seen set she should show side so some something still such take tell than that the their them then there these they thing this those though through to together too toward try turn two under until up upon us use used using very want was way we well were what when where which while who whose why will with within would yet you your someone somebody anyone person people";
+
+fn content(text: &str) -> Vec<String> {
+    let filler: BTreeSet<_> = FILLER.split(' ').collect();
+    let mut found: Vec<String> = Vec::new();
+    for word in words(text) {
+        if word.chars().count() > 2 && !filler.contains(word.as_str()) && !found.contains(&word) {
+            found.push(word)
+        }
+    }
+    found
+}
+
+/// "mirrors" and "mirrored" are the same word here. So are "cancel" and "cancellation".
+fn same(a: &str, b: &str) -> bool {
+    let shared = a.chars().zip(b.chars()).take_while(|(a, b)| a == b).count();
+    let (a, b) = if a.len() < b.len() { (a, b) } else { (b, a) };
+    let ending = b.strip_prefix(a);
+    ending.is_some_and(|e| matches!(e, "" | "s" | "d" | "es" | "ed" | "ing"))
+        || (shared >= 4 && shared + 1 >= a.chars().count().min(6))
+}
+
+/// How much of `source` is still there in `text`, from 0 to 1.
+fn kept(source: &str, text: &str) -> f64 {
+    let source = content(source);
+    let text = words(text);
+    if source.is_empty() {
+        return 1.;
+    }
+    let hits = source
+        .iter()
+        .filter(|a| text.iter().any(|b| same(a, b)))
+        .count();
+    hits as f64 / source.len() as f64
+}
+
+fn sentences(text: &str) -> impl Iterator<Item = &str> {
+    text.split_inclusive(['.', '!', '?'])
+        .map(str::trim)
+        .filter(|s| s.chars().any(char::is_alphanumeric))
+}
+
+/// Small words that carry a rule. Losing one changes what gets built.
+const HINGES: [(&str, &[&str]); 4] = [
+    (
+        "either",
+        &["either", "both", "reverse", "reversed", "swap", "vice"],
+    ),
+    ("only", &["only", "just", "nothing", "except", "alone"]),
+    ("both", &["both", "two", "each", "pair"]),
+    ("exactly", &["exactly", "exact", "precisely"]),
+];
+
+fn refuses(text: &str) -> bool {
+    words(text).iter().any(|w| {
+        w.ends_with("n't")
+            || matches!(
+                w.as_str(),
+                "no" | "not"
+                    | "never"
+                    | "cannot"
+                    | "nothing"
+                    | "nobody"
+                    | "none"
+                    | "without"
+                    | "neither"
+                    | "refuse"
+                    | "refuses"
+                    | "refused"
+                    | "block"
+                    | "blocks"
+                    | "blocked"
+                    | "exclude"
+                    | "excludes"
+                    | "excluded"
+                    | "reject"
+                    | "rejects"
+                    | "rejected"
+                    | "stays"
+                    | "unchanged"
+            )
+    })
+}
+
+const JARGON: &str = "api apis backend frontend framework sdk runtime codebase refactor middleware endpoint endpoints json yaml sqlite postgres schema serialization boilerplate repo repository compiler binary async callback component components appkit uikit swiftui winui gtk electron tauri flutter dart react svelte javafx avalonia maui xaml kotlin compose godot unity bevy phaser haxe renpy lambda dynamodb kubernetes docker serverless ui ux mvp";
+
+const PUFF: [&str; 19] = [
+    "seamless",
+    "effortless",
+    "game-changer",
+    "game changer",
+    "revolution",
+    "say goodbye",
+    "no longer a tax",
+    "tapestry",
+    "supercharge",
+    "elevate your",
+    "unlock the",
+    "delightful",
+    "intuitive",
+    "cutting-edge",
+    "leverage",
+    "immersive",
+    "like never before",
+    "isn't just",
+    "more than just",
+];
+
+const PROPS: &str = "coffee espresso tea mug";
+
+const CLAIMS: [&str; 8] = [
+    "tests passed",
+    "test passed",
+    "we tested",
+    "has been tested",
+    "was verified",
+    "latest version",
+    "latest stable",
+    "guaranteed",
+];
+
+/// Everything wrong with the notes, in field order. Language rules only apply to English.
+pub fn review(card: &Card, notes: &Notes, locale: &str) -> Vec<Problem> {
+    let english = locale == "en" || locale.starts_with("en-");
+    let mut found = Vec::new();
+    let mut add = |field: &'static str, reason: String| found.push(Problem { field, reason });
+    let source = [
+        card.title.as_str(),
+        &card.premise,
+        &card.product,
+        &card.why,
+        &card.slice,
+        &card.test,
+        &card.user,
+    ]
+    .join(" ");
+    for (n, field) in FIELDS.into_iter().enumerate() {
+        let text = notes.get(field);
+        let length = text.split_whitespace().count();
+        if text.trim().is_empty() {
+            add(field, "It is empty.".into());
+            continue;
+        }
+        if length > longest(field) {
+            add(
+                field,
+                format!(
+                    "It is {length} words long. Use at most {}.",
+                    longest(field) / 2
+                ),
+            );
+        }
+        if text.contains("://") || text.chars().any(char::is_control) {
+            add(field, "Remove links and formatting.".into());
+        }
+        for sentence in sentences(text).filter(|s| content(s).len() > 4) {
+            let repeats = |text: &str| sentences(text).any(|s| words(s) == words(sentence));
+            // The worked example may quote the test it works through.
+            if FIELDS[..n].iter().any(|f| repeats(notes.get(f)))
+                || (field != "example" && repeats(&source))
+            {
+                add(
+                    field,
+                    format!("The reader has already seen this sentence: \"{sentence}\""),
+                );
+            }
+        }
+        if !english {
+            continue;
+        }
+        let lower = text.to_lowercase().replace('’', "'");
+        if let Some(phrase) = CLAIMS.iter().find(|p| lower.contains(**p)) {
+            add(
+                field,
+                format!("\"{phrase}\" claims something nobody has checked."),
+            );
+        }
+        // Models reach for a coffee cup whatever the card is about.
+        if let Some(prop) = PROPS
+            .split(' ')
+            .find(|p| words(text).iter().any(|w| w == p) && !words(&source).iter().any(|w| w == p))
+        {
+            add(
+                field,
+                format!("\"{prop}\" is a stock detail. Use one that belongs to this card."),
+            );
+        }
+        // A model with nothing left to say keeps going in tiny sentences.
+        let short: Vec<_> = sentences(text)
+            .map(|s| words(s).len() <= 4 && numbers(s).is_empty())
+            .collect();
+        if short.windows(5).any(|w| w.iter().all(|short| *short)) {
+            add(
+                field,
+                "It trails off into very short sentences. Stop once the result is given.".into(),
+            );
+        }
+        if let Some(phrase) = PUFF.iter().find(|p| lower.contains(**p)) {
+            add(field, format!("\"{phrase}\" is filler. Say what happens."));
+        }
+    }
+    if !english {
+        return found;
+    }
+    let spoken = words(&source);
+    if let Some(word) = words(&notes.moment)
+        .iter()
+        .find(|w| JARGON.split(' ').any(|j| j == **w) && !spoken.contains(w))
+    {
+        add(
+            "moment",
+            format!("\"{word}\" is developer talk. Say what the person sees or does."),
+        );
+    }
+    let scene = words(&notes.moment);
+    let shared = content(&source)
+        .iter()
+        .filter(|a| scene.iter().any(|b| same(a, b)))
+        .count();
+    if shared < 3 && !notes.moment.is_empty() {
+        add(
+            "moment",
+            format!(
+                "It could be about anything. Use the people, objects and rule from the card: \"{}\"",
+                card.premise
+            ),
+        );
+    }
+    let missing: Vec<_> = numbers(&card.test)
+        .into_iter()
+        .filter(|n| *n > 1 && !numbers(&notes.example).contains(n))
+        .map(|n| n.to_string())
+        .collect();
+    if !missing.is_empty() {
+        add(
+            "example",
+            format!(
+                "The card's test uses the number {}. Keep it.",
+                missing.join(" and ")
+            ),
+        );
+    }
+    for sentence in sentences(&card.test).filter(|s| *s != "Then the twist.") {
+        if kept(sentence, &notes.example) < 0.4 {
+            add(
+                "example",
+                format!("This part of the card's test is missing: \"{sentence}\""),
+            );
+        } else if refuses(sentence) && !refuses(&notes.example) {
+            add(
+                "example",
+                format!("Say what must not happen, as in: \"{sentence}\""),
+            );
+        }
+    }
+    let example = words(&notes.example);
+    for (hinge, equal) in HINGES {
+        // "Charging-only" names a cable. "Only" on its own is a condition.
+        let mut spaced = card.test.split_whitespace();
+        if spaced.any(|w| {
+            w.trim_matches(|c: char| !c.is_alphanumeric())
+                .to_lowercase()
+                == hinge
+        }) && !example.iter().any(|w| equal.contains(&w.as_str()))
+        {
+            add(
+                "example",
+                format!("The card's test says \"{hinge}\". That condition is gone."),
+            );
+        }
+    }
+    found
+}
+
+/// Remove every note that still has a problem. The card's own words are always on screen, so
+/// leaving a gap is better than showing a note that gets the idea wrong.
+/// Returns what was removed, or `None` when fewer than two notes survive.
+pub fn settle(notes: &mut Notes, problems: &[Problem]) -> Option<Vec<&'static str>> {
+    let gone: Vec<_> = FIELDS
+        .into_iter()
+        .filter(|f| problems.iter().any(|p| p.field == *f))
+        .collect();
+    for field in &gone {
+        notes.set(field, String::new());
+    }
+    let left = FIELDS[..4].iter().filter(|f| !notes.get(f).is_empty());
+    (left.count() >= 2).then_some(gone)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn card(id: &str) -> Card {
+        include_str!("../evals/cards.jsonl")
+            .lines()
+            .map(|l| serde_json::from_str::<Card>(l).unwrap())
+            .find(|c| c.idea == id)
+            .unwrap()
+    }
+
+    fn cable() -> (Card, Notes) {
+        let notes = Notes {
+            moment: "Ruth finds two black cables behind the printer. She tries the one nicknamed Gerald and her camera appears.".into(),
+            example: "Look up camera then laptop, and laptop then camera. Either order finds both Gerald and the spare. The charging lead is listed apart from the tested data leads. A near match with a mini plug is not shown.".into(),
+            risk: "Nobody labels a cable that already worked. Put masking tape by the drawer for a week and count the labels.".into(),
+            next: "Let a cable be retired, so its nickname stays but a lookup skips it.".into(),
+            scene: "A hand holds one tagged cable over a full drawer.".into(),
+        };
+        (card("the-drawer-of-many-cables"), notes)
+    }
+
+    fn reasons(card: &Card, notes: &Notes) -> String {
+        review(card, notes, "en")
+            .iter()
+            .map(|p| format!("{}: {}\n", p.field, p.reason))
+            .collect()
+    }
+
+    #[test]
+    fn good_notes_pass_and_broken_rules_are_named() {
+        let (card, good) = cable();
+        assert_eq!(reasons(&card, &good), "");
+        let broken = |field: &str, text: &str| {
+            let mut notes = good.clone();
+            notes.set(field, text.into());
+            reasons(&card, &notes)
+        };
+        // The mistake the first pipeline made: one direction only, and no near match.
+        let found = broken(
+            "example",
+            "Look up a known pair. Find both matching leads and the charging lead beside the tested data lead.",
+        );
+        assert!(found.contains("must not happen"), "{found}");
+        assert!(broken("risk", "").contains("empty"));
+        assert!(broken("risk", "A seamless drawer.").contains("filler"));
+        assert!(
+            broken(
+                "next",
+                "Retire a cable. The total matches. It is done. The proof is done. All is well. It is over."
+            )
+            .contains("trails off")
+        );
+        assert!(broken("scene", "A cold mug.").contains("stock detail"));
+        assert!(broken("risk", "The tests passed.").contains("nobody has checked"));
+        assert!(broken("next", "See https://example.org").contains("links"));
+        assert!(broken("next", &good.risk).contains("already seen"));
+        assert!(broken("next", &"word ".repeat(110)).contains("110 words"));
+        assert!(broken("moment", "Bo sits down. Bo smiles.").contains("about anything"));
+        assert!(
+            broken(
+                "moment",
+                "The JavaFX cable drawer shows a camera and a laptop."
+            )
+            .contains("developer talk")
+        );
+        assert!(broken("moment", &card.premise).contains("already seen"));
+    }
+
+    #[test]
+    fn a_test_keeps_its_numbers() {
+        let card = card("meeting-tax");
+        let (_, mut notes) = cable();
+        notes.example =
+            "Cut ten minutes for everyone and show two hours returned. Remove one guest from the half-hour item and save thirty minutes.".into();
+        assert!(reasons(&card, &notes).contains("number 12"));
+        notes.example = notes.example.replace("everyone", "a 12-person session");
+        assert!(!reasons(&card, &notes).contains("example:"));
+    }
+
+    #[test]
+    fn numbers_and_words_read_the_way_people_write_them() {
+        let found = numbers("Twenty-four jars, forty lids, 7 spoons and a ten-minute wait");
+        assert_eq!(found.into_iter().collect::<Vec<_>>(), [7, 10, 24, 40]);
+        assert!(same("mirrors", "mirrored") && same("cancel", "cancellation"));
+        assert!(!same("card", "care") && !same("cat", "camera"));
+    }
+
+    #[test]
+    fn unfixable_notes_are_removed_until_too_few_are_left() {
+        let (card, mut notes) = cable();
+        notes.risk = "Effortless.".into();
+        let problems = review(&card, &notes, "en");
+        assert_eq!(settle(&mut notes, &problems), Some(vec!["risk"]));
+        assert!(!notes.text().contains("Biggest risk"));
+        assert!(notes.text().contains("Worked example"));
+        notes.moment.clear();
+        notes.next.clear();
+        let problems = review(&card, &notes, "en");
+        assert_eq!(settle(&mut notes, &problems), None);
+    }
+
+    #[test]
+    fn other_languages_skip_the_english_rules() {
+        let (card, _) = cable();
+        let notes = Notes {
+            moment: "Ruth saca un cable del cajón.".into(),
+            example: "Busca la pareja en los dos sentidos.".into(),
+            risk: "Nadie pone etiquetas.".into(),
+            next: "Retirar cables viejos.".into(),
+            scene: "Una mano y un cable.".into(),
+        };
+        assert!(review(&card, &notes, "es").is_empty());
+        assert!(!review(&card, &notes, "en").is_empty());
+    }
+}
