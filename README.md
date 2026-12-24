@@ -35,7 +35,7 @@ The [latest release](https://github.com/pueo-labs/ideate/releases/latest) is old
 Vote on the first card. Nothing needs setting up.
 
 - **Thumbs up** (K) saves to your Collection. **Thumbs down** (D) passes. **Undo** (U) takes back the last ten decisions, even after a restart.
-- **More like this** (M) deals another idea from the same family.
+- **More like this** (M) finds the same activity somewhere else, or the same setting with something new to do.
 - The **die** decides how often a card comes with an extra rule. A d6 is steadier, a d20 is stranger.
 - **Filters** (F) pin a platform, language, stack, tone or size. Or pick a preset such as Games, Native apps, Cloud services or Retro games.
 - [Four writers](docs/writers.md) lean toward different ideas. Each remembers its own die, favorites and exclusions.

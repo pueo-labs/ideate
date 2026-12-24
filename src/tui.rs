@@ -122,7 +122,12 @@ impl View {
                 Ok("")
             }
             Char('u') => session.undo().map(|_| "Undone"),
-            Char('m') if !self.collection => session.more().map(|_| "More like this"),
+            Char('m') if !self.collection => {
+                let before = session.current.clone();
+                session
+                    .more()
+                    .map(|_| crate::relation(&before, &session.current))
+            }
             Char('k') | Enter if !self.collection => session.decide(true).map(|_| "Kept"),
             Char('x') | Delete if self.collection => {
                 match self.matches(session).get(self.selected) {

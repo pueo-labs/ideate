@@ -14,7 +14,8 @@ Settings and activities now carry tags, so a pairing only happens where it fits.
 ## 2. Long sessions stay fresh · partly on main
 
 - **Done:** every main filter gives at least 30 cards before an activity repeats. `ideate audit` measures it and CI fails if it drops. Before this, services repeated at card 7.
-- **Next:** remember recent sessions so tomorrow does not open with yesterday's activities. Make **More like this** follow what you liked, such as the action or the setting, rather than only the family. More activities for services, firmware and retro games, which are the thinnest.
+- **Done:** the app remembers the last 30 cards and skips their activities when you change filters. **More like this** looks for the same activity somewhere else, then the same setting with something else to do.
+- **Next:** more activities for services, firmware and retro games, which are the thinnest. Search by action, audience or payoff.
 
 ## 3. AI notes you can trust · partly on main
 

@@ -22,6 +22,43 @@ enum Decision {
     Review { card: Card, added: bool },
     Remove { index: usize, card: Card },
 }
+#[derive(Clone, PartialEq, Serialize, Deserialize)]
+struct Seen {
+    idea: String,
+    activity: String,
+}
+impl Seen {
+    fn new(card: &Card) -> Self {
+        Self {
+            idea: card.idea.clone(),
+            activity: card.activity(),
+        }
+    }
+    fn setting(&self) -> &str {
+        self.idea.split('+').next().unwrap_or_default()
+    }
+}
+/// Fewer than the thinnest filter offers, so there is always something left to deal.
+const RECENT: usize = 30;
+const LOOK_AHEAD: u64 = 40;
+/// Cards to look through for "More like this".
+const SEARCH: u64 = 400;
+
+/// How a card relates to the one before it, for the notice after "More like this".
+pub fn relation(before: &Card, after: &Card) -> &'static str {
+    if before.activity() == after.activity() {
+        "The same activity, somewhere else"
+    } else if before.family == after.family
+        && before.idea.contains('+')
+        && after.idea.contains('+')
+        && before.setting() == after.setting()
+    {
+        "The same setting, something else to do"
+    } else {
+        "Another from the same family"
+    }
+}
+
 #[derive(Clone, Serialize, Deserialize)]
 pub struct Session {
     pub current: Card,
@@ -29,6 +66,9 @@ pub struct Session {
     pub filter: Filter,
     undo: Vec<Decision>,
     revision: u64,
+    /// Recent cards, oldest first, so a new deck does not open with yesterday's activities.
+    #[serde(default)]
+    seen: Vec<Seen>,
     #[serde(skip)]
     path: Option<PathBuf>,
 }
@@ -81,6 +121,7 @@ impl Session {
             filter,
             undo: vec![],
             revision: 0,
+            seen: vec![],
             path: None,
         })
     }
@@ -109,7 +150,7 @@ impl Session {
     fn read(path: &Path) -> Result<Self, String> {
         let s: Self = serde_json::from_slice(&read_data(path, MAX_COLLECTION)?)
             .map_err(|e| format!("Cannot read {}, original preserved: {e}", path.display()))?;
-        if s.undo.len() > 10 || s.current.filter != s.filter {
+        if s.undo.len() > 10 || s.seen.len() > RECENT || s.current.filter != s.filter {
             return Err("Invalid collection history".into());
         }
         Ok(s)
@@ -193,6 +234,31 @@ impl Session {
         *self = next;
         Ok(())
     }
+    /// Note the card on screen before moving to another one.
+    fn leave(&mut self) {
+        let card = Seen::new(&self.current);
+        self.seen.retain(|s| *s != card);
+        if self.seen.len() == RECENT {
+            self.seen.remove(0);
+        }
+        self.seen.push(card);
+    }
+    /// The next card whose activity has not come up lately. When everything nearby has, the
+    /// one seen longest ago. Every choice is still an ordinary position in the deck.
+    fn fresh(&self, deck: &Deck, start: u64) -> Card {
+        let mut oldest: Option<(usize, Card)> = None;
+        for index in start..start.saturating_add(LOOK_AHEAD) {
+            let card = deck.at(index);
+            let activity = card.activity();
+            let Some(age) = self.seen.iter().rposition(|s| s.activity == activity) else {
+                return card;
+            };
+            if oldest.as_ref().is_none_or(|(best, _)| age < *best) {
+                oldest = Some((age, card));
+            }
+        }
+        oldest.map_or_else(|| deck.at(start), |(_, card)| card)
+    }
     fn remember(&mut self, d: Decision) {
         if self.undo.len() == 10 {
             self.undo.remove(0);
@@ -222,11 +288,9 @@ impl Session {
         });
         let seed = u64::from_str_radix(&self.current.seed, 16).map_err(|_| "Invalid seed")?;
         next.filter = filter;
-        next.current = Deck::new(next.filter.clone(), seed)?.at(self
-            .current
-            .index
-            .checked_add(1)
-            .ok_or("End of deck")?);
+        next.leave();
+        let start = self.current.index.checked_add(1).ok_or("End of deck")?;
+        next.current = next.fresh(&Deck::new(next.filter.clone(), seed)?, start);
         self.commit(next)
     }
     pub fn keep_card(&mut self, card: Card) -> Result<(), String> {
@@ -260,6 +324,8 @@ impl Session {
                     next.saved.retain(|c| c.id != card.id)
                 }
                 next.filter = card.filter.clone();
+                let shown = Seen::new(&card);
+                next.seen.retain(|s| *s != shown);
                 next.current = card
             }
             Decision::Remove { index, card } => {
@@ -276,7 +342,8 @@ impl Session {
     }
     pub fn restart(&mut self, seed: u64, filter: Filter) -> Result<(), String> {
         let mut next = self.clone();
-        next.current = Deck::new(filter.clone(), seed)?.at(0);
+        next.leave();
+        next.current = next.fresh(&Deck::new(filter.clone(), seed)?, 0);
         next.filter = filter;
         self.commit(next)
     }
@@ -290,16 +357,117 @@ impl Session {
         self.more_filtered(filter)
     }
     pub fn more_filtered(&mut self, filter: Filter) -> Result<(), String> {
-        let deck = Deck::new(filter, seed_now())?;
-        for i in 0..100 {
-            let card = deck.at(i);
-            if card.family == self.current.family && card.idea != self.current.idea {
-                let mut next = self.clone();
-                next.filter = card.filter.clone();
-                next.current = card;
-                return self.commit(next);
+        self.more_from(seed_now(), filter)
+    }
+    fn more_from(&mut self, seed: u64, filter: Filter) -> Result<(), String> {
+        let deck = Deck::new(filter, seed)?;
+        let mut next = self.clone();
+        next.leave();
+        // After two cards with the same activity, a third place to do it is no longer news.
+        let activity = self.current.activity();
+        let tired = next.seen.iter().filter(|s| s.activity == activity).count() > 2;
+        let place = |card: &Card| card.idea.contains('+').then(|| card.setting().to_owned());
+        let here = place(&self.current);
+        let mut best: Option<(u8, Card)> = None;
+        for card in (0..SEARCH).map(|i| deck.at(i)) {
+            // The same card with a different extra rule is not a new idea.
+            let again = |s: &Seen| s.activity == card.activity() && s.setting() == card.setting();
+            if card.family != self.current.family || next.seen.iter().any(again) {
+                continue;
+            }
+            let rank = if card.activity() == activity {
+                if tired { 3 } else { 0 }
+            } else if here.is_some() && place(&card) == here {
+                1
+            } else {
+                2
+            };
+            if best.as_ref().is_none_or(|(b, _)| rank < *b) {
+                best = Some((rank, card));
+            }
+            if rank == 0 {
+                break;
             }
         }
+        if let Some((_, card)) = best {
+            next.filter = card.filter.clone();
+            next.current = card;
+            return self.commit(next);
+        }
         Err("No related variation found within these filters".into())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn services() -> Filter {
+        Filter {
+            kind: "service".into(),
+            die: "d6".into(),
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn a_new_deck_skips_what_was_just_seen() {
+        for seed in 0..20 {
+            let mut session = Session::new(seed, services()).unwrap();
+            let mut shown = vec![session.current.activity()];
+            for turn in 1..28 {
+                // Change the filters every few cards, which used to start from scratch.
+                if turn % 5 == 0 {
+                    session.restart(seed * 100 + turn, services()).unwrap();
+                } else {
+                    session.decide(false).unwrap();
+                }
+                session.current.validate().unwrap();
+                shown.push(session.current.activity());
+            }
+            let distinct: BTreeSet<_> = shown.iter().collect();
+            assert_eq!(distinct.len(), shown.len(), "seed {seed}");
+        }
+    }
+
+    #[test]
+    fn undo_returns_to_the_same_path() {
+        let mut session = Session::new(9, services()).unwrap();
+        session.decide(false).unwrap();
+        let second = session.current.clone();
+        session.undo().unwrap();
+        session.decide(true).unwrap();
+        assert_eq!(session.current, second);
+    }
+
+    #[test]
+    fn more_like_this_follows_the_activity_then_the_setting() {
+        let filter = Filter {
+            kind: "game".into(),
+            die: "d6".into(),
+            ..Default::default()
+        };
+        let mut followed = BTreeSet::new();
+        for seed in 0..6 {
+            let mut session = Session::new(seed, filter.clone()).unwrap();
+            while !session.current.idea.contains('+') {
+                session.decide(false).unwrap();
+            }
+            let pair = |card: &Card| (card.activity(), card.setting().to_owned());
+            let mut pairs = BTreeSet::from([pair(&session.current)]);
+            for turn in 0..4 {
+                let before = session.current.clone();
+                session.more_from(seed * 10 + turn, filter.clone()).unwrap();
+                let after = &session.current;
+                after.validate().unwrap();
+                assert_eq!(after.family, before.family);
+                assert!(pairs.insert(pair(after)), "seed {seed}");
+                followed.insert(relation(&before, after));
+                if turn == 0 {
+                    assert_eq!(after.activity(), before.activity(), "seed {seed}");
+                }
+            }
+        }
+        assert!(followed.contains("The same setting, something else to do"));
     }
 }

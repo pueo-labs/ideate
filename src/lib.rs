@@ -13,7 +13,7 @@ mod session;
 pub mod tui;
 pub use cli::dispatch;
 pub use engine::*;
-pub use session::{Session, home};
+pub use session::{Session, home, relation};
 
 #[cfg(feature = "local-ai")]
 pub mod local;

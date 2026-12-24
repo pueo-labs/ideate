@@ -2220,7 +2220,11 @@ impl Desktop {
                     "Saved to Collection",
                 ),
                 Action::Delete => (self.session.decide_filtered(false, filter), "Passed"),
-                Action::More => (self.session.more_filtered(filter), "Showing a variation"),
+                Action::More => {
+                    let before = self.session.current.clone();
+                    let result = self.session.more_filtered(filter);
+                    (result, ideate::relation(&before, &self.session.current))
+                }
                 Action::Remove(index) => (self.session.remove(index), "Removed from Collection"),
                 Action::Undo => (self.session.undo(), "Decision undone"),
                 Action::Filters => {
