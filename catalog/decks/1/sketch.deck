@@ -1,0 +1,169 @@
+seat trace-table
+name: Shadow Play
+user: Puppet makers
+setup: A shadow puppeteer needs characters you can recognize from the back row.
+words: thing=puppet; things=puppets; detail=hands; viewer=audience
+
+seat ink-allowance
+name: Tiny Town
+user: Sign painters
+setup: A sign painter has to make a shopfront recognizable at the size of a postage stamp.
+words: thing=shopfront; things=shopfronts; detail=door; viewer=passerby
+
+seat echo-brush
+name: Badges of Office
+user: Volunteer event crews
+setup: Six volunteer crews each need a badge you can tell apart across a muddy field.
+words: thing=badge; things=badges; detail=symbol; viewer=lost visitor
+
+seat the-committee-for-straight-bananas
+name: Cryptid Bureau
+user: People doodling between tasks
+setup: A park ranger has eight reported lake monsters and one blurry outline.
+words: thing=monster; things=monsters; detail=neck; viewer=ranger
+
+seat carbon-copy
+name: Cut Paper
+user: Stencil artists
+setup: A stencil artist needs a design that won't fall apart when it's actually cut out.
+words: thing=stencil; things=stencils; detail=bridges; viewer=printer
+
+seat comic-strip
+name: Four Panels
+tone: grounded
+user: People who draw one comic a week
+setup: You draw a weekly comic, and your main character has a slightly different nose every time.
+words: thing=character; things=characters; detail=nose; viewer=reader
+
+seat cake-topper
+name: Icing on the Cake
+tone: twisted
+user: Home bakers with ambition
+setup: Whatever you draw has to be redrawn in icing by somebody in a hurry.
+words: thing=cake design; things=cake designs; detail=lettering; viewer=birthday guest
+
+seat cave-wall
+name: Cave Reviews
+tone: wild
+user: Artists who like a strict client
+setup: You draw for a cave. The critics have seen one bison and have strong feelings about bison.
+words: thing=bison; things=bison; detail=legs; viewer=critic
+
+seat bad-map
+name: You Can't Miss It
+tone: twisted
+user: People who give directions by drawing
+setup: You've been asked to draw a map to your house by somebody who has been lost there before.
+words: thing=map; things=maps; detail=turning; viewer=driver
+
+play squint-test
+name: Squint Test
+do: Draw the {thing} at full size while a tiny silhouette of it updates in the corner. If the small one stops making sense, so does the big one.
+why: The detail you're proudest of is usually the first thing to vanish.
+build: One canvas and one live thumbnail filled in solid black.
+test: Add a line inside the shape and see no change. Add a spike to the edge and see it straight away.
+session: Pin the thumbnails of a whole set side by side and fix the two that look alike.
+
+play ink-budget
+name: Ink Budget
+do: You have a fixed amount of ink. Erase a line and you get exactly that much back.
+why: Every flourish on the {detail} is a line you can't use somewhere else.
+build: Measure stroke length, show what's left, and refund it on erase.
+test: Draw until it runs out, erase one short line, and draw another of the same length.
+session: Halve the ink and draw it again. The third version is often the best.
+
+play mirror-check
+name: Mirror Check
+do: Every few strokes it flips the drawing. The mistake you'd stopped seeing jumps straight out.
+why: You've been looking at it for an hour, and your eye has started covering for your hand.
+build: Flip the view with one key and keep the drawing itself untouched.
+test: Flip twice and get an identical image. Draw while flipped and find the stroke on the correct side.
+session: Compare your first flip with your last and find out which way you always lean.
+
+play thirty-seconds
+name: Thirty Seconds
+do: Draw the {thing} in five minutes, then one, then thirty seconds. Put the fastest one on top and see what survived.
+why: When there's no time left, you only draw what matters.
+build: Three timed canvases that stack as faint layers.
+test: Finish all three, switch each layer on and off, and keep the timing of each one.
+session: Build the final version from the lines all three have in common.
+
+play blind-contour
+name: Don't Look
+do: The canvas goes blank while your pen is down. Lift it to see the damage.
+why: You draw what you see, for once, and not what you think it should look like.
+build: Hide the ink during a stroke and show everything when the pen lifts.
+test: Draw one long line without seeing it, lift, and find every point recorded.
+session: Fill a page with these, circle the one good line, and start the real drawing from there.
+
+play pass-the-pen
+name: Pass the Pen
+do: Draw the top half, fold it over, and hand it on. The next person only sees where your lines cross the fold.
+why: You have to leave a useful edge for someone you can't explain anything to.
+build: Two halves, a hidden top, and a narrow strip showing the last few pixels.
+test: Finish the bottom from the strip alone, unfold it, and check that the lines meet.
+session: Collect a whole cast of {things} that nobody is fully to blame for.
+
+play one-line
+name: One Line
+do: Draw the whole {thing} without lifting the pen. Go back over your own line and it gets heavier.
+why: You have to plan how to reach the {detail} and how to get back out.
+build: One unbroken stroke, thicker wherever it overlaps, and no eraser.
+test: Lift the pen and end the drawing. Cross your line and see the width change only there.
+session: Draw it every day for a week and watch the route get shorter.
+
+play spot-the-difference
+name: Worst Eyewitness
+do: Study the {thing} for ten seconds. It disappears, and you draw it from memory. Then see the two on top of each other.
+why: You'll be certain about the {detail}, and wrong.
+build: Show, hide, draw, then fade between the original and the memory.
+test: Move one feature in the copy and see the gap clearly in the overlay.
+session: Try the same one a week later without looking. Whatever's still there is the design.
+
+play wrong-hand
+name: Wrong Hand
+do: It adds a little wobble to every line, and you can't turn it off. Find a style that looks better for it.
+why: You can fight it line by line or design something that doesn't mind.
+build: Offset each stroke slightly, using a pattern that repeats for the same drawing.
+test: Replay the same strokes and get the same wobble. Long straight lines should suffer most.
+session: Draw until you'd miss it, then switch it off and see what you learned.
+
+play family-resemblance
+name: Family Resemblance
+do: Draw two {things}. It slides one into the other, and you stop it wherever something new appears.
+why: The halfway point belongs to neither of them, and it's often the one worth keeping.
+build: Match two drawings stroke by stroke and move every point along a slider.
+test: Sit at each end and see the originals unchanged. Sit in the middle and find a clean average.
+session: Breed the survivors for a few rounds and see what the family turns into.
+
+play crowd-test
+name: Tell Me What It Is
+do: Show the drawing to the {viewer} for one second and ask what it was. Write down the answer without arguing.
+why: You know what it is. That's exactly why you can't judge it.
+build: A one-second reveal, a blank screen, and a box for the answer.
+test: Collect five answers and list them beside the drawing, wrong ones included.
+session: Change one thing, ask five new people, and stop when the wrong answers get boring.
+
+play worst-version
+name: The Worst Version
+do: Draw the worst {thing} you can. Then fix one thing at a time and save each step.
+why: A blank page is frightening. A terrible drawing is only a list of repairs.
+build: A chain of saved versions, each allowed one change before the next.
+test: Step backwards through six versions and find a single difference each time.
+session: Look back at the chain and find the repair that made it work.
+
+twist one-color
+rule: It has to work in one color, on bad paper.
+test: Flatten it to pure black and white and still recognize it.
+
+twist cover-half
+rule: Cover half of it and it should still be obvious.
+test: Hide each half in turn and ask what it is.
+
+twist fingernail
+rule: Judge it at the size of a fingernail before you judge it at any other size.
+test: Compare two versions at 24 pixels and choose without zooming in.
+
+twist no-erasing
+rule: Nothing can be erased. Mistakes have to become something.
+test: Refuse an undo and keep every stroke in the finished drawing.

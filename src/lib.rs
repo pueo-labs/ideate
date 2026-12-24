@@ -1,6 +1,7 @@
 #![forbid(unsafe_code)]
 //! One offline generator for every interface.
 pub mod agent;
+pub mod audit;
 mod batch;
 pub use batch::{batch, batch_card, finalists};
 mod cli;

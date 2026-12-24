@@ -1,0 +1,223 @@
+seat last-good-take
+suits: compare, edit
+name: Room Tone
+user: Film editors
+setup: An editor has to hide a cut between two takes that were recorded hours apart.
+words: clip=take; clips=takes; moment=cut; maker=editor
+
+seat one-thumb-orchestra
+suits: compare
+name: Back Row
+user: Sound crews in small venues
+setup: A small venue wants to hear what the show sounds like from the worst seat.
+words: clip=sound check; clips=sound checks; moment=chorus; maker=sound engineer; noise=crowd chatter
+
+seat practice-doppelganger
+suits: compare, practice, catch
+name: Two Takes
+user: Singers preparing for a performance
+setup: A singer lands the high note every time in the kitchen and never on stage.
+words: clip=take; clips=takes; moment=high note; maker=singer
+
+seat the-applause-accountant
+suits: compare, practice, find
+name: Crowd Control
+user: Comics working on timing
+setup: A comic tells the same joke on two nights and gets one laugh.
+words: clip=set; clips=sets; moment=punchline; maker=comic; noise=laughter
+
+seat across-the-gap
+suits: find, catch, keep
+name: First Light
+user: People who know birds by ear
+setup: A birder records the same hedge at dawn and wants to know who's new.
+words: clip=recording; clips=recordings; moment=first call; maker=birder; noise=traffic
+
+seat excuse-me-in-four-keys
+suits: compare, practice
+name: The Villain Edit
+user: Voice actors
+setup: A voice actor has to match an evil laugh they recorded three months and one cold ago.
+words: clip=take; clips=takes; moment=laugh; maker=actor
+
+seat sound-postcard
+suits: catch, keep, edit
+name: Kitchen Percussion
+user: People who drum on everything
+setup: A drummer wants to sample a biscuit tin before the biscuits run out.
+words: clip=sample; clips=samples; moment=hit; maker=drummer
+
+seat baby-steps
+suits: find, catch, keep
+name: First Words
+tone: grounded
+user: Parents recording a small person
+setup: A parent has two hours of babble, and somewhere in it is the first real word.
+words: clip=recording; clips=recordings; moment=first word; maker=parent; noise=washing machine
+
+seat engine-noise
+suits: catch, find
+name: It's Making That Sound Again
+tone: twisted
+user: Owners of an old car
+setup: The car makes a terrible noise that stops the moment a mechanic is listening.
+words: clip=recording; clips=recordings; moment=rattle; maker=driver; noise=road noise
+
+seat whale-karaoke
+suits: practice
+name: Whale Karaoke
+tone: wild
+user: People who sing at animals
+setup: You've been asked to sing backing vocals for a whale, and she's slow and very particular.
+words: clip=verse; clips=verses; moment=long note; maker=singer; noise=waves
+
+seat bell-tower
+name: Wrong Bell
+tone: twisted
+user: Bell ringers and their neighbors
+setup: One of the eight church bells is a little flat, and the whole village has a theory.
+suits: compare, find, practice
+words: clip=recording; clips=recordings; moment=strike; maker=bell ringer; noise=wind
+
+play blind-cut
+suits: compare
+name: Blind Cut
+do: Two {clips}, no labels. Switch between them mid-note until you have a favorite, and only then find out which it was.
+why: You decided which one was better before you pressed play. This makes you listen anyway.
+build: Load two, shuffle them, switch without a gap, and lock the choice before the names appear.
+test: Switch halfway through the {moment} and stay in time. Reveal the names only after choosing.
+session: Do five rounds and find out if you can really tell, or if you've been arguing about nothing.
+
+play line-it-up
+suits: compare
+name: Line It Up
+do: Tap the {moment} in each of the {clips}. They play back to back with that instant in exactly the same place.
+why: Once they line up, the difference stops being a feeling and starts being half a second.
+build: One mark in each recording and three seconds of playback either side.
+test: Mark two peaks at different times and check that both land at the same point.
+session: Line up ten in a row and hear it change from week to week.
+
+play seamless
+suits: keep, edit
+name: Seamless
+do: Draw a loop around the {moment}. Nudge the edges while it plays until you can't hear where it joins.
+why: Your ear finds the join before your eye does.
+build: Two draggable edges, constant playback, and a snap to the nearest quiet crossing.
+test: Move both edges without stopping. Reopen the loop and find it exactly where you left it.
+session: Collect a few that never end and layer them into something you'd leave on.
+
+play last-minute
+suits: catch
+name: The Last Minute
+do: It's always listening and always forgetting. Tap after something good happens and it keeps the minute you just heard.
+why: The {moment} never arrives when you've pressed record.
+build: A rolling minute in memory, one button, and nothing written to disk until you press it.
+test: Make a sound, wait forty seconds, tap, and find the sound in the saved file.
+session: End the week with six good minutes and no hours to search through.
+
+play hum-to-find
+suits: find, edit
+name: Hum to Find It
+do: Hum or tap the rhythm of the bit you want. It jumps to the places in the {clip} with the same pattern of loud and quiet.
+why: You know exactly how it goes and have no idea when it was.
+build: Compare the loudness shape of a short hum with the recording and list the best three.
+test: Tap a known rhythm and get its position in the top three. Tap nonsense and say nothing matched.
+session: Search a whole folder of {clips} by sound without naming a single file.
+
+play same-loudness
+suits: compare
+name: Same Loudness
+do: It plays both {clips} at the same loudness, because the louder one always sounds better, and that's cheating.
+why: You may have been choosing volume all this time.
+build: Measure both, turn the louder one down during playback, and leave the files alone.
+test: Compare a recording with a louder copy of itself. They should sound the same.
+session: Go back over old favorites and see which ones were only loud.
+
+play what-changed
+suits: compare, practice
+name: What Changed
+do: Subtract yesterday's {clip} from today's and listen to what's left.
+why: Everything you did the same disappears. What remains is the part to work on.
+build: Align two recordings, match their levels, and play the difference.
+test: Subtract a file from itself and hear silence. Add one click and hear only the click.
+session: Listen to the leftovers get quieter as the two versions close in on each other.
+
+play talk-over-it
+suits: compare, practice, find
+name: Talk Over It
+do: Listen back and say what you think out loud. Your comments stick to the exact second you made them.
+why: Notes written afterwards are tidier, and much less honest.
+build: Record a voice comment while the {clip} plays and pin it to the position where it started.
+test: Leave three comments, jump to the second, and hear it over the right moment.
+session: Send it to the {maker} as if you'd been sitting next to them.
+
+play shrinking-loop
+suits: practice
+name: Shrinking Loop
+do: Repeat the difficult part. Each time you get it right, the loop grows by one beat on either side.
+why: Playing the hard bar alone is easy. Getting into it and out of it is where it falls apart.
+build: One loop around the {moment}, a "got it" button, and edges that move outward.
+test: Press it three times and grow by three beats each side. Miss once and step back one.
+session: The loop swallows the whole piece, and you notice you've stopped being afraid of the middle.
+
+play one-minute-day
+suits: keep
+name: One-Minute Day
+do: Choose six short pieces and put them in order. You get one minute for everything, so every second you add takes one away.
+why: Cutting the best bit by a second is what makes room for the second-best.
+build: Six clips on one strip with a hard total of sixty seconds.
+test: Extend one and see the rest shrink in proportion. Never go over the minute.
+session: Make one a week. A year is under an hour, and you'll listen to all of it.
+
+play guess-the-gap
+suits: practice
+name: Hear the Gap
+do: It plays right up to the {moment}, goes silent, and picks up again after it. Fill the silence, then hear how long it really was.
+why: You always rush the pause. Now you can hear by how much.
+build: Mute a chosen section, record over it, and compare the lengths.
+test: Fill a four-second gap in three seconds and show one second early.
+session: Try longer silences until waiting stops feeling like a mistake.
+
+play without-the-noise
+suits: find, compare, keep
+name: Only the Noise
+needs: noise
+do: Drag one slider and the {noise} comes forward while everything else steps back. Drag it the other way to hear what it was hiding.
+why: You can't remove something well until you know what it sounds like alone.
+build: Learn the sound from two quiet seconds and split the recording around it.
+test: Mix a known tone with steady noise. Recover each one mostly alone at either end.
+session: Keep the cleaned version and the noise. The noise is often the better souvenir.
+
+play call-and-answer
+suits: practice
+name: Call and Answer
+do: It plays the {moment} and leaves you a gap the same length to answer. Then it plays both together.
+why: Singing along hides your mistakes. Answering puts them right next to the original.
+build: Play a phrase, record for the same length, then layer the two with a balance slider.
+test: Answer late by half a beat and hear the overlap in the playback.
+session: Keep your first answer and your fiftieth, and play them as a duet.
+
+play furthest-apart
+suits: compare, find, keep
+name: Furthest Apart
+do: Drop in a folder of {clips} and get back the two that sound least alike.
+why: The average one tells you nothing. The two extremes tell you what you're choosing between.
+build: Measure loudness, brightness and pace for each and find the widest pair.
+test: Add one very quiet file to ten similar ones and see it appear in the pair.
+session: Remove one, ask again, and work inwards until the last two are worth arguing about.
+
+twist hands-full
+rule: Your hands are busy, so everything has to work with one big button.
+test: Complete the main task without looking at the screen.
+
+twist original-safe
+rule: The original recording is never changed. Every edit is just a list of times.
+test: Edit, close, reopen, and check that the source file is identical.
+
+twist play-it-to-someone
+rule: The result should make sense to someone hearing it once, with no explanation.
+test: Play it to someone cold and ask them what they heard.
+
+twist bad-speakers
+rule: Check it on the worst speaker in the house before you call it finished.
+test: Switch to a narrow, tinny preview and still pick out the important part.

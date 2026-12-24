@@ -1,0 +1,407 @@
+seat retry-ledger
+suits: empty, queue, trust, lost
+name: Bench Time
+user: People who run a shared workshop
+setup: Forty people share one machine shop, and the good bench is always booked and usually empty.
+words: slot=bench; holder=member; staff=shop steward; things=tools; report=fault report; place=shop; hourly=yes
+
+seat the-spare-seat
+suits: empty, queue, lost, trust
+name: Dress Rehearsal
+user: Theater companies sharing one room
+setup: Two theater companies share one rehearsal room, two calendars and a box of swords.
+words: slot=room; holder=company; staff=stage manager; things=props; place=theater; hourly=yes; gather=yes
+
+seat build-weather
+suits: queue, lost, talk, trust
+name: Cold Storage
+user: Small growers sharing equipment
+setup: Eight small farms share one walk-in cooler, and something in there is always going off.
+words: slot=shelf; holder=grower; staff=co-op manager; things=crates; report=temperature reading; place=cooler; share=yes
+
+seat the-bureau-of-missing-socks
+suits: empty, talk, trust
+name: Haunted Housing
+user: Volunteer event organizers
+setup: A Halloween house runs on forty volunteer ghosts, and by nine o'clock three of them have lost their nerve.
+words: slot=shift; holder=ghost; staff=house manager; things=costumes; report=scare report; place=house; hourly=yes; gather=yes
+
+seat first-chair
+suits: queue, empty, trust, talk
+name: Open Kiln
+user: Community studio organizers
+setup: Local potters share one kiln, one waiting list and a great deal of anxiety.
+words: slot=firing; holder=potter; staff=kiln keeper; things=pots; report=breakage note; place=studio; share=yes; gather=yes
+
+seat encore
+suits: queue, talk, trust
+name: Fair Game
+user: Arcade owners
+setup: An arcade rents its cabinets by the hour, and everybody wants the same one.
+words: slot=cabinet; holder=player; staff=floor manager; things=tokens; report=stuck-button report; place=arcade; hourly=yes
+
+seat seed-library
+suits: lost, trust, talk
+name: Seed Money
+tone: grounded
+user: Volunteers at a neighborhood seed library
+setup: A seed library lends out packets in spring and hopes some come back in autumn.
+words: slot=garden bed; holder=gardener; staff=librarian; things=packets; report=harvest note; place=library; share=yes
+
+seat night-clinic
+suits: empty, talk, trust, lost
+name: Paws for Thought
+tone: grounded
+user: Foster coordinators at an animal rescue
+setup: An animal rescue moves thirty cats between foster homes with one spreadsheet and a lot of phone calls.
+words: slot=foster place; holder=foster home; staff=coordinator; things=carriers; report=health note; place=rescue
+
+seat piano-tuners
+suits: lost, queue, trust, empty
+name: Eighty-Eight Keys
+tone: twisted
+user: Piano movers and the towns that call them
+setup: Six town halls share one good piano, and nobody's sure where it is on a Tuesday.
+words: slot=concert date; holder=town hall; staff=piano mover; things=pianos; report=tuning note; place=county
+
+seat dragon-daycare
+suits: queue, talk, lost, trust
+name: Hot Desk
+tone: wild
+user: Fans of fantasy admin
+setup: A daycare for small dragons has nine perches, eleven dragons and one working sprinkler.
+words: slot=perch; holder=dragon; staff=keeper; things=fire blankets; report=scorch report; place=daycare; share=yes; hourly=yes
+
+seat ghost-post
+suits: lost, talk, trust
+name: Return to Sender
+tone: twisted
+user: People who like a system with a sense of humor
+setup: A post office for letters that were never sent has started getting replies.
+words: slot=mailbox; holder=letter writer; staff=postmaster; things=letters; report=delivery note; place=post office
+
+seat radio-hours
+suits: empty, queue, talk, trust
+name: Air Time
+tone: twisted
+user: Community radio volunteers
+setup: A community radio station has twenty shows, one studio and a presenter who's always late.
+words: slot=studio hour; holder=presenter; staff=station manager; things=recordings; report=listener message; place=station; hourly=yes
+
+seat village-hall
+name: Any Other Business
+tone: twisted
+user: People who run a village hall
+setup: One village hall hosts yoga, a brass band and a bitter feud about the chairs.
+suits: empty, queue, lost, trust, talk
+words: slot=hall hour; holder=club; staff=caretaker; things=chairs; report=complaint; place=hall; hourly=yes; gather=yes; share=yes
+
+seat costume-cupboard
+name: One Careful Dragon
+tone: twisted
+user: Amateur theaters that share costumes
+setup: Nine amateur theaters share one costume cupboard, and the good crown is never in it.
+suits: lost, trust, queue, talk
+words: slot=crown; holder=theater; staff=wardrobe keeper; things=costumes; report=repair note; place=cupboard
+
+play standby
+suits: empty
+name: Standby
+do: When a {slot} falls through, offer it to the first person who can actually get there in time. Everyone who said no keeps their place.
+why: Being next in line is worthless if you're an hour away.
+build: One cancellation, a waiting list with travel times, and an offer that expires.
+test: Skip someone who can't arrive in time, let the next offer lapse, and fill the {slot} with the third.
+session: Watch the empty hours shrink over a month, and see who has been skipped too often.
+
+play clean-swap
+suits: queue, empty
+name: Clean Swap
+do: Let two people trade. Neither {holder} gives anything up until both have said yes.
+why: The usual way leaves one person with nothing while the other thinks it over.
+build: Propose a trade, collect two approvals, and move both bookings in one step or not at all.
+test: Approve one side, withdraw the other, and find both original bookings untouched.
+session: Build up to three-way trades that no two people could have found by themselves.
+
+play early-finish
+needs: hourly
+suits: empty, queue
+name: Early Finish
+do: Finished early? Hand back the rest of your {slot} and someone nearby hears about it straight away.
+why: The last twenty minutes are worth nothing to you and a lot to somebody else.
+build: Split one booking at the current time and release only the unused part.
+test: Return the final hour of three. Keep the first two on record and fill the third.
+session: Show the hours given back each month, which is the friendliest number a schedule can have.
+
+play the-usual
+suits: queue, empty
+name: The Usual
+do: Regulars keep their usual {slot} without booking it. They only have to say when they aren't coming.
+why: The people who turn up every week shouldn't have to win the same race every week.
+build: One standing booking, one way to skip a date, and an opening that appears when they do.
+test: Skip one week, let someone else take it, and get the next week back automatically.
+session: See which habits have quietly lapsed and offer those places to someone new.
+
+play kind-reminder
+suits: empty
+name: The Kind Reminder
+do: Send a reminder that asks one question. Still coming? No answer by the deadline, and the {staff} gets a name to call.
+why: A machine that cancels people is efficient, and wrong about the one whose phone died.
+build: One message, two buttons, a deadline, and a short list of people worth a call.
+test: Answer yes, answer no, and stay silent. Only the silence should reach the {staff}.
+session: Learn how much warning people here really need, and stop nagging the ones who always come.
+
+play fair-share
+suits: queue
+name: Fair Share
+do: When two people want the same {slot}, it goes to whoever has had the least luck lately. Show both of them why.
+why: First come, first served rewards the person with the fastest thumbs.
+build: Two requests, a record of the last ten outcomes, and a one-line explanation of the decision.
+test: Give a tie to the person who lost last time. Swap their histories and get the other answer.
+session: Publish the record so anyone can check that the system isn't playing favorites.
+
+play try-before
+suits: queue
+name: First Time Here
+do: Hold back one {slot} a week for somebody who has never had one. If nobody claims it by the day before, it goes to everyone.
+why: A busy place fills up with the people who already know how it works.
+build: One protected opening, a check for first-timers, and a release time.
+test: Refuse a regular before the deadline, accept them after it, and let a newcomer in at any time.
+session: See how many first-timers came back, which tells you more than how full you were.
+
+play house-rules
+suits: queue, trust
+name: House Rules
+do: Write a rule in one sentence, then watch last month replayed as if it had been in force.
+why: Every rule sounds fair until you see whose evening it would have cancelled.
+build: One limit, thirty days of history, and a list of everything it would have changed.
+test: Set a limit of two a week and find exactly the third booking in each busy week.
+session: Try three versions with the whole group in the room before anyone has to enforce one.
+
+play where-is-it
+suits: lost
+name: Last Seen
+do: Scan a code when you take one of the {things} or put it back. Ask where it is and get a place, a time and a person.
+why: Nobody steals these. They just get put down somewhere sensible.
+build: One code, two actions, and a page that shows the last three places it was seen.
+test: Record a pickup without a return, then a sighting by someone else. Show the newer one first.
+session: Spot the shelf where everything ends up and move the hook there.
+
+play one-timeline
+suits: talk
+name: One Timeline
+needs: report
+do: Forty messages about the same problem become one thread, with the first {report} on top and the fix at the bottom.
+why: The tenth person to complain needs to know that it's in hand, not start again.
+build: Group new messages by the thing they mention and keep every original one tap away.
+test: Send three about one problem and one about another. Get two threads and lose nothing.
+session: Look back over a year and see which problem you keep fixing for a week.
+
+play quiet-hours
+suits: talk
+name: Quiet Hours
+needs: report
+do: Hold everything that can wait until morning. Wake the {staff} only for the kind of {report} they said was worth it.
+why: Send everything and people stop reading. Then the one that mattered goes unread too.
+build: Two levels, one list of exceptions, and a morning summary of what was held.
+test: Send one of each at midnight. Deliver one now and find the other in the summary at eight.
+session: Check the summary for anything that should have woken somebody, and move that line.
+
+play two-keys
+suits: trust
+name: Two Keys
+do: Some changes need a second person. Ask, and the {staff} sees exactly what will be different before saying yes.
+why: Most mistakes are obvious to the first person who wasn't making them.
+build: One proposed change, a before-and-after view, and an approval that only fits that version.
+test: Edit the request after it's approved and make sure the approval no longer counts.
+session: Keep the approvals as a short history of who decided what, and why.
+
+play undo-window
+suits: queue, empty
+name: Ten Minutes
+do: Every cancellation can be undone for ten minutes. The {slot} isn't offered to anyone else until the time is up.
+why: People cancel the wrong day all the time, and they notice straight away.
+build: Hold a cancelled booking, show the countdown, and restore it untouched on request.
+test: Undo at nine minutes and get it back. Try at eleven and see who has it now.
+session: Look at which mistakes get undone most, then fix the button that causes them.
+
+play double-tap
+touch: page
+suits: queue
+name: Double Tap
+do: On a bad connection people press the button three times. Count it once and give them the same receipt each time.
+why: An honest person with a weak signal looks exactly like someone booking three.
+build: Attach one request number per attempt and answer repeats with the original result.
+test: Send the same request three times, drop the first reply, and find one booking.
+session: Test it from the worst corner of the {place}, on the oldest phone anyone will lend you.
+
+play plan-b
+suits: queue, empty
+name: Plan B
+do: Ask people for their second choice as well. When something breaks, move everyone at once and tell each of them a single time.
+why: Fixing one booking at a time means some people get moved twice.
+build: Close one {slot}, use the second choices, and produce the fewest changes that work.
+test: Close the busiest one and compare your result with moving people one by one.
+session: Rehearse a bad day before there is one, and learn which closure would really hurt.
+
+play door-code
+touch: page
+suits: queue
+name: At the Door
+do: Every booking gets a short code that works once. The {staff} can check it with no signal at all.
+why: The one time you need the list is the time the internet goes down.
+build: Sign a code that includes the time, and check it on a device that's offline.
+test: Accept a good code, then refuse a reused one, an expired one and an altered one.
+session: Take today's list to the door in the morning and bring back who really came.
+
+play open-page
+touch: page, names
+suits: empty, queue
+name: Read the Room
+do: One public page shows what's free right now. No names, no login, readable from across the street.
+why: Most people only want to know if it's worth coming over.
+build: Show the state of every {slot} and nothing that identifies a {holder}.
+test: Compare the public page with the {staff} view and find no name, number or initials.
+session: Add the usual quiet times once there's a month of history to be honest about.
+
+play pass-it-on
+suits: trust, talk
+name: Pass It On
+do: The person leaving writes one line for the person arriving. It's shown once, at the moment it's useful.
+why: The most helpful thing anyone knows about a {slot} is what went wrong an hour ago.
+build: Ask for one line at the end of a booking and show it at the start of the next.
+test: Leave a note, skip an empty day, and show it to the next real person.
+session: Turn any note that appears three times into a sign on the wall.
+
+play lost-day
+suits: trust, lost
+name: The Lost Day
+do: Pick any day and play it back. See each {slot} fill, empty and change hands in the order it really happened.
+why: Two people remember that evening differently, and both of them are a bit right.
+build: Store each change as a line that's never edited, then rebuild one day from those lines.
+test: Rebuild the state at three times of day, including a minute before and after a disputed change.
+session: Use it to settle one argument, then to find the ten minutes when everything always goes wrong.
+
+play enough-hands
+needs: gather
+suits: empty, queue
+name: Enough Hands
+do: A session goes ahead when enough people have said yes. Until then nobody is committed and nothing gets cancelled.
+why: Everyone is waiting to see if everyone else is coming.
+build: Set a minimum, count the yeses privately, and confirm everybody at the same moment.
+test: Stop one short and commit no one. Add one more and confirm the whole group together.
+session: See which sessions nearly happened, and try those again at a better time.
+
+play long-memory
+suits: trust
+name: Long Memory
+do: Before you say yes to something, see how it went the last three times.
+why: Each time looks like a reasonable exception until you see them in a row.
+build: Match a new request with past ones from the same {holder} or for the same {slot}, and show the outcomes.
+test: Show three late returns next to the new request and none next to someone else's.
+session: Write down the exceptions that worked. Those are the real rules.
+
+play soft-close
+suits: queue
+name: Last Orders
+do: Nothing shuts suddenly. New bookings stop first, then changes, then everything, and each person sees only the next deadline.
+why: One big deadline makes everybody late in the same minute.
+build: Three cut-off times and one message that always names the next.
+test: Try to book after the first and change after the second. Refuse each with the reason.
+session: Move the three times until the last hour of the day gets boring.
+
+play borrowed-trust
+suits: trust, lost
+name: Vouched For
+do: A newcomer gets in when a member vouches for them. If something goes wrong, the member hears about it first.
+why: A form can't tell you if someone will look after the {things}. A friend can.
+build: One invitation that names who sent it, with a limit on how many can be open at once.
+test: Use an invitation twice and refuse the second. Report a problem and notify the right member.
+session: Let trusted newcomers vouch for others and watch how the {place} actually grows.
+
+play half-full
+needs: share
+suits: queue, trust
+name: Half Full
+do: Two half-empty bookings might fit together. Ask both, privately, and combine them only if they both like the idea.
+why: Nobody wants to be the one who says they'd rather not share.
+build: Find two compatible bookings, ask each side separately, and never reveal a no.
+test: Have one side decline and tell the other only that nothing changed.
+session: Remember which pairs worked and suggest them first next time.
+
+play second-look
+touch: page
+suits: trust, lost
+name: Before You Go
+do: On the way out, the {holder} takes one photo of how they left things. The next one to arrive sees it, and any argument is over before it starts.
+why: Everybody leaves it tidy, according to everybody.
+build: One photo at the end of a booking, shown at the start of the next with a time on it.
+test: Skip a photo and show that it's missing. Take two and show only the later one.
+session: Keep a week of them and delete the rest. The point is to stop checking.
+
+play small-ask
+needs: hourly
+suits: trust
+name: One Small Ask
+do: Each booking comes with one five-minute job for the {place}. Do it, or pass it to the next {holder} and let everyone see how far it has travelled.
+why: Big clean-up days fail. Five minutes from everyone doesn't.
+build: A list of small jobs, one attached to each booking, with done and pass buttons.
+test: Pass one job three times and show the count. Do it and give the next booking a different one.
+session: Retire any job that always gets passed. Somebody should be paid to do that one.
+
+play rain-check
+suits: queue, empty
+name: Rain Check
+do: If the {place} lets you down, you get a rain check with your name on it. It goes to the front of the line, once.
+why: Sorry is nice. A better place in the queue is an apology you can use.
+build: Issue one pass when the {staff} cancels a booking, and spend it on the next request.
+test: Use the pass and move ahead. Try it a second time and wait like everyone else.
+session: Count how many you've had to give out. That's the real state of the {place}.
+
+play busy-forecast
+suits: queue, empty
+name: Busy Forecast
+do: It guesses how full next week will be, and shows how wrong it was about last week right beside it.
+why: People trust a forecast that admits its mistakes, and they'll move a booking to dodge a crowd.
+build: Average the same weekday over the last month and print last week's miss next to it.
+test: Feed it four quiet Mondays and one festival. Predict quiet, then own up to the miss.
+session: Watch the peaks flatten as people pick the calm hours for themselves.
+
+play ask-around
+suits: talk
+name: Ask Around
+do: Somebody needs help with something odd. It asks the three people most likely to know, one at a time, and stops at the first yes.
+why: Asking the whole group gets you silence. Asking one person gets you an answer.
+build: Match a few words with what people have helped with before and ask them in order.
+test: Get a no, then a yes, and never bother the third person.
+session: Find out that somebody who never speaks up knows how to fix nearly everything.
+
+play closing-count
+suits: lost
+name: Closing Count
+do: At the end of the day it asks for one number. How many {things} are here right now? It only speaks up when the count is off.
+why: A full inventory gets done once a year. One number gets done every night.
+build: One question a day, an expected count, and a message when the two differ.
+test: Enter the right number and hear nothing. Enter one fewer and get the last person who had one.
+session: Go a month without a surprise, then raise the stakes and count something smaller.
+
+twist by-text
+touch: page
+rule: The whole thing has to work by text message, for people who will never install anything.
+test: Complete the main task from a plain phone using three messages.
+
+twist no-names
+touch: names
+rule: Nobody can see anyone else's contact details, including by accident.
+test: Read every message and page as another member and find no phone number or email.
+
+twist paper-copy
+rule: At eight every morning it prints one page that would get everybody through a day offline.
+test: Unplug the server and run the day from the printed page.
+
+twist two-languages
+rule: Everyone picks their own language, and one conversation can hold two.
+test: Start in one language, reply in another, and keep both people's times and names intact.
+
+twist forget-me
+rule: Anything older than a season is forgotten unless somebody chooses to keep it.
+test: Pass the cut-off, keep one record on purpose, and find the others gone.

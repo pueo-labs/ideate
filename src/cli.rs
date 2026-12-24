@@ -8,6 +8,7 @@ With local-ai: assist --idea CARD.json --model NAME:TAG [--locale TAG] [--resear
 --kind game|app|tool|service|firmware --platform ios,android --language rust,swift
 --scope quick|complex --die d6|d20 --prefer FAMILY --favorites LIST --exclude LIST --tone grounded|twisted|wild --stack ID --capability TAG --start language|platform|stack|name|constraint
 --seed N --index N --count 1..100 --format text|markdown|json|jsonl
+audit [filters] --seed N --count 200 checks for repeats and broken sentences
 hunt --max-attempts N   brief|validate --idea CARD.json   init --idea CARD.json --path NEW_DIR
 collection --format markdown | export --path NEW.json | import --path LIKES.json\nreview opens an interactive local session";
 fn json<T: serde::Serialize>(v: &T) -> Result<String, String> {
@@ -51,13 +52,16 @@ pub fn dispatch(args: &[String]) -> Result<String, String> {
         let ok = match key {
             "era" | "kind" | "platform" | "language" | "stack" | "capability" => matches!(
                 cmd,
-                "routes" | "roll" | "review" | "hunt" | "brief" | "batch"
+                "routes" | "roll" | "review" | "hunt" | "brief" | "batch" | "audit"
             ),
             "scope" | "die" | "favorites" | "exclude" | "prefer" | "family" | "seed" | "tone"
             | "start" => {
-                matches!(cmd, "roll" | "review" | "hunt" | "brief" | "batch")
+                matches!(
+                    cmd,
+                    "roll" | "review" | "hunt" | "brief" | "batch" | "audit"
+                )
             }
-            "count" => matches!(cmd, "roll" | "batch"),
+            "count" => matches!(cmd, "roll" | "batch" | "audit"),
             "top" => cmd == "batch",
             "take" | "images" | "image-port" => cmd == "curate",
             "index" => matches!(cmd, "roll" | "brief" | "hunt" | "init"),
@@ -169,6 +173,16 @@ pub fn dispatch(args: &[String]) -> Result<String, String> {
                 .collect::<Vec<_>>()
                 .join("\n")),
         };
+    }
+    if cmd == "audit" {
+        let count = number("count", 200)?.try_into().map_err(err)?;
+        let report = crate::audit::audit(filter, number("seed", 1)?, count)?;
+        let text = if fmt == "json" {
+            json(&report)?
+        } else {
+            report.to_string()
+        };
+        return if report.passed { Ok(text) } else { Err(text) };
     }
     let seed = number("seed", seed_now())?;
     let index = number("index", 0)?;

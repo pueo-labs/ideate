@@ -1,0 +1,218 @@
+seat the-last-order-book
+name: The Last Shift
+user: Players who like small stakes that feel enormous
+setup: You dispatch the last bus of the night, and two callers on opposite sides of town both need it.
+words: one=the nurse; two=the baker; ruling=route; proof=call log; crowd=night drivers
+
+seat the-correction-desk
+name: Public Record
+user: Mystery readers who check the footnotes
+setup: Two reporters disagree about what the mayor promised, and you have the damaged tape.
+words: one=the veteran; two=the intern; ruling=headline; proof=tape; crowd=readers
+
+seat one-more-stop
+name: The Crossing
+user: Readers who like a hard choice told quietly
+setup: You run the only ferry. The river is rising and there's room for the library or the harvest.
+words: one=the librarian; two=the farmer; ruling=last crossing; proof=cargo list; crowd=villagers
+
+seat meet-me-kal
+name: Lost in Subtitles
+user: Language puzzle readers
+setup: Two diplomats have each hired you to interpret the same border dispute.
+words: one=the ambassador; two=the general; ruling=treaty; proof=transcript; crowd=delegates
+
+seat the-evidence-suffix
+name: Under Oath
+user: Courtroom fiction readers
+setup: You interpret for a witness who will only speak in questions.
+words: one=the prosecutor; two=the defense; ruling=verdict; proof=testimony; crowd=jurors
+
+seat a-fan-with-an-alibi
+name: Home Crowd
+user: Sports fans who still argue about one match
+setup: A retiring referee wants you to announce who won a final that was played in thick fog.
+words: one=the home captain; two=the visiting captain; ruling=result; proof=match report; crowd=supporters
+
+seat four-lines-to-make-peace
+name: Double Booked
+user: People from large families
+setup: Two siblings have booked the same hall for rival family reunions, and you manage the hall.
+words: one=the older sister; two=the younger brother; ruling=booking; proof=guest list; crowd=cousins
+
+seat the-whole-thread
+name: Pinned Comment
+user: People who have regretted pressing send
+setup: Two former friends want you to moderate the last live stream of the channel they built together.
+words: one=the host; two=the editor; ruling=final post; proof=chat history; crowd=subscribers
+
+seat the-third-verdict
+name: Minor Deity
+user: Absurdist comedy fans
+setup: You're a small god with one cloud, and two villages have prayed for opposite weather on laundry day.
+words: one=the upper village; two=the lower village; ruling=forecast; proof=prayer book; crowd=worshippers
+
+seat terms-of-endearment
+name: Petty Cash
+user: Interactive comedy readers
+setup: The moon has sent an invoice for night lighting. The sun wants back pay. You keep the books.
+words: one=the moon; two=the sun; ruling=settlement; proof=invoice; crowd=stars
+
+seat dead-air
+name: Dead Letter
+user: Radio drama fans
+setup: You host a night show for two towns that share a frequency and haven't spoken since the flood.
+words: one=the caller from the hill; two=the caller from the harbor; ruling=last song; proof=old recording; crowd=listeners
+
+seat apartment-nine
+name: Thin Walls
+tone: grounded
+user: Readers who like people being difficult in small rooms
+setup: You're the new caretaker, and two neighbors each say the other one plays piano at three in the morning.
+words: one=the widow; two=the student; ruling=notice on the door; proof=complaint file; crowd=tenants
+
+seat royal-taster
+name: Second Helpings
+tone: twisted
+user: Players who like polite danger
+setup: You taste the king's dinner. Two cooks have each warned you about the other one's soup.
+words: one=the head cook; two=the pastry cook; ruling=menu; proof=recipe card; crowd=courtiers
+
+seat elevator-wedding
+name: Between Floors
+tone: wild
+user: Players who enjoy improvised comedy
+setup: You're officiating a wedding in a stuck elevator, and both best men have brought a speech.
+words: one=the loud best man; two=the sober best man; ruling=running order; proof=seating plan; crowd=guests
+
+play on-record
+name: On the Record
+do: Choose one sentence to write down. From then on everyone quotes it back at you, word for word, whether it still helps you or not.
+why: The line that wins this scene is the one you'll have to explain in the next.
+build: Two scenes and three possible sentences. Let {one} and {two} each quote the chosen line in their own favor.
+test: Record a different sentence and hear both arguments change around it.
+session: By the last scene you've got a small stack of your own words, and somebody has read all of them.
+
+play the-promise
+name: The Promise
+do: You can make exactly one promise, in private. Whoever gets it will use it at the worst possible moment.
+why: It buys you peace now and takes a choice away from you later.
+build: Offer the promise to {one} or {two}, then remove a different option from the final scene each way.
+test: Play it twice, promising a different person each time, and lose a different ending.
+session: Play again from the other side of the promise, knowing exactly what it cost.
+
+play half-the-message
+name: Half the Message
+do: You carry messages between {one} and {two}, but only half of each one fits. Choose which half arrives.
+why: Both halves are true. They just don't start the same argument.
+build: One message with two honest clauses, and a different reply to each.
+test: Pass on the first half, then replay with the second. The next demand should change completely.
+session: Read the full letters at the end, side by side with what you delivered.
+
+play say-nothing
+name: Say Nothing
+do: You can always answer with silence. The other person fills it with whatever they're most afraid of.
+why: Saying nothing is still an answer, and you don't get to pick what it means.
+build: One question, two spoken answers and a silence. Carry the assumption into the next scene.
+test: Stay quiet once and see {two} act on something you never said.
+session: Learn what each person hears in a silence, then start choosing when to leave one.
+
+play cutting-room
+name: Cutting Room
+do: Cut the {proof} down to three lines. Everybody will read what you kept, and somebody will notice what you didn't.
+why: Leaving a line out is a decision, and it has your name on it.
+build: Eight lines, three slots, and one reader who knows the original.
+test: Drop the line that embarrasses {one} and get asked about it. Keep it and face the other question.
+session: Edit three rounds as the story grows, with less room each time.
+
+play cut-in
+name: Cutting In
+do: People talk whether you're ready or not. Interrupt at any word, and what they've said so far is all that was ever said.
+why: Wait for the useful part and you'll also hear the part you can't unhear.
+build: One speech that means three different things depending on where it stops.
+test: Interrupt early, late and never. Continue the scene from exactly the words that got out.
+session: The final conversation is made from sentences you didn't let people finish.
+
+play small-talk
+name: Small Talk
+do: You're only allowed to ask about ordinary things. Lunch, the weather, a coat. The truth is in what doesn't match.
+why: Asking directly would be easier, and it's the one thing that would make everyone careful.
+build: Four harmless questions each for {one} and {two}, with one pair of answers that can't both be true.
+test: Ask about two unrelated things and find nothing. Ask both about the same meal and catch it.
+session: Fill a notebook of small facts and decide which contradiction is worth bringing up.
+
+play the-other-chair
+name: The Other Chair
+do: Play the evening as yourself. Then play it again as {two}, hearing everything you said the first time.
+why: You wrote your own opposition, and you were more convincing than you meant to be.
+build: One conversation with three choices, saved and replayed with the player in the other seat.
+test: Be kind on the first pass and cruel on the next. Check the second evening quotes the right one.
+session: Swap back and forth until there's a version both of you could live with.
+
+play favor-bank
+name: Favor Bank
+do: Every bit of help costs a favor, and you decide who you'd rather owe. They'll all collect on the same night.
+why: The cheapest favor today comes from the person you least want to say yes to tomorrow.
+build: Three problems, two possible helpers for each, and one evening when the debts come due.
+test: Owe everything to {one} and get a single large demand. Spread it around and get three small ones at once.
+session: Try for an ending where you owe nobody, then find out who you had to disappoint.
+
+play apology-draft
+name: Fourth Draft
+do: Write the apology. Each draft lets you change one phrase, and {one} reads over your shoulder.
+why: Fixing the line that stings usually breaks the one that was working.
+build: Four phrases with three wordings each, and a reaction to the whole thing after every change.
+test: Improve every phrase on its own and end up with something nobody believes.
+session: Keep the abandoned drafts. The last scene lets you send one of those instead.
+
+play last-to-speak
+name: Last to Speak
+do: You don't get a vote. You only decide who speaks last, and the {crowd} remember whatever they heard most recently.
+why: The best speaker is wasted going first, and the angriest one is dangerous going last.
+build: Three speakers, one listener whose view shifts with each, and six possible orders.
+test: Swap the last two speakers and get a different {ruling}.
+session: Run a week of these evenings until people work out what you're doing with the list.
+
+play tone-of-voice
+name: Tone of Voice
+do: You can't change a word of what they say. You can only choose how it's delivered, warm, flat or furious.
+why: The same sentence is an offer or a threat, and you're the one saying it.
+build: One line, three deliveries, and three different replies from {two}.
+test: Deliver a kind sentence coldly and watch it land as an insult.
+session: By the end each side has a voice you gave them, and they've started to live up to it.
+
+play the-rumor
+name: The Rumor
+do: Tell one person one thing. It comes back to you through the {crowd}, slightly different each time.
+why: You can't correct a rumor. You can only start another one and hope they meet.
+build: Pass one sentence through four people who each change a single detail in character.
+test: Start it with {one} and then with {two}. Compare what reaches you at the end.
+session: Learn who exaggerates and who leaves things out, then plan a rumor that arrives as the truth.
+
+play plain-evidence
+name: Two Copies
+do: There are two copies of the {proof} and they don't match. You can show each person only one of them.
+why: Whoever sees the wrong copy will be right to be furious later.
+build: Two versions that differ in one line, two readers, and a final scene where they compare.
+test: Show both people the same copy, then different ones. The comparison should go very differently.
+session: Trace the difference back to the person who made it, with one side already set against you.
+
+twist three-exchanges
+rule: You get three exchanges, and then everyone has to live with it.
+test: End the scene after the third reply, finished or not.
+
+twist losing-side
+rule: The last scene is played by whoever got the worse deal.
+test: Reach both outcomes and check the final speaker changes.
+
+twist one-correction
+rule: Somebody reads the whole thing back at the end and may correct one line.
+test: Offer a correction that contradicts an earlier line and change the ending because of it.
+
+twist nobody-asks
+rule: One person knows something important and will only say it if asked.
+test: Finish without asking and reveal what was missed. Ask, and use it.
+
+twist next-morning
+rule: Then it's the next morning, and you find out who slept.
+test: Show a different morning for two different outcomes.

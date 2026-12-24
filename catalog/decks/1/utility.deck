@@ -1,0 +1,353 @@
+seat where-was-i
+name: Dawn Chorus
+user: People who record birds before breakfast
+setup: A field recordist has one chance to catch the dawn chorus before the park opens.
+words: kit=recording kit; job=setup; deadline=sunrise; options=listening spots
+
+seat borrowed-back
+name: Repair Friday
+user: Volunteers at a repair café
+setup: Volunteers pack a whole repair café into a hatchback every Friday.
+words: kit=repair kit; job=setup; crew=volunteers; item=soldering iron; deadline=opening time
+
+seat packed-twice
+name: Three Cars
+user: Friends who camp together
+setup: Three friends split one camping trip across three cars and a group chat.
+words: kit=camp kitchen; crew=friends; options=campsites; item=stove; deadline=departure; cost=shared gear
+
+seat small-print
+name: Rush Order
+user: Food stall owners
+setup: A noodle stall moves to a different market every week, and every market has different sockets.
+words: kit=stall kit; job=setup; crew=cooks; options=pitches; deadline=opening bell; item=burner
+
+seat previously-on
+name: Pilot Season
+user: Podcasters without a studio
+setup: Two podcasters record in borrowed rooms with whatever fits in a backpack.
+words: kit=studio bag; job=soundcheck; options=episode ideas; crew=co-hosts; item=microphone
+
+seat meeting-tax
+name: The Long Table
+user: Supper club hosts
+setup: A supper club turns a different borrowed room into a restaurant once a month.
+words: kit=kitchen kit; job=service; crew=hosts; options=menus; deadline=first course; cost=ingredients
+
+seat the-drawer-of-many-cables
+name: Cable Salad
+user: Bands without a roadie
+setup: A band has to rebuild last night's stage in a room with half the sockets.
+words: kit=stage rig; job=soundcheck; crew=bandmates; item=amp; deadline=doors; options=set lists
+
+seat recipe-witness-protection
+name: One Folding Table
+user: Pop-up shop owners
+setup: A pop-up bookshop gets one folding table and a very long festival day.
+words: kit=table display; job=setup; options=books; deadline=gates; item=card reader
+
+seat the-council-of-tiny-tasks
+name: Next Wedding Please
+user: Wedding photographers
+setup: A photographer has nine minutes to pack up before the next wedding party walks in.
+words: kit=camera bag; job=pack-down; deadline=next booking; item=lens; options=group shots
+
+seat the-department-of-unfinished-business
+name: The Department of Rain
+user: Backstage crews
+setup: A theater crew has to make it rain indoors without soaking the front row.
+words: kit=rain rig; job=scene change; crew=stagehands; deadline=curtain; item=pump
+
+seat the-museum-of-things-i-almost-bought
+name: Emergency Trousers
+user: Costume crews
+setup: A costume crew runs a backstage repair desk for split seams at the worst possible time.
+words: kit=repair kit; job=quick change; crew=dressers; item=sewing machine; deadline=curtain
+
+seat trial-by-fridge
+name: Jar Jury
+user: People who take pickles seriously
+setup: A traveling pickle contest fits its entire judging panel and forty jars into one van.
+words: kit=tasting station; crew=judges; options=pickles; job=judging; cost=prizes
+
+seat names-as-given
+name: Volcano Day
+user: Teachers running a science fair
+setup: A school runs its science fair in an empty gym, and eleven of the projects are volcanoes.
+words: kit=demo station; crew=teachers; job=setup; deadline=parents' hour; item=projector
+
+seat the-cordel-line
+name: On the Line
+user: Street poets and small presses
+setup: A street poet sells tiny books from a clothesline tied between two chairs.
+words: kit=book stall; options=poems; cost=printing; job=setup
+
+seat the-almost-dictionary
+name: Museum of One
+user: Curators on the road
+setup: A curator takes one precious object to a different classroom every week.
+words: kit=travel case; job=handover; item=mask; deadline=first bell; options=stories
+
+seat out-of-office-for-objects
+name: Dinosaur Logistics
+user: Parade crews
+setup: A parade crew has to fit a twelve-foot dinosaur through a series of very small doors.
+words: kit=puppet rig; crew=puppeteers; job=assembly; options=routes; deadline=parade; item=tail
+
+seat last-box
+name: First Night
+user: People moving house
+setup: A family wants to survive the first night in a new flat without opening a second box.
+words: kit=first-night box; crew=family; job=move; deadline=bedtime; item=kettle; cost=takeaway
+
+seat bad-influence
+name: The Quiet Set
+user: Drummers with neighbors
+setup: A drummer lives in an apartment and would like to keep living there.
+words: options=practice times; crew=neighbors; item=practice pad
+
+seat time-capsule
+name: Sunset Showing
+user: Community cinema crews
+setup: A community cinema turns an empty lot into a movie theater by sunset.
+words: kit=projection booth; crew=ushers; options=films; deadline=sunset; job=setup; item=projector; cost=film license
+
+seat allotment
+name: Forty Zucchini
+tone: grounded
+user: Gardeners with generous neighbors
+setup: Six neighbors share one vegetable patch, and in August everybody has forty zucchini.
+words: crew=neighbors; options=crops; job=watering; item=hose; cost=seeds; deadline=first frost
+
+seat parents-band
+name: Second Childhood
+tone: grounded
+user: Adults learning an instrument
+setup: Four parents have started a band and can only rehearse when nobody's child is ill.
+words: crew=bandmates; options=songs; deadline=school fair; item=drum kit; cost=rehearsal room
+
+seat grandmas-kitchen
+name: A Pinch of That
+tone: twisted
+user: Families trying to save a recipe
+setup: Grandma cooks from memory, measures in handfuls and denies leaving anything out.
+words: job=recipe; options=dishes; item=good pan; deadline=Sunday lunch
+
+seat shared-sofa
+name: House Meeting
+tone: twisted
+user: Housemates who are still friends
+setup: Five housemates own one good chair, one bad vacuum cleaner and eleven kinds of mustard.
+words: crew=housemates; options=chores; item=good chair; cost=groceries; job=cleaning
+
+seat pub-quiz
+name: Team Name Pending
+tone: wild
+user: Regulars at a pub quiz
+setup: A quiz team has come second for six years and has started to blame the seating plan.
+words: crew=teammates; options=answers; deadline=last round; cost=bar tab; item=lucky pen
+
+play one-bag
+name: One Bag
+do: Give everything in the {kit} a size and a job. Shrink the bag until it fits, then see which jobs you can no longer do.
+why: You don't miss an item. You miss the thing it was quietly doing for you.
+build: Eight items, one capacity, and a list of jobs that dims as you remove things.
+test: Take out one bulky item that did two jobs, then win one back with something smaller.
+session: Keep the version that worked. Start from it next time and argue with only one item.
+
+play weak-link
+name: Weak Link
+do: Join each item to whatever it can't work without. Pull one piece out of the {kit} and watch what goes dark.
+why: It's never the expensive thing that stops the show. It's the adapter.
+build: Draw links between items and grey out everything downstream of a missing one.
+test: Chain three items, remove the middle one, then add a spare and bring the last one back.
+session: Find the single piece that would sink the day and pack two of it.
+
+play packed-backwards
+needs: kit
+name: Packed Backwards
+do: Walk through the {job} once and tap each thing as you need it. The app turns that around, so the first thing you'll want goes in last.
+why: You always pack in the order you think of things and unpack in the order you need them.
+build: Record a sequence of taps and reverse it into a packing list.
+test: Move one step earlier and see its item rise to the top of the bag.
+session: Each trip corrects the order a little until nobody has to dig.
+
+play came-home-unused
+needs: kit
+name: Came Home Unused
+do: Afterwards, tap what never left the bag and what you had to borrow. The next list starts with those two facts.
+why: Lists only ever grow, because nobody writes down what they didn't need.
+build: Two taps per item after a trip, and a suggestion for the next one.
+test: Leave something unused twice and suggest dropping it, unless it's marked for emergencies.
+session: After five trips the list is shorter, and you know why each thing is on it.
+
+play lay-it-out
+name: Lay It Out
+do: Lay the {kit} on the floor and take one photo. On the way home, tap the shapes you can see and find the gap.
+why: You can't remember what's missing. You can see where it was.
+build: Draw outlines over a photo, name them, and tick them off against the same picture later.
+test: Leave two items untapped and get back exactly those two, each circled in the photo.
+session: The photo becomes the packing list, and nobody has to read anything.
+
+play the-veto
+touch: sofa
+name: The Veto
+do: Nobody votes for anything. Each person crosses out one of the {options} they can't live with, and you do whatever is left.
+why: Finding something everyone loves takes all night. Finding what nobody hates takes a minute.
+needs: crew
+build: A list, one veto each, taken in turn on a single screen that gets passed around.
+test: Cross out all but one and stop. If the vetoes run out early, pick among what survived.
+session: Remember who gave way last time and let them go last, when the veto is worth the most.
+
+play coin-in-the-air
+touch: sofa
+name: Coin in the Air
+do: Stuck between two {options}? It flips a coin, then hides the answer and asks which side you were hoping for.
+why: You already know. You just needed something to disagree with.
+build: Two choices, one flip, and a pause before the result where you say what you want it to be.
+test: Pick your hope before the reveal and save that, whatever the coin said.
+session: Look back after a month at how often you overruled the coin, and how that went.
+
+play good-enough
+touch: sofa
+name: Good Enough
+do: Write down what good enough looks like before you see the {options}. The first one that passes, wins, and the search is over.
+why: The fifth hour of looking is never about finding something better.
+build: Three requirements, one candidate at a time, and a clear stop at the first pass.
+test: Pass the fourth of six candidates and never show the last two.
+session: Check back later. If the winner disappointed you, fix the requirements, not the choice.
+
+play backdated
+name: Backdated
+do: Start at {deadline} and work backwards. Each step pushes the one before it earlier, until you find out when you should have started.
+why: Plans made forwards always fit. Plans made backwards tell you the truth.
+build: Four steps with lengths, laid out in reverse from a fixed time.
+test: Stretch the last step by an hour and see the first one move by an hour.
+session: Fill in how long things really took. The next plan starts from those numbers.
+
+play point-of-no-return
+name: Last Chance to Cancel
+do: Mark the moment each part of the plan can't be undone. It warns you just before those, and leaves you alone the rest of the time.
+why: You don't need twelve reminders. You need the two that come before a door closes.
+needs: deadline
+build: A plan with six steps, two of them permanent, and a warning only for those two.
+test: Move {deadline} by a day and shift the warnings. Stay silent for the other four steps.
+session: See the whole plan as doors that are still open, and close them on purpose.
+
+play stranger-proof
+name: Stranger-Proof
+do: Explain the {job} in six photos with one line each. Then hand it to someone who has never seen it done, and say nothing.
+why: You'll find out which step you've been doing without knowing it.
+build: Six slots, a camera, one line of text each, and a big button for "I got stuck here."
+test: Have a newcomer get stuck once. Mark that step and split it in two.
+session: Keep handing it to new people until the stuck button goes a whole day unpressed.
+
+play half-the-time
+name: Half the Time
+do: Decide now what you'd skip if the {job} had to be done in half the time. When it goes wrong, press one button and get the short version.
+why: The middle of a crisis is a terrible place to choose priorities.
+build: One list, a keep-or-skip mark on every step, and a switch between the two versions.
+test: Switch halfway through and keep the steps you've already finished.
+session: Try the short version on a good day. Some of what you skipped never comes back.
+
+play whose-turn
+touch: sofa
+name: Whose Turn
+do: It keeps track of who did the {job} last and how much of a pain it was. Then it suggests the next person, and says why.
+why: Taking turns is only fair if every turn is the same size, and they never are.
+needs: crew
+build: One job, a list of {crew}, and one tap for easy, normal or awful after each go.
+test: Give someone two awful turns and skip them for the next one.
+session: Look at the last ten turns together. It's shorter than the argument.
+
+play quiet-yes
+touch: sofa
+name: Quiet Yes
+do: Ask the {crew} something awkward. Everyone answers in private, and you only hear back if it's a yes from all of them.
+why: One person's no shouldn't have to be announced, or explained.
+build: One question, private answers, and a single result that never says who or how many.
+test: Collect all but one yes and report only that it isn't happening.
+session: Use it for the small things people put up with, which is where it turns out to matter.
+
+play on-loan
+name: On Loan
+do: Lend the {item} and it asks you both for one photo. When it comes back you see the two pictures side by side.
+why: Nobody wants to mention the scratch. The photos already have.
+build: Two photos, two dates, one name, and a gentle nudge when it's been a while.
+test: Lend it twice to different people and keep each set of photos with the right one.
+session: Build a short history of where the {item} has been and who brings things back better than they left.
+
+play cost-per-smile
+touch: sofa
+name: Worth It
+do: Split what you spent on the {cost} by how many times it was actually good. The number changes every time you use it.
+why: The bargain you never touch costs more than the extravagance you use every week.
+build: One price, one button for "that was worth it", and a running cost for each good time.
+test: Press it four times on something that cost forty and show ten.
+session: Sort by the real price at the end of the year and see what to do more of.
+
+play even-enough
+touch: sofa
+name: Even Enough
+do: One person pays for the {cost}, then another, then another. It never asks for money. It just says whose round it is.
+why: Splitting everything exactly is accurate, and a bit cold.
+needs: crew
+build: Record who paid and roughly how much, then name the person who is furthest behind.
+test: Pay a large one and get skipped for the next two small ones.
+session: Stay within one round of each other for a year without anyone sending an invoice.
+
+play say-it-once
+name: Say It Once
+do: Record yourself doing the {job} and talking through it. Tap whenever you say something that matters, and those become the instructions.
+why: You explain things best while your hands are busy, and never when you sit down to write.
+build: One recording, a mark button, and ten seconds of audio kept around each mark.
+test: Mark five moments and play back only those, in order, with the right start.
+session: Hand someone two minutes of you instead of a page nobody finishes.
+
+play the-swap
+name: The Swap
+do: Two {crew} trade jobs for a day. Each leaves the other three notes, sealed until the moment they're needed.
+why: You don't know what you know until someone else has to do it.
+needs: crew
+build: Three notes with a time or a step attached, each opened only when it arrives.
+test: Open a note early and get refused. Reach its step and see it appear.
+session: Compare what you were warned about with what actually surprised you, and swap back wiser.
+
+play two-lists
+touch: sofa
+name: Two Lists
+do: You each put the {options} in order without looking. It shows only where you disagree most.
+why: You'll spend an hour discussing the thing you already agree about if nobody stops you.
+build: Two private rankings and one screen with the single biggest difference.
+test: Reverse two items in the middle and one from the ends. Show the one from the ends.
+session: Settle one disagreement at a time and stop when the rest don't matter.
+
+play last-seen-with
+name: Last Seen With
+do: Take a photo of the {item} wherever you put it down. When you can't find it, you get the last three places, newest first.
+why: You weren't careless. You put it somewhere sensible, and then forgot which sensible.
+build: One button that saves a photo and a time, with no naming or sorting.
+test: Save four places and show the newest three without any typing.
+session: After a month you'll see where it wants to live. Put a hook there.
+
+twist one-card
+rule: The result has to fit on one card you could hand to a helper.
+test: Print eight items on a card without shrinking the longest one.
+
+twist no-signal
+touch: sofa
+rule: Most of this happens somewhere with no signal.
+test: Do the whole thing in airplane mode, then reconnect and lose nothing.
+
+twist wet-hands
+touch: sofa
+rule: You'll be using it with wet hands, in a hurry.
+test: Finish the main task with a knuckle, using three large buttons.
+
+twist nobody-signs-up
+rule: Nobody else should need an account, or the app.
+test: Share the result as something a person can read on any phone.
+
+twist for-one-year
+rule: On the same day next year, it shows you how you did it last time.
+test: Move the date forward a year and bring back the right one.

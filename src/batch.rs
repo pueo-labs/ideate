@@ -224,16 +224,11 @@ pub fn finalists(dir: &Path) -> Result<Vec<Card>, String> {
 }
 
 // Rules can change the stakes while leaving the underlying experience identical.
-// Use the original scene ID, including hyphens, and the complete product outline.
+// Compare the setting and the complete product outline.
 fn dimensions(c: &Card) -> [&str; 7] {
-    let scene = c
-        .idea
-        .strip_prefix("mix-")
-        .and_then(|s| s.rsplitn(3, '-').nth(2))
-        .unwrap_or(&c.idea);
     [
         &c.family,
-        scene,
+        c.setting(),
         &c.product,
         &c.title,
         &c.tone,

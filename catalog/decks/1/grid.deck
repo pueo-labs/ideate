@@ -1,0 +1,413 @@
+seat last-train-across
+name: Tide Tables
+user: People who plan the walk home before the walk out
+setup: Lead a survey team off a salt marsh before the tide takes the causeway.
+words: hero=survey team; goal=causeway; place=marsh; fade=mudbanks; flow=tide; load=sample crate; trail=footprints; supply=daylight
+
+seat the-long-way-home
+name: Night Mail
+user: Winter puzzle players
+setup: Take a mail sled between cabins on a lake that has started to thaw.
+words: hero=sled; goal=last cabin; place=lake; fade=ice sheets; flow=wind; load=mail sack; pair=lead dog; supply=lamp oil
+
+seat two-shifts
+name: Fire Tower
+user: Hikers who read the map twice
+setup: Get a trail crew up to a fire lookout with smoke already on the ridge.
+words: hero=crew; goal=lookout; place=ridge; flow=wind; load=water pump; block=fallen log; supply=water; pair=scout
+
+seat quiet-car
+name: Platform Six
+user: Commuters with opinions about luggage
+setup: Get a tuba player across a packed station before the orchestra's train leaves.
+words: hero=tuba player; goal=platform; place=station; crowd=commuters; load=tuba; lock=ticket gate; watcher=ticket inspector
+
+seat alibi-engine
+name: Case Closed
+user: Stealth fans who prefer talking their way out
+setup: Sneak a detective back into the museum she just sealed as a crime scene.
+words: hero=detective; goal=back door; place=museum; watcher=night guard; lock=gallery door; block=display case; trail=dusty prints; turn=revolving door
+
+seat exit-interview
+name: Dungeon Union
+user: Strategy players on the monsters' side
+setup: Walk a striking skeleton crew out of the dungeon before the heroes clock in.
+words: hero=shop steward; goal=front gate; place=dungeon; pair=nervous skeleton; watcher=paladin; lock=portcullis; crowd=skeletons; supply=torchlight
+
+seat small-claims-dungeon
+name: Court Order
+user: Turn-based players who enjoy paperwork
+setup: Serve a summons to a baron whose entire castle is pretending to be out.
+words: hero=process server; goal=baron; place=castle; watcher=butler; lock=drawbridge; block=suit of armor; crowd=footmen; turn=secret panel
+
+seat reverse-archaeology
+name: Dig Site
+user: Players with a soft spot for petty academics
+setup: Wheel a barrow of priceless rubble past a camp of rival archaeologists.
+words: hero=digger; goal=museum truck; place=dig; watcher=rival professor; load=wheelbarrow; trail=wheel tracks; block=crate; fade=trench planks
+
+seat lost-and-foundry
+name: Keep It Lit
+user: Players who like one fragile thing and a long walk
+setup: Carry the last hot coal across a flooded forge to relight the furnace.
+words: hero=smith; goal=furnace; place=forge; flow=floodwater; load=coal; block=anvil; supply=heat; turn=sluice gate
+
+seat conservation-of-trouble
+name: Fault Line
+user: Warehouse puzzle players
+setup: Steer a repair drone through a warehouse whose shelves rearrange themselves.
+words: hero=drone; goal=broken conveyor; place=warehouse; block=shelf; turn=conveyor corner; supply=battery; crowd=forklifts; load=spare motor
+
+seat the-floor-is-soup
+name: Soup Kitchen
+user: Players who take a silly premise seriously
+setup: Ferry one dry crouton across an ocean of chowder.
+words: hero=crouton; goal=far rim; place=bowl; fade=crackers; flow=swirl; watcher=spoon; block=potato; pair=oyster cracker
+
+seat the-homeowners-association-at-the-end-of-the-world
+name: Lawn Patrol
+user: Suburban stealth players
+setup: Get an unlicensed flamingo across a suburb governed by garden gnomes.
+words: hero=flamingo; goal=cul-de-sac; place=suburb; watcher=gnome; block=hedge pot; trail=webbed prints; crowd=sprinklers; lock=picket gate
+
+seat please-haunt-responsibly
+name: Rent Control
+user: Stealth players who like an awkward social situation
+setup: Walk a ghost through her own open house without meeting the estate agent.
+words: hero=ghost; goal=attic; place=house; watcher=estate agent; crowd=house hunters; block=armchair; trail=cold spots; turn=hall mirror
+
+seat continental-breakfast
+name: Room Service
+user: Slow strategy fans
+setup: Push a breakfast cart across a hotel built on drifting ice floes.
+words: hero=waiter; goal=honeymoon suite; place=hotel; fade=floes; flow=current; load=breakfast cart; supply=hot coffee; crowd=penguins
+
+seat thermostat-sideways
+name: Frozen Assets
+user: Logic players fond of nonsense
+setup: Smuggle a hot pie through a freezer patrolled by vegetables.
+words: hero=pie; goal=oven door; place=freezer; watcher=carrot; trail=melted puddles; block=ice tray; supply=warmth; crowd=peas
+
+seat the-buggy-whip-pivot
+name: Horseless
+user: Players who enjoy being early to a bad idea
+setup: Deliver the first motor car through streets that still belong to horses.
+words: hero=driver; goal=showroom; place=old town; crowd=horses; supply=petrol; trail=tire ruts; watcher=constable; turn=tram switch
+
+seat market-day-math
+name: Green Lane
+user: Players who like tidy routes through untidy places
+setup: Drive a produce cart to its stall after the market has already opened.
+words: hero=cart; goal=stall; place=market; crowd=shoppers; load=melon stack; block=fruit crate; lock=side gate; pair=runaway goat
+
+seat the-unread-republic
+name: Spam Run
+user: Strategy players with too much mail
+setup: Smuggle one honest invitation through an inbox run by an overzealous filter.
+words: hero=invitation; goal=inbox; place=mail server; watcher=filter; crowd=newsletters; lock=quarantine folder; pair=attachment; turn=forwarding rule
+
+seat the-lost-dimension
+name: Heavy Feelings
+user: Block-pushing puzzle fans
+setup: Drag a crate of regrets out of a storage unit that charges by the sigh.
+words: hero=mover; goal=loading bay; place=storage unit; load=crate of regrets; block=memory box; supply=patience; lock=roller door; trail=scuff marks
+
+seat paint-thief
+name: Touch Up
+user: Puzzle players who touch the art
+setup: Walk a restorer out of a gallery where she has just varnished the floor.
+words: hero=restorer; goal=doorway; place=gallery; trail=wet footprints; fade=dry patches; block=plinth; watcher=curator; turn=partition wall
+
+seat lighthouse-stairs
+name: Light Duty
+tone: grounded
+retro: yes
+user: Players who like a small place with one job
+setup: Climb a lighthouse in a storm to relight the lamp before the fishing boats turn in.
+words: hero=keeper; goal=lamp room; place=lighthouse; fade=rotten steps; supply=matches; lock=storm door; flow=gale; load=oil can
+
+seat museum-of-bees
+name: Hive Mind
+tone: twisted
+retro: yes
+user: Players who like a system to outwit
+setup: Return a queen bee to a hive that has elected somebody else.
+words: hero=queen; goal=throne cell; place=hive; crowd=workers; watcher=pretender; trail=honey drips; lock=wax seal; pair=loyal drone
+
+seat sock-drawer
+name: Loose Change
+tone: twisted
+retro: yes
+user: Players who enjoy an unreasonable scale
+setup: Get a dropped coin out from under the sofa before the vacuum cleaner wakes up.
+words: hero=coin; goal=carpet edge; place=sofa; watcher=vacuum; block=crumb; trail=dust tracks; crowd=dust bunnies; turn=loose spring
+
+seat night-train
+name: Sleeper Car
+tone: twisted
+retro: yes
+user: Players who like polite trespassing
+setup: Return a sleepwalker to the right bunk on a night train without waking anyone else.
+words: hero=conductor; goal=right bunk; place=train; pair=sleepwalker; watcher=nosy passenger; lock=carriage door; crowd=rolling suitcases; flow=sway
+
+seat glacier-post
+name: Cold Call
+tone: twisted
+retro: yes
+user: Players who enjoy a delivery nobody asked for
+setup: Deliver a telephone to the last house on a glacier that is quietly leaving town.
+words: hero=engineer; goal=last house; place=glacier; fade=snow bridges; load=telephone; trail=cable; supply=battery; flow=glacier
+
+play follow-the-leader
+name: Follow the Leader
+do: The {watcher} copies your last move, one turn late. March it into a corner, then slip past while it's busy obeying.
+why: Every step you take is also an order, so the quickest route for you is rarely the one that moves the {watcher}.
+build: One six-by-six room, one {watcher} that repeats your previous move, and walls that can stop it.
+test: Walk straight for the {goal} and get blocked. Then use a wall to put the {watcher} one step out of sync and get through.
+session: Work through a run of rooms that each give the {watcher} one new reason to stop. By the end you're steering two of them at once.
+
+play blind-side
+name: Blind Side
+do: The {watcher} only turns when it catches a glimpse of you. Show yourself here so it's facing the wrong way over there.
+why: Being seen is the tool. Hiding perfectly leaves the {watcher} looking exactly where you need to go.
+build: Give the {watcher} a straight line of sight and let one glimpse turn it. Draw the line on the floor.
+test: Sneak past unseen and find the exit watched. Get spotted once on purpose and leave behind its back.
+session: Plan a route through a string of rooms where each glimpse carries over, so the way you leave one decides what's watching in the next.
+
+play burnt-bridges
+name: Burnt Bridges
+touch: ground
+do: The {fade} give way the moment you leave them. Cross the whole {place} without needing any of them twice.
+why: The short way across uses up the ground you need for the turn at the end.
+build: Lay twelve {fade} and remove each one behind the {hero}. Mark the ones about to go.
+test: Take the obvious line and strand the {hero} one step short. Find the longer line that reaches the {goal}.
+session: Cross several times on whatever is still standing. A careful first trip is what makes the last one possible.
+
+play weight-limit
+name: Weight Limit
+touch: ground
+do: The {fade} will hold you or the {load}, never both. Throw it ahead, then find your own way around to where it landed.
+why: Every throw commits you to a place you haven't worked out how to reach yet.
+build: Let the {hero} throw the {load} two squares and pick it up again. Sink any square that holds both.
+test: Carry the {load} straight across and lose it. Throw it once, walk around, and arrive with it.
+session: Take heavier loads over the same ground. Routes you wrote off early become the only ones that work.
+
+play free-ride
+name: Free Ride
+touch: push
+do: Every third turn the {flow} shoves everything one square. Stand in the right wrong place and let it carry you.
+why: Fighting the {flow} costs a turn. Using it means aiming somewhere you don't want to go.
+build: Show a three-turn countdown and the direction of the next shove. Move everything loose together.
+test: Head straight for the {goal} and get pushed past it. Start one square off and be delivered.
+session: Learn a week of forecasts. The same {place} plays differently when the {flow} comes from the other side.
+
+play slack-water
+name: Slack Water
+touch: push, wait
+do: Stand still for a turn and the {flow} reverses. Waste one move to make the whole {place} run your way.
+why: Stopping feels like losing. Here it's the only control you have over everything else.
+build: Push anything loose one square a turn. Reverse the direction whenever the {hero} waits.
+test: Never wait and miss the {goal} by two squares. Wait once in the right spot and drift home.
+session: Move from one crossing to the next while the {flow} keeps the direction you left it in.
+
+play switchback
+name: Switchback
+touch: route
+do: Turn one {turn} before each step. The way you open for yourself is the way you close behind you.
+why: You can fix the path ahead or keep an escape, and there's a turn where you need both.
+build: Place four of them, each with two positions. Let the player set one, then move one square.
+test: Set each {turn} only as you reach it and get sealed in. Set one early and reach the {goal}.
+session: Keep the {place} as you left it and come back from the other side. Yesterday's shortcut is today's dead end.
+
+play last-word
+name: Last Word
+touch: route
+do: Each {turn} remembers the last way it was used and sends the next traveler the other way. Go through once just to set it up for later.
+why: A pointless detour now is the only thing that makes the last corner work.
+build: Three of them on a small map, each showing which way it will send you next.
+test: Follow the direct route and get sent back to the start. Pass one {turn} twice and reach the {goal}.
+session: Chain the maps so the last positions carry over. You start planning for the person you'll be two rooms from now.
+
+play both-hands
+name: Both Hands
+do: With the {load} you can only go straight. Put it down to turn a corner, and it has to stay put while you find a better angle.
+why: Corners are cheap on your own and expensive with your hands full, so the long straight way can win.
+build: One {load}, a map with two corners and one long way around. Count the moves for each.
+test: Take the short way with two stops, then the long way with none. Show both counts.
+session: Deliver a whole day's work on one map, leaving things where the next trip will want them.
+
+play in-pieces
+name: In Pieces
+do: Split the {load} in two and make two easy trips, or keep it whole and make one slow one. Whatever you leave behind can be lost.
+why: The safe plan takes twice as long and leaves half of it sitting in the open.
+build: Whole, it moves every other turn. Split, each half moves at full speed but needs its own trip.
+test: Finish the same map both ways. Block the path halfway through and show which plan survives.
+session: Choose again at every stop with less time each day. The halves you abandoned stay on the map.
+
+play twin-tracks
+name: Twin Tracks
+do: The {pair} mirrors every step you take. Use the walls to break the symmetry and bring you both to the {goal}.
+why: A wall that stops one of you is the only way to change the distance between you.
+build: Two movers, one input, opposite directions. A blocked mover simply stays where it is.
+test: Walk straight and keep the same gap forever. Bump the {pair} against one wall and close it.
+session: Each new room changes one rule about the reflection. The last ones start you on different floors.
+
+play short-rope
+name: Short Rope
+do: You and the {pair} can never be more than three squares apart. Somebody has to wait in the place nobody wants to wait.
+why: Whoever goes first is safe first, and the other one pays for it.
+build: Move either of the two each turn and refuse any step that stretches the gap past three.
+test: Send the {hero} ahead and get stuck at full stretch. Alternate turns and get both across.
+session: Take the same two through a whole journey. Start noticing which one you always leave behind.
+
+play one-door
+name: One Door
+touch: route
+do: Opening one {lock} shuts another somewhere behind you. Decide which one you can afford to hear slam.
+why: Progress is a trade, and the map only tells you the price after you've paid it once.
+build: Three of them wired in a ring. Opening any one closes the next.
+test: Open them in the order you meet them and get trapped. Open the far {lock} first and walk out.
+session: Explore a growing map where every way through is borrowed from somewhere you've already been.
+
+play exact-change
+name: Exact Change
+do: Every {lock} takes a move off your total for good. Get through with enough left to finish.
+why: The shortest path runs through three of them. The cheapest barely fits in the time you have.
+build: Start with fourteen moves. Each {lock} saves steps and costs two moves from the total.
+test: Buy every shortcut and run out in sight of the {goal}. Pay for one and arrive with a move left.
+session: Carry unspent moves to the next map, where the prices go up.
+
+play own-worst-enemy
+name: Own Worst Enemy
+touch: trail, wait
+do: You leave {trail} wherever you walk and you can't cross them. Your own route is slowly walling you in.
+why: Wandering has a cost. Every look around the corner is a corner you can't use again.
+build: Block each square the {hero} leaves and draw the marks clearly. No other obstacles.
+test: Explore two dead ends and trap yourself. Leave a gap on the first pass and get out through it.
+session: Fill a {place} in one continuous line, then try a version where the earliest marks start to fade.
+
+play false-trail
+name: False Trail
+touch: trail
+do: The {watcher} follows your {trail}, never you. Walk a loop, step off it, and leave while it goes in circles.
+why: You have to spend moves walking the wrong way convincingly.
+build: The {watcher} takes one step a turn along the oldest mark. Let the player hop off the line once.
+test: Head straight out and get caught from behind. Lay a loop first and walk away from it.
+session: Get braver with the bait. Later rooms put a second {watcher} on the same line.
+
+play no-reverse
+name: No Reverse
+touch: push
+do: You can push a {block} but never pull one. The thing you shove aside becomes the wall in your next problem.
+why: Every push is permanent, and the easiest one usually blocks the only good corner.
+build: Four of them in a tight room, with the {goal} behind two. One input per step.
+test: Clear the nearest {block} first and jam the way out. Push the far one first and leave a gap.
+session: Come back through each room on the way home, past everything you moved.
+
+play moving-cover
+name: Moving Cover
+do: The {watcher} can't see through a {block}. Push your own hiding place across the room, one square at a time.
+why: You're safe where you are and stuck there, and moving the cover means standing on its exposed side.
+build: One {watcher} that scans a row each turn, one {block}, and a floor that shows which squares are seen.
+test: Run between hiding places and get seen. Push the cover along the scanned row and stay hidden.
+session: Rooms grow until you need two covers and have to choose which one to abandon.
+
+play last-of-it
+name: The Last of It
+touch: budget
+do: You have enough {supply} for nine moves and there's a refill well out of your way. Decide if the detour pays for itself.
+why: The refill always looks worth it until you count the steps back.
+build: Count the {supply} down once per move. Put one refill three squares off the direct route.
+test: Skip it on a map that needs it, then fetch it on a map that doesn't. Come up short both times.
+session: Cross a chain of maps with one shared supply. Caution early on buys one reckless move at the end.
+
+play spend-it-fast
+name: Spend It Fast
+touch: budget
+do: Burn {supply} to take two squares in one turn. Whatever you have left at the {goal} is what you start with next time.
+why: Speed solves this room and starves the next one.
+build: Six units of {supply}, single steps free, double steps cost one. Two connected rooms.
+test: Sprint through the first room and get stuck in the second. Sprint once and finish both.
+session: Play a season as one long budget and learn which rooms are worth being slow in.
+
+play everyone-moves
+name: Everyone Moves
+do: The {crowd} step when you step, each in a fixed direction. Shuffle back and forth until a gap opens for you.
+why: You aren't finding a path. You're making one out of other people's habits.
+build: Five of the {crowd}, each with an arrow showing its next step. Nothing moves until you do.
+test: Push forward and hit a wall of them. Take two steps back and watch a lane open.
+session: Learn each type by its habit, then read a whole {place} at a glance and dance through it.
+
+play trading-places
+name: Trading Places
+do: Swap places with any of the {crowd} standing next to you. They end up where you were, which is usually in your way later.
+why: Each swap gets you one square closer and leaves somebody blocking the way back.
+build: A room too full to walk through. Swapping is the only move, and nobody else moves alone.
+test: Swap straight ahead and get boxed in by a wall. Go sideways first and reach the {goal}.
+session: Fill bigger rooms with neighbors who refuse a second swap. Every move uses up a favor.
+
+play take-it-back
+name: Take It Back
+touch: undo
+do: Once, you can rewind three moves. You go back to where you were, but everything you changed stays changed.
+why: The best use isn't fixing a mistake. It's being in two places in the wrong order.
+build: Two switches that can't be reached in a single trip, and one rewind that only affects the {hero}.
+test: Use the rewind to dodge a mistake and fall one switch short. Flip the far one, rewind, and finish.
+session: Go from one rewind to three, then to rooms that expect you to plan the mistake.
+
+play from-memory
+name: From Memory
+touch: sight
+do: You see the whole {place} for a moment, then it goes dark. Walk it from memory, or pay two turns to look again.
+why: Looking is safe and slow. Trusting yourself is neither.
+build: Show the map for five seconds, hide everything but the {hero}, and reveal squares as you touch them.
+test: Finish once without a second look and once with it. Show the turns each one took.
+session: The maps grow slightly past what you can hold in your head. Start inventing landmarks.
+
+play standing-orders
+name: Standing Orders
+touch: undo
+do: Give the {hero} eight moves up front, then watch it all go wrong. Change one instruction and run it again.
+why: The mistake you can see is usually caused by an order three steps earlier.
+build: Eight slots for four kinds of order, a run button, and a playback that stops at the first collision.
+test: Run a plan that fails on step six. Fix it by changing step three and reach the {goal}.
+session: Solve each {place}, then solve it again in fewer orders. Your old plans stay on file to beat.
+
+play after-you
+name: After You
+do: Cross the {place} twice. The second time, your first self walks the same route again and you can't share a square.
+why: The perfect first crossing is the worst possible thing to have to avoid.
+build: Record one crossing, replay it step for step, and end the run if the two of you touch.
+test: Take the shortest path first and collide on the way back. Take a longer first path and finish both.
+session: Add a third crossing, then a fourth. You're the only traffic in the {place} and there's far too much of you.
+
+twist one-hop
+rule: Once per crossing, you can jump clean over a square.
+test: Clear one obstacle with the jump, then confirm a second jump is refused.
+
+twist third-turn
+touch: route
+rule: A shortcut opens every third turn and shuts again straight after.
+test: Arrive on turn three and pass. Arrive on turn four and wait.
+
+twist head-start
+rule: Before you set off, you can swap any two squares.
+test: Solve one map without the swap, then beat your own count using it.
+
+twist short-sight
+touch: sight
+rule: You can only see two squares in any direction.
+test: Hide a wall three squares away and reveal it one step later.
+
+twist no-loitering
+touch: wait
+rule: You can't take two turns on the same square.
+test: Refuse a wait and accept a step away followed by a step back.
+
+twist second-prize
+rule: There's something worth having in the far corner, and it isn't on the way.
+test: Finish with and without the prize and show that both count.
+
+twist one-spare
+rule: Finish with a move to spare and the next {place} starts you one square closer.
+test: Finish with one move left and with none. Compare where the next map puts you.

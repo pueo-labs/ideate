@@ -1,0 +1,419 @@
+seat door-left-open
+suits: timing, calm
+name: Practice Light
+user: Music teachers with patient neighbors
+setup: A music teacher wants to train timing without a metronome ticking through the wall.
+words: who=student; event=lesson; place=practice room
+
+seat wrong-number
+suits: timing, group
+name: Last Bell
+user: Quiz hosts and sore losers
+setup: A pub quiz needs a pocket buzzer that knows who jumped the gun.
+words: who=contestant; event=round; place=pub
+
+seat desk-traffic
+suits: timing, clock, care
+name: Launch Window
+user: Model rocket clubs
+setup: A model rocket club wants to rehearse its countdown on something that can't launch anything.
+words: who=launch captain; event=countdown; place=clubhouse
+
+seat the-oracle-of-usb
+suits: mood, timing
+name: The Impatient Oracle
+user: Electronics hobbyists with a flair for drama
+setup: A tabletop fortune teller has opinions about how long you hesitate.
+words: who=visitor; event=reading; place=café
+
+seat tea-timer
+suits: clock, mood
+name: Steep Learning Curve
+tone: grounded
+user: People who always forget the tea
+setup: Somebody in this house has ruined their tea every day for eleven years.
+words: who=tea drinker; event=brew; place=kitchen
+
+seat board-game-box
+suits: clock, group
+name: Your Move
+tone: grounded
+user: Board game groups with one slow player
+setup: One player at game night takes forever, and everybody is too polite to say so.
+words: who=player; event=turn; place=living room
+
+seat bedside-box
+suits: clock, calm, mood
+name: Lights Out
+tone: grounded
+user: Parents of small negotiators
+setup: A five-year-old will go to bed for a machine but not for a parent.
+words: who=child; event=bedtime; place=bedroom
+
+seat cat-door
+suits: care
+name: Cat Burglar
+tone: twisted
+user: People outsmarted by a pet
+setup: The cat has worked out the feeder, the cupboard and most of the family. It's time the kitchen fought back.
+words: who=cat; event=raid; place=kitchen
+
+seat pocket-duel
+suits: timing, group
+name: High Noon
+tone: twisted
+user: People who settle things over lunch
+setup: Two colleagues need a dignified way to decide who gets the last doughnut.
+words: who=duelist; event=duel; place=office
+
+seat stage-prop
+suits: care, clock
+name: Red Wire, Blue Wire
+tone: twisted
+user: Amateur theater crews
+setup: A village play needs a bomb that looks alarming and does nothing whatsoever.
+words: who=hero; event=scene; place=stage
+
+seat haunted-doll
+suits: mood
+name: Do Not Feed
+tone: wild
+user: Makers of slightly unsettling gifts
+setup: A small wooden box would like some attention and has only one way to ask.
+words: who=owner; event=visit; place=living room
+
+seat plant-lawyer
+suits: mood
+name: Counsel for the Fern
+tone: wild
+user: People who mean to water their plants
+setup: A fern has hired representation, and it lives in the plant pot.
+words: who=defendant; event=hearing; place=kitchen
+
+seat lab-fridge
+name: Whose Yogurt
+tone: twisted
+user: People who share an office fridge
+setup: Somebody in this office is eating other people's lunch, and the fridge is ready to talk.
+words: who=suspect; event=lunch hour; place=office
+suits: care, group, clock
+
+seat choir-corner
+name: Second Altos
+tone: twisted
+user: Choirs with one section that rushes
+setup: The second altos come in early every single time, and the conductor has run out of kind ways to say it.
+words: who=singer; event=warm-up; place=hall
+suits: timing, group
+
+play false-start
+suits: timing
+name: False Start
+do: Press when the light comes on. Press too early and the box remembers, and makes you wait longer next time.
+why: Anticipating is faster than reacting right up until it isn't.
+build: One button, one light, a random delay, and a penalty for pressing before it.
+test: Send an early press, a bouncing contact and a clean press. Count one penalty and one score.
+session: Play best of five, with a pattern of flashes at the end that shows how nervous you were.
+
+play echo
+suits: timing
+name: Echo
+do: It blinks twice. Tap back the same gap, and one long or short flash tells you which way you missed.
+why: You can hear your own mistake in the reply, so every try teaches you something.
+build: Play a gap, time two presses, and answer with long for late or short for early.
+test: Feed it a gap that's too long, one that's too short, and one inside the window.
+session: The gaps get stranger until you're tapping out something close to a tune.
+
+play let-go
+suits: timing
+name: Let Go
+do: Hold the button through a burst of flashes and release on the first dark beat. Holding on is easy. Letting go is the test.
+why: Your thumb wants to follow the light, and the light is lying.
+build: A flash pattern of changing length, with one short window after the last flash.
+test: Release during a flash, inside the window and long after. Only one of them wins.
+session: Practice until you stop counting and start feeling where the end is.
+
+play steady-now
+touch: still
+suits: care
+name: Steady Now
+do: Put it down gently. A tilt switch inside notices every wobble and the light counts them against you.
+why: Being careful is slow, and the timer is running.
+build: One tilt switch, a ten-second window, and one blink for each knock that counts.
+test: Shake it once and count one, not twenty. Leave it alone and count none.
+session: Carry it across the {place}, then over furniture, then hand it to someone else halfway.
+
+play secret-knock
+touch: calm-score
+suits: group, mood
+name: Secret Knock
+do: Tap in a rhythm and it learns it. Anyone who taps it back gets the good light. Everyone else gets the other one.
+why: People copy the speed and forget the pause.
+build: Record up to eight taps, compare the gaps as proportions, and accept a small error.
+test: Match the same rhythm played faster. Refuse the right number of taps with the wrong pause.
+session: Set a new one each week and see who in the {place} has been paying attention.
+
+play one-word-morse
+touch: calm-score
+suits: mood, calm
+name: One Word
+do: It says one word a day in Morse code. Tap it back correctly and you get tomorrow's word early.
+why: You'll learn a letter because you're curious, not because it's on a chart.
+build: Blink a short word, read dots and dashes from one button, and check them letter by letter.
+test: Send a dash that's slightly short and still accept it. Swap two letters and refuse.
+session: After a month you can read it from across the room without meaning to have learned.
+
+play hot-potato
+suits: group
+name: Hot Potato
+do: The light speeds up as you pass it around. Whoever is holding it when it stops owes everyone a drink.
+why: You know it's about to go. You don't know if it's about to go now.
+build: A hidden random timer and a blink that gets faster without giving the end away.
+test: Run twenty rounds and check that the last second never blinks in a special pattern.
+session: Add a button that buys three seconds, which nobody will admit to having pressed.
+
+play fair-timer
+touch: calm-score
+suits: clock
+name: Fair Timer
+do: Press when your {event} starts and again when it ends. The light warms from green to red without ever making a sound.
+why: Nobody wants to say hurry up. A light can say it to the whole {place} at once.
+build: One button, two lights, and a limit you set by holding the button down.
+test: Restart halfway, go over the limit, and make sure the color never jumps backwards.
+session: Compare the first {event} of the evening with the last and let people draw their own conclusions.
+
+play quiet-coin
+touch: calm-score
+suits: mood
+name: Quiet Coin
+do: Hold the button and make a wish. It gives you yes or no, and a second flash if you pressed again hoping for better.
+why: You find out what you wanted from how you feel about the answer.
+build: One honest random yes or no, and a counter for repeat presses inside a minute.
+test: Ask two hundred times and get close to an even split. Ask twice in a row and trigger the second flash.
+session: At the end of the week it flashes how many times you asked for a second opinion.
+
+play two-buttons
+suits: group
+name: Two Buttons
+do: Two people press together. The light shows how far apart you were, and nothing at all if one of you counted out loud.
+why: You can't win on your own, and talking about it makes you worse.
+build: Two buttons, one shared cue, and a flash whose length matches the gap between presses.
+test: Press ten and then two hundred milliseconds apart and see clearly different flashes.
+session: Keep the best gap as the number to beat, then try it back to back.
+
+play dont-press
+touch: still
+suits: care, group
+name: Don't Press It
+do: The button does nothing except end the streak. The light gets prettier the longer everyone leaves it alone.
+why: There's no reason to press it. That turns out not to be enough.
+build: Count time since the last press, unlock a new light pattern at each milestone, and reset on a press.
+test: Speed up the clock through every milestone. Press once and go back to a single dull blink.
+session: Leave it in the {place} for a week and write down the record on the lid.
+
+play breathing-light
+touch: calm-score
+suits: calm, mood
+name: Breathe With It
+do: The light breathes slowly. Hold the button as it brightens, let go as it fades, and it slows down with you.
+why: Copying a light is easier than being told to relax.
+build: Fade one light in and out, time each press, and stretch the rhythm when they match.
+test: Follow it closely and lengthen the cycle. Ignore it and keep the pace unchanged.
+session: Four minutes, no score, and the light goes out by itself at the end.
+
+play stubborn-box
+touch: calm-score
+suits: mood
+name: Stubborn
+do: It ignores the first press. And the second. It'll do what you want on a press it picked in advance, and it's never the same one.
+why: You start inventing theories, and the box would like you to know they're all wrong.
+build: Pick a number from three to nine, count presses, then play the light show.
+test: Run many rounds and show the winning press doesn't depend on speed or on the last round.
+session: Watch three people develop three different superstitions about one button.
+
+play memory-lane
+suits: group, timing
+name: Memory Lane
+do: Two lights play a sequence and you tap it back. Each time you win, you add the next flash yourself.
+why: You're building the thing that's going to beat you.
+build: Store up to thirty-two steps from two buttons and replay them with the player's step on the end.
+test: Repeat five steps correctly, add one, then miss the third and end the run.
+session: Take turns adding steps, and be as mean as you like to the {who} after you.
+
+play overtime
+touch: calm-score
+suits: clock
+name: Overtime
+do: It tells you when time is up. Then it keeps counting in the other direction, one accusing blink for each extra minute.
+why: The alarm is easy to ignore. The evidence builds up.
+build: Count down, change color at zero, then blink the number of minutes since.
+test: Reach zero, wait three minutes, press, and see exactly three blinks before it resets.
+session: Try to go a whole week without seeing the second color.
+
+play slow-reveal
+touch: still, calm-score
+suits: mood, care
+name: Slow Reveal
+do: It has something to tell you, one blink at a time, but only while nobody touches it.
+why: Checking on it is the one thing that makes it start again.
+build: Store a short message, send one flash a minute, and restart on any movement or press.
+test: Leave it for the full message. Nudge it near the end and go back to the first letter.
+session: Hide a new message for the next person and leave it in the {place} without saying so.
+
+play dead-mans-switch
+suits: care
+name: Dead Man's Switch
+do: Keep the button held for the whole {event}. Let go for even a second and everyone finds out.
+why: It's the easiest job in the world for about two minutes.
+build: Hold to start, allow a tiny slip, and set off the lights and the buzzer when it's released.
+test: Slip for fifty milliseconds and carry on. Let go for a second and set it off.
+session: Hand it to a new person every {event}, without letting go, which takes four hands and some trust.
+
+play odd-one-out
+touch: eyes
+suits: timing, calm
+name: Odd One Out
+do: Two lights blink together, very nearly. Press when you notice they've drifted apart.
+why: It's obvious once you've seen it and invisible a second before.
+build: Start two blinks in step, slow one by a few milliseconds each cycle, and time the press.
+test: Press while they match and lose a point. Press after a visible drift and score the size of it.
+session: The drift gets finer each round until you're trusting something that isn't quite sight.
+
+play the-long-press
+suits: timing
+name: The Long Press
+do: Hold the button for exactly one minute. No clock, no hints. It flashes how many seconds you were out.
+why: A minute is much longer than you think, except when it's shorter.
+build: Time one hold, compare it with sixty seconds, and flash the difference, long for over and short for under.
+test: Hold for fifty-five and sixty-three seconds and read back five short and three long.
+session: Try it before coffee and after, and learn which way your own clock runs.
+
+play good-excuse
+touch: calm-score
+suits: mood, clock
+name: Good Excuse
+do: Miss the {event} and it sulks. It takes three visits on time before it goes back to its friendly blink.
+why: Being forgiven slowly is much more persuasive than an alarm.
+build: Track on-time and missed visits with three moods, each with its own blink.
+test: Miss one, attend two, and stay sulking. Attend a third and cheer up.
+session: Keep it happy for a month. You'll feel ridiculous and you'll keep doing it.
+
+play relay
+touch: eyes
+suits: group
+name: Relay
+do: Press, run to the far side of the {place}, and press the second box before the light gets there first.
+why: The light moves at a steady speed. You start fast and then there's furniture.
+build: Two buttons on a long wire and a row of lights that fills up at a set pace.
+test: Beat a slow pace and lose to a fast one. Refuse a second press that comes without a first.
+session: Shorten the time by a tenth each win until someone knocks over a lamp.
+
+play whose-go
+touch: calm-score
+suits: group
+name: Whose Go
+do: It picks someone at random and never explains itself. Press to accept, hold to appeal, and appeals are always denied.
+why: People argue with each other about fairness. Nobody argues for long with a box.
+build: Up to eight people, one light each or a count of blinks, and a pick that avoids the last winner.
+test: Pick a hundred times. Nobody gets chosen twice in a row, and everyone comes up about as often.
+session: Let it decide one small thing a day in the {place} and see how fast people accept its authority.
+
+play warmer-colder
+suits: mood, group
+name: Warmer, Colder
+do: It's thinking of a number of taps. Guess, and the blink gets quicker the closer you are.
+why: Every wrong answer narrows it down, if you were listening.
+build: Pick a number from one to twenty, count taps, and set the blink speed from the distance.
+test: Guess either side of the answer by the same amount and get the same speed.
+session: Get it down to four guesses, then play against someone who has worked out how to do it in three.
+
+play last-light
+touch: calm-score
+suits: clock
+name: Last Light
+do: Eight lights go out one by one over the {event}. Each press buys one back, and you only get three.
+why: Spend them early and you'll be sitting in the dark for the part that matters.
+build: Drain eight lights over a set time and allow three presses that each restore one.
+test: Use all three at once, then finish in the dark. Space them out and end with one still lit.
+session: Set the length to fit a real {event} and find out when yours usually starts to drag.
+
+play tug-of-war
+suits: group
+name: Tug of War
+do: Two buttons, one row of lights. Tap to drag the light to your side. Tap too fast and your last three don't count.
+why: Panic is slower than rhythm, and it takes most people two rounds to believe that.
+build: Seven lights, two buttons, and a limit that throws away presses closer than a tenth of a second.
+test: Mash one button against a steady tapper and lose. Match their pace and hold the middle.
+session: First to three pulls. Then swap sides, because somebody will blame the button.
+
+play three-lies
+touch: calm-score
+suits: mood, group
+name: Three Lies
+do: It answers yes or no with a blink. It's allowed to lie exactly three times, and it's in no hurry to use them.
+why: Each honest answer makes the next one more suspicious.
+build: Pick a secret from one to sixteen, answer with a light, and count the lies you have left.
+test: Find the number while tracking the contradictions. Check there were never more than three lies.
+session: Work out how to ask the same thing twice without it noticing.
+
+play sand-timer
+touch: calm-score
+suits: clock, calm
+name: Turn It Over
+do: Flip it over and it starts. The lights run down like sand, and if you turn it back early the sand runs back up.
+why: Everyone already knows how it works, so nobody asks for instructions.
+build: One tilt switch, eight lights, and a count that changes direction with the box.
+test: Flip it at the halfway mark and come back to full in the same time it took to get there.
+session: Set the length by shaking it, and let it settle every argument about how long is long enough.
+
+play copycat
+suits: timing, mood
+name: Copycat
+do: Tap anything you like. It plays it back with one tiny mistake. Press when you hear where it went wrong.
+why: You have to remember what you did, and you weren't really paying attention.
+build: Record up to ten taps, shift one of them slightly, and compare the press with that moment.
+test: Shift the fourth tap and score a press right after it. Refuse one after the second.
+session: Your patterns get longer and its mistakes get smaller until you're beating yourself.
+
+play night-watch
+touch: still
+suits: care
+name: Night Watch
+do: Every so often it gives one faint blink. Press back within five seconds to show you're awake. Miss it and the buzzer goes.
+why: The hard part isn't reacting. It's still caring after the first twenty minutes.
+build: A random wait of one to four minutes, a dim flash, and a five-second window.
+test: Answer three in time and stay quiet. Miss the fourth and sound the buzzer.
+session: Last a whole {event} without a single buzz, then hand it over and enjoy watching someone else.
+
+play majority
+touch: calm-score
+suits: group
+name: Majority
+do: Everyone presses once for yes or twice for no, in secret. It shows only which side won, never by how much.
+why: Half the arguments in the {place} are about being seen to change your mind.
+build: Count one or two presses per turn, then show a single result when the button is held.
+test: Enter three yes and two no and get yes. Enter a tie and get both lights at once.
+session: Use it for something small every day and see how often the loud side loses.
+
+twist pocket-size
+touch: still
+rule: It has to survive a week in a pocket full of keys.
+test: Lock the button after a long pause and unlock it with a deliberate double press.
+
+twist no-screen
+rule: Nobody gets instructions. A stranger should work it out from the light alone.
+test: Hand it to someone silently and watch what they try first.
+
+twist coin-cell
+rule: Run it for a year on one coin cell.
+test: Measure the current while it sleeps and work out the year from the number you actually got.
+
+twist one-handed
+touch: eyes
+rule: It has to work in complete darkness, by touch, with a buzz for every blink.
+test: Finish a full round by touch, with a buzz in place of every light.
+
+twist remembers
+touch: calm-score
+rule: It remembers its best moment, even after the battery has been out.
+test: Set a record, cut the power in the middle of a save, and find either the old one or the new one.

@@ -83,7 +83,15 @@ fn catalog_integrity() {
 }
 #[test]
 fn ten_thousand_filtered_rolls() {
-    for seed in 0..10000 {
+    // Every seed still runs. Independent ranges share the work.
+    std::thread::scope(|scope| {
+        for first in (0..10000).step_by(625) {
+            scope.spawn(move || (first..first + 625).for_each(filtered_roll));
+        }
+    });
+}
+fn filtered_roll(seed: u64) {
+    {
         let (kind, platform, language) = match seed % 5 {
             0 => ("game", "ios,android", "rust"),
             1 => ("game", "linux", "fortran"),
@@ -274,27 +282,27 @@ fn stable_receipts_on_every_host() {
     for (args, expected) in [
         (
             "--seed 731 --index 400",
-            "a03f5ea3c6238ca9e005832bda477a0497d19b2732ba79b49692e0c6ee4e3494",
+            "fd51bf57aff2bc30c0cc23b2b5402c5b918221d78a54a1474a98bee4e4de1091",
         ),
         (
             "--seed 18 --platform nes --index 1",
-            "8c5fcf0cac6b3de78c449d0ad4b04d24e71feee239711fd019c749009bdd2d54",
+            "0751b97728cf27a1af416e2231522829437f1c74717603c9dfedcdac9decddc5",
         ),
         (
             "--seed 30 --platform ios,android --scope complex --prefer arcade --die d20",
-            "4547a7fa7581413199d21500381e859cf5547615dc866409e0d99fcb4bcd5257",
+            "9a6ad627d3131e90bc403aab2c6c55b343efce3c80b8fe0316b5c0dc061151ed",
         ),
         (
             "--seed 1 --platform amiga --index 87",
-            "9cca8ade6f35a82af43b4feb333e522ee07ccc0b6994318bac88b74bf1d79c4c",
+            "98ce6bf1f8b1334641a0d52b6836ba7962f102d8c95cf4101935e7ce89281627",
         ),
         (
             "--seed 19 --language fortran",
-            "20d0f25b3b257d11bf50b4a332f44035e4e24d00dee01ce9e7f506037136088a",
+            "020205678188e46bb30f01003439c8b3d995bccd2854710f827ea400e23f32cf",
         ),
         (
             "--seed 91 --platform switch",
-            "81aebf87b91c7ad74016aa29bfcc9db0d37d34a3bc59e230853daae85ceedaae",
+            "affb6075909afbf5425748db96804b609f22eb0fcea20871498bb88641b0c97b",
         ),
     ] {
         let card = cli(&format!("brief --format json {args}")).unwrap();
@@ -391,4 +399,35 @@ fn category_preferences_shape_the_first_hand_but_never_bypass_targets() {
             c.validate().unwrap();
         }
     }
+}
+
+/// Real cards from builds before the matched decks. They have to replay forever.
+#[test]
+fn cards_from_earlier_editions_still_replay() {
+    let mut count = 0;
+    for line in include_str!("fixtures/receipts-0.1.2.jsonl").lines() {
+        let card: Card = serde_json::from_str(line).unwrap();
+        assert_eq!(card.engine, "0.1.2");
+        card.validate()
+            .unwrap_or_else(|e| panic!("{}: {e}", card.id));
+        assert!(!card.activity().is_empty() && !card.setting().starts_with("mix-"));
+        count += 1;
+    }
+    assert_eq!(count, 36);
+}
+
+#[test]
+fn twists_split_cleanly_from_matched_cards() {
+    let deck = Deck::new(Filter::default(), 9).unwrap();
+    let mut twisted = 0;
+    for index in 0..300 {
+        let card = deck.at(index);
+        let (concept, twist) = card.concept();
+        assert_eq!(twist.is_some(), !card.variation.is_empty(), "{}", card.idea);
+        if let Some(rule) = twist {
+            assert_eq!(format!("{concept} {rule}"), card.premise);
+            twisted += 1;
+        }
+    }
+    assert!(twisted > 50);
 }

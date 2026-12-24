@@ -1,0 +1,290 @@
+seat breakwater
+name: Harbor Run
+user: Short-session arcade players
+setup: Run a rescue launch past drifting buoys to a crew on an upturned hull.
+words: ride=launch; peril=buoys; place=harbor; goal=hull; grab=mooring posts; chaser=storm front; wall=sea walls
+
+seat negative-space
+name: Red Line
+user: Players who like flying a little too low
+setup: Fly a glider down a canyon full of signal towers.
+words: ride=glider; peril=towers; place=canyon; goal=landing strip; grab=thermals; wall=canyon walls; fall=yes
+
+seat night-courier
+name: Midnight Post
+user: Players who enjoy timing challenges
+setup: Ride a courier bike through a street race you didn't enter.
+words: ride=bike; peril=racers; place=city; goal=last mailbox; grab=lamp posts; chaser=race marshal; dark=yes
+
+seat terms-and-conditions-apply
+name: Hostile Merger
+user: Office workers with a free lunch hour
+setup: Fly a paper plane through a boardroom full of snapping briefcases.
+words: ride=paper plane; peril=briefcases; place=boardroom; goal=open window; wall=whiteboards; chaser=chief executive; fall=yes
+
+seat the-last-health-bar
+name: Last Nerve
+user: Boss fight fans
+setup: You are a runaway nerve ending, and the surgeon has very large tweezers.
+words: ride=nerve; peril=tweezers; place=operating theater; goal=drain; chaser=surgeon; wall=steel trays
+
+seat gravity-is-a-subscription
+name: Orbital Debt
+user: Players who like a small ship with a big problem
+setup: Fly a repossessed moon home with the debt collectors right behind you.
+words: ride=moon; peril=satellites; place=orbit; goal=home planet; grab=gravity wells; chaser=debt collector; fall=yes
+
+seat late-fee
+name: Overdue
+user: Quiet people with fast reflexes
+setup: Race a library cart through the stacks as the shelves close for the night.
+words: ride=cart; peril=rolling shelves; place=library; goal=returns desk; wall=bookcases; chaser=librarian; dark=yes
+
+seat your-own-worst-fan
+name: Victory Lap
+user: Time trial players
+setup: Drive through a parade thrown in honor of your defeat.
+words: ride=car; peril=parade floats; place=parade route; goal=side street; grab=barrier posts; chaser=marching band; beat=yes
+
+seat witness-protection-for-snowmen
+name: Slush Fund
+user: Players who like a hero with a time limit
+setup: Ski a melting snowman through a tropical resort.
+words: ride=snowman; peril=sun loungers; place=resort; goal=ice machine; grab=palm trees; chaser=lifeguard
+
+seat human-resources-cannon
+name: Office Hours
+user: Physics arcade fans
+setup: Surf an office chair between departments that keep changing floors.
+words: ride=chair; peril=filing cabinets; place=office; goal=elevator; wall=partitions; grab=coat stands; chaser=team lead
+
+seat a-very-large-receipt
+name: Paper Trail
+user: Chase game players
+setup: Skate through a supermarket with a stampede of shopping carts behind you.
+words: ride=skateboard; peril=displays; place=supermarket; goal=exit; wall=freezers; chaser=stampede; grab=aisle signs
+
+seat six-seven-inning
+name: Seventh Heaven
+user: Sports fans who don't need it to be realistic
+setup: You're the baseball, and everyone in the stadium has brought a bat.
+words: ride=ball; peril=bats; place=stadium; goal=top deck; wall=scoreboards; fall=yes; beat=yes
+
+seat the-comment-section
+name: Hot Takes
+user: Players who love unintended consequences
+setup: Ride a burning comment down a forum thread as the replies collapse behind it.
+words: ride=comment; peril=replies; place=thread; goal=last word; chaser=moderator; fall=yes
+
+seat last-ferry
+name: Rush Hour
+user: Short-session route planners
+setup: Weave a bike down a crowded pier to a ferry that's already sounding its horn.
+words: ride=bike; peril=tourists; place=pier; goal=gangway; grab=bollards; wall=kiosks
+
+seat borrowed-time
+name: Time Trial
+user: Time trial racers
+setup: Race a battered sidecar down a mountain with a passenger who won't stop leaning.
+words: ride=sidecar; peril=potholes; place=mountain road; goal=village square; wall=snowbanks; grab=signposts
+
+seat understudy
+name: Stage Dive
+user: Rhythm players
+setup: Steer a runaway drum kit around the band without stopping the show.
+words: ride=drum kit; peril=guitar cables; place=stage; goal=spotlight; beat=yes; wall=speaker stacks; dark=yes
+
+seat laundry-day
+name: Spin Cycle
+tone: wild
+user: Players who like a very small hero
+setup: Swim a lost button out of a washing machine that has just reached the fast part.
+words: ride=button; peril=socks; place=drum; goal=filter; wall=paddles; chaser=zipper; fall=yes
+
+seat deep-delivery
+name: Pressure Drop
+tone: grounded
+user: Players who like calm places that turn on you
+setup: Pilot a small submarine back up through a trench before its air runs thin.
+words: ride=submarine; peril=mines; place=trench; goal=surface; grab=anchor chains; dark=yes; chaser=eel; wall=trench walls
+
+play slingshot
+name: Slingshot
+do: Hook one of the {grab}, swing around it and let go. Release early and you hit the {peril}. Release late and you're facing home.
+why: The faster you swing, the smaller the moment when letting go is a good idea.
+build: Two hook points, one gap, one button to grab and release. Draw a faint line showing where you'd fly.
+test: Hit the same gap from an early, a good and a late release. Only one gets through.
+session: String longer chains together until a whole {place} passes without touching the ground.
+
+play afterimage
+name: Afterimage
+do: A solid copy of the {ride} follows your exact path two seconds late. Cross your own line too slowly and it runs you down.
+why: The course is empty at the start. Everything dangerous on it is something you did.
+build: Record two seconds of movement and replay it as a solid object in one open arena.
+test: Cross your line at full speed and live. Stop on it and get hit.
+session: The delay shortens each round. By the last one you're drawing shapes just to have somewhere to go.
+
+play trade-places
+name: Trade Places
+do: Tap to swap places with the nearest of the {peril}. It lands where you were, going exactly as fast as you were.
+why: Your best escape creates the next thing you have to dodge.
+build: One lane of the {peril}, one swap button, and a marker on whichever one is nearest.
+test: Swap while drifting and leave a slow obstacle. Swap at speed and watch it clear the lane ahead.
+session: Start by escaping, finish by aiming. Later stretches can only be opened by something you threw.
+
+play ease-off
+name: Ease Off
+do: Let go of the throttle and the {ride} turns tightly. Hold it down and you swing wide, straight at the {peril}.
+why: Going fast is easy. Knowing where to be slow is the whole game.
+build: One bend, one throttle button, and a turning circle that grows with speed.
+test: Take the bend flat out and hit the outside. Lift for half a second and hold the inside line.
+session: Learn one route through the {place} by heart, then shave it down one lifted finger at a time.
+
+play rebound
+name: Rebound
+do: Bounce off the {wall} to pick up speed. Three good bounces and you're flying, which is a problem at the next corner.
+why: The thing that makes you quick is the thing that makes you miss.
+build: One corridor, speed that climbs with each bounce up to three, and a gap that's easy when slow.
+test: Make the gap after one bounce. Miss it after three, then make it by bouncing at a shallower angle.
+session: Later stretches ask for a certain speed at the door, so you plan the bounces backwards from there.
+
+play tap-or-hold
+name: Tap or Hold
+do: One button. Tap to hop, hold to dive. The {peril} arrive at heights that make you want to do the wrong one.
+why: Two moves on one button means every panic press is a decision.
+build: A scrolling stretch of the {place}, one button, and obstacles at two heights.
+test: Alternate high and low obstacles and clear them. Hold a moment too long and fail the hop.
+session: New patterns are built from ones you already know. The hard part is trusting your own thumb.
+
+play close-shave
+name: Close Shave
+do: Skim the {peril} to charge a burst of speed. The safe line through the {place} is always too slow.
+why: The danger is the fuel, so you're never avoiding things, only choosing how nearly to hit them.
+build: Give each obstacle a thin ring that charges a burst, and set a finish time you can't beat without one.
+test: Take the clean line and miss the time. Skim two obstacles and beat it.
+session: Find the greedy line on a course you thought you knew, then get greedier.
+
+play lose-weight
+name: Lose Weight
+do: Throw off a piece of the {ride} to go faster. Every piece you drop is one less hit you can take.
+why: You get quicker exactly as you get more fragile, and you choose the moment.
+build: Three pieces to drop, each worth a step of speed and one hit. Same course every time.
+test: Finish whole but late. Drop everything and crash. Drop one before the straight and make it.
+session: Pick up what you dropped on the way back, if you can still catch it.
+
+play hold-and-fling
+name: Hold and Fling
+do: Hold to drag the {peril} toward you. Let go and they scatter. The longer you dare hold, the more room you make.
+why: To clear the road you have to spend a second making it much worse.
+build: One button that pulls everything nearby and pushes it away on release, with no cooldown.
+test: Release early and barely move them. Hold until the last moment and open a lane.
+session: Work up to flinging one obstacle through another. The {place} becomes a pool table.
+
+play wide-corner
+name: Wide Corner
+touch: chase
+do: The {chaser} is faster than you and corners like a wardrobe. Pick the turns it can't make.
+why: The straight road is where you lose, so the best way out is the worst-looking one.
+build: One pursuer with more speed and a wider turning circle, in a loop with one tight corner.
+test: Run the straight and get caught. Take the tight corner and gain two seconds.
+session: Read the {place} as a map of corners, then choose between a safe gap and the short way to the {goal}.
+
+play bait
+name: Bait
+touch: chase
+do: Let the {chaser} get close enough to lunge, then step aside. It takes out the {peril} for you.
+why: The only thing strong enough to clear the way is the thing trying to catch you.
+build: A lunge with a clear half-second warning, and one blockage that nothing else can break.
+test: Dodge too early and leave the blockage standing. Dodge late and watch the way open.
+session: Start setting up two lunges in a row, then three, each one aimed by where you stood.
+
+play hold-your-breath
+name: Hold Your Breath
+do: Hold the button and everything slows down, you included. You have three seconds of breath for the whole {place}.
+why: Slowing down gives you time to think and nothing extra to move with.
+build: One slow button, a three-second supply, and a course with four tight spots.
+test: Spend it all on the first two and crash. Save a second for the last one and finish.
+session: Return with less breath each time until you only need it for the one place that still scares you.
+
+play draw-the-line
+name: Draw the Line
+do: Sketch the path and the {ride} follows it. The line runs out, and the {peril} don't wait while you draw.
+why: You're steering five seconds from now, with a fixed amount of ink.
+build: Drag to lay a path of limited length. Ink returns only as the {ride} uses it up.
+test: Draw a long safe curve and run dry. Draw a short risky one and have ink for the correction.
+session: Finish each stretch with one unbroken line and keep it as a drawing of the run.
+
+play off-beat
+name: Off Beat
+needs: beat
+do: The {peril} only move on the beat. Move with them and it's a dance. Move between beats and you get one extra step.
+why: The rhythm keeps you safe, and breaking it is the only way to get ahead.
+build: A steady pulse, obstacles that step on it, and a player who can move any time.
+test: Stay on the beat and finish level. Slip in one move between beats and finish ahead.
+session: The tempo shifts under you as you go. Eventually you hear the gap before you see it.
+
+play front-and-back
+name: Front and Back
+do: One control steers the front of the {ride} and the other steers the back. Straight lines are easy. Corners are a negotiation.
+why: Your two thumbs have to disagree in exactly the right way.
+build: Two inputs, one body with two ends, and an S-bend that needs opposite steering.
+test: Steer both ends the same way and jam. Counter-steer the back and slide through.
+session: Play alone until it clicks, or hand a friend the back half and stop speaking to each other.
+
+play bigger-problem
+name: Bigger Problem
+do: Everything you collect makes the {ride} bigger. Grab enough to finish and stay small enough to fit.
+why: Every reward narrows every gap from here to the {goal}.
+build: Six things to collect, a finish that needs four, and gaps that get tighter along the way.
+test: Collect all six and get stuck. Leave the two that sit before the narrow gap and finish.
+session: Choose your pickups by looking ahead at the gaps. The greedy route exists, and it's horrible.
+
+play right-way-down
+name: Right Way Down
+needs: fall
+do: Flip which way is down. You fall toward the ceiling, and so do the {peril}.
+why: You can't move yourself without moving everything that wants to hit you.
+build: One flip button, a floor, a ceiling, and loose obstacles that fall with you.
+test: Flip to dodge and get chased by the debris. Flip twice quickly and leave it hanging between.
+session: Learn what falls faster than you do, then start using it to break through.
+
+play return-trip
+name: Return Trip
+do: Reach the {goal}, then turn around. Everything you knocked loose on the way in is now in the way out.
+why: Smashing through is quick, and you'll be back to see the mess in thirty seconds.
+build: A short course with loose obstacles that stay where they fall, and a finish line back at the start.
+test: Barge through and find the return blocked. Nudge two things aside and make it home.
+session: Each trip starts with the last one's wreckage. A tidy run is an investment.
+
+play between-flashes
+name: Between Flashes
+needs: dark
+do: The {place} is black except for a flash every few seconds. Steer by what you remember and hope the {peril} haven't moved.
+why: Going fast means covering more ground blind.
+build: One flash every three seconds, slow-moving obstacles, and a player who can choose their speed.
+test: Hold full speed and hit something that moved. Slow down before the flash and correct in time.
+session: The gaps between flashes stretch. You start reading motion from a single glimpse.
+
+twist best-run
+rule: Your best run races beside you, and you can bump into it.
+test: Replay a recorded run and confirm that touching it slows you both.
+
+twist in-order
+rule: Three narrow gates have to be cleared in order.
+test: Skip the middle gate and find the finish closed.
+
+twist one-brake
+rule: You get one emergency stop for the whole run.
+test: Use the stop once, then press again and keep moving.
+
+twist flashing-lane
+rule: The safest lane shuts whenever its lights start to flash.
+test: Close the lane one second after the warning and leave another one open.
+
+twist passenger
+rule: Somebody is riding along, and they only cheer when it's close.
+test: Trigger a cheer on a near miss and stay silent on a wide pass.
+
+twist last-stretch
+rule: For the last stretch, the controls stop taking new orders. Set it up right and enjoy the ride.
+test: Lock the input before the finish and complete it from two good approaches.

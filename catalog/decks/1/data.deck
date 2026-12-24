@@ -1,0 +1,217 @@
+seat export-detective
+name: Attic Stock
+user: Volunteers at a small museum
+setup: Two volunteers cataloged the same museum attic, and their lists disagree about almost everything.
+words: row=object; key=accession number; file=catalog; field=donor; who=curator; sums=yes
+
+seat quiet-diff
+name: Price Check
+user: Independent grocers
+setup: A grocer gets a new price sheet every morning with no hint of what changed.
+words: row=product; key=barcode; file=price sheet; field=price; who=grocer; daily=yes; sums=yes
+
+seat file-family-reunion
+name: Ghost Train
+user: Transit volunteers
+setup: Weekend trains keep vanishing from the timetable, and nobody deleted them.
+words: row=trip; key=trip number; file=timetable; field=departure time; who=dispatcher; daily=yes
+
+seat the-typo-census
+name: Three Spellings
+user: Community archivists
+setup: A town archive has three spellings of every surname and one reliable box label.
+words: row=letter; key=box label; file=index; field=surname; who=archivist; typed=yes
+
+seat the-great-log-bake-off
+name: The Census of Dragons
+user: Fantasy leagues with trust issues
+setup: Two fantasy leagues each accuse the other of inventing dragons after the draft.
+words: row=dragon; key=dragon number; file=roster; field=wingspan; who=commissioner; typed=yes
+
+seat accent-audit
+name: Second Printing
+user: Small publishers
+setup: A publisher has to find what changed in the index between two print runs, tonight.
+words: row=entry; key=entry; file=index; field=page number; who=editor; typed=yes
+
+seat the-citation-excavator
+name: Deep Cuts
+user: Record collectors
+setup: A collector is sure the remaster quietly dropped a track, and is going to prove it.
+words: row=track; key=track number; file=track list; field=running time; who=collector; sums=yes
+
+seat class-register
+name: Two Emmas
+tone: grounded
+user: School office staff
+setup: A school merges two class lists and now has four Emmas, two of whom are the same Emma.
+words: row=pupil; key=pupil number; file=register; field=date of birth; who=secretary; typed=yes
+
+seat choir-money
+name: Tea and Biscuits
+tone: grounded
+user: Volunteer treasurers
+setup: A choir treasurer is out by four pounds twenty and will not sleep until it's found.
+words: row=payment; key=receipt number; file=ledger; field=amount; who=treasurer; daily=yes; sums=yes
+
+seat weather-diary
+name: Rain Again
+tone: twisted
+user: People who inherit odd records
+setup: Somebody's grandfather wrote down the rain every day for forty years, with opinions.
+words: row=day; key=date; file=diary; field=rainfall; who=grandchild; typed=yes; sums=yes
+
+seat monster-manual
+name: Case of the Extra Leg
+tone: wild
+user: Amateur cryptozoologists
+setup: Nine witnesses filled in the same monster sighting form, and no two agree on the legs.
+words: row=sighting; key=case number; file=casebook; field=number of legs; who=investigator; typed=yes
+
+seat lost-property
+name: One Left Glove
+tone: twisted
+user: Lost property offices
+setup: A bus company has four thousand lost umbrellas and a list that says it has six.
+words: row=item; key=tag number; file=lost property list; field=date found; who=clerk; typed=yes; daily=yes; sums=yes
+
+play first-to-change
+name: The First Time
+do: Point at a {field} that looks wrong. It walks back through every old copy and stops at the first one where it changed.
+why: Knowing it's wrong is easy. Knowing when it went wrong tells you who to ask.
+build: Read copies in date order, follow one {key}, and stop at the first difference.
+test: Change a value in the third of five files and change it back in the fifth. Report both.
+session: Turn one awkward question into a date, a file and a line number.
+
+play roll-call
+name: Roll Call
+do: Hand it two copies of the {file}. It reports who left, who arrived and who only moved down the page.
+why: When everything has been reordered, a normal comparison says everything changed.
+build: Match by {key}, ignore the order, and print three short lists.
+test: Shuffle a file, remove one {row} and add another. Get one of each and nothing else.
+session: Run it on every new copy and read three lines instead of three hundred.
+
+play no-guessing
+name: No Guessing
+do: Join two lists by {key}. Anything with two possible matches goes in a separate pile, with both lines shown.
+why: A wrong match looks exactly like a right one for about six months.
+build: Match only when there's exactly one candidate on each side. Print the rest with line numbers.
+test: Duplicate one {key} and confirm that neither copy gets picked.
+session: Settle the pile once, save the answers, and only see new ones next time.
+
+play odd-one-out
+name: The Odd One
+do: Forget the rules. It shows you the single {row} that looks least like all the others, and says why.
+why: You can't write a check for a mistake you haven't imagined.
+build: Score each value by how rare its shape is in that column and print the top one.
+test: Hide one entry with letters where the rest have digits. Get that one, with the reason.
+session: Fix it, ask again, and stop when the oddest thing left is simply true.
+
+play smallest-proof
+name: Smallest Proof
+do: Cut the {file} down to the fewest lines that still show the problem, so you can send someone four lines and not four thousand.
+why: Nobody opens the big file. Everybody opens the small one.
+build: Remove half, check that the problem is still there, and repeat until nothing more can go.
+test: Hide a clash between two rows in five hundred. Get back those two and the header.
+session: Keep each one. Together they become the list of things to check next time.
+
+play sounds-like
+touch: human
+name: Sounds Like
+needs: typed
+do: Group entries in the {file} that a tired person might have typed for the same thing. You decide which are twins and which are strangers.
+why: Two spellings might be one mistake or two people, and only you would know.
+build: Suggest close pairs, show both in context, and record same or different.
+test: Offer a pair one letter apart. Mark them different and never be asked again.
+session: Your answers become a small dictionary that travels with the file.
+
+play dry-run
+touch: human
+name: Dress Rehearsal
+do: See exactly what a change will do before it does it. Every {row} that would be touched, before and after, and then nothing happens.
+why: The scary part of a bulk edit is the twelve you didn't mean.
+build: Apply an edit in memory, print the affected lines, and write only when told to.
+test: Preview a change to three rows, then check that the {file} on disk is identical.
+session: Save the preview with the result, so there's always an answer to "what did you do?"
+
+play back-to-paper
+needs: sums
+name: Back to the Source
+do: Pick any number in the summary and see the exact lines it came from.
+why: People don't argue with a total. They argue with not being able to check it.
+build: Keep the source line numbers through every step and print them for one chosen figure.
+test: Add up three rows, ask where the answer came from, and get those three line numbers.
+session: Hand over the summary with every figure already able to defend itself.
+
+play ninety-nine
+needs: sums
+name: Off by One
+do: The totals don't match. It looks for one {row}, or a pair, that would explain the exact difference.
+why: The size of the gap is usually a clue, and staring at it doesn't help.
+build: Search for a single value or a pair equal to the difference, including swapped digits.
+test: Swap two digits in one amount and find it. Drop one line and find that too.
+session: Get from "we're out by something" to one line you can look up.
+
+play house-style
+name: House Style
+do: It learns what normal looks like from a {file} you trust, then checks the new one against that. No rules to write.
+why: You know what good looks like. You just can't list it.
+build: Record each column's shape and range from one good copy, then flag what doesn't fit.
+test: Learn from clean data, add one blank and one huge value, and flag just those two.
+session: Accept a surprise once and it becomes part of normal.
+
+play yesterday-today
+name: Morning Paper
+needs: daily
+do: Each morning you get the changes to the {file} as three plain sentences, most surprising first.
+why: A full report gets skimmed. Three sentences get read.
+build: Compare with yesterday, rank the changes by how unusual they are, and write up the top three.
+test: Mix one large change with fifty tiny ones and get the large one first.
+session: Read it with your coffee. On most days it should say that nothing much happened.
+
+play two-witnesses
+touch: human
+name: Two Witnesses
+do: Two people enter the same ten lines without seeing each other's. It shows only where they differ.
+why: One careful person makes mistakes they can't see. Two rarely make the same one.
+build: Two files, matched by {key}, with one screen for each disagreement.
+test: Plant one typo in each copy and find two disagreements, not one file that's right.
+session: Use the first ten lines to find the column that needs a clearer heading.
+
+play minimum-change
+touch: human
+name: Lightest Touch
+do: It suggests the fewest edits that would make the {file} valid again, and lets you refuse any of them.
+why: Rewriting everything fixes the problem and destroys the evidence.
+build: List what's broken, propose one edit for each, and apply only the accepted ones.
+test: Break three lines, accept two repairs, and leave the third exactly as it was.
+session: Send back a file its owner still recognizes, with a note of every edit.
+
+play whats-missing
+name: The Missing Ones
+do: It looks for the gaps. Numbers that skip, days with nothing, a {who} who stopped writing things down in March.
+why: Every other tool checks what's there. The interesting part is what isn't.
+build: Find breaks in any column that should run in sequence and list each one with its neighbors.
+test: Remove two entries from the middle of a run and report the gap with the lines either side.
+session: Sort the gaps into lost, late and never happened. That's usually a story.
+
+twist leave-no-trace
+rule: It never changes the original, not even by accident.
+test: Run every command against a read-only copy and check that the bytes are the same.
+
+twist fits-in-a-pipe
+touch: human
+rule: It has to work in a script at three in the morning with nobody watching.
+test: Pipe the result into a file, check the exit code, and find nothing decorative in the output.
+
+twist show-your-work
+rule: Every claim comes with a line number.
+test: Follow each reported line back to the source and find what it said was there.
+
+twist zeros-matter
+rule: Leading zeros might mean something, so ask before dropping them.
+test: Keep 007 and 7 apart until someone says they're the same.
+
+twist read-it-aloud
+rule: The result has to make sense read out over the phone.
+test: Read it to someone who can't see the screen and have them find the right line.

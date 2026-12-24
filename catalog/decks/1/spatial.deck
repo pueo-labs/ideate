@@ -1,0 +1,184 @@
+seat sight-line
+name: Blind Corner
+user: Backstage crews and spatial thinkers
+setup: Get a grand piano through a half-built stage set before the paint dries.
+words: load=piano; place=set; gap=archway; person=stage manager; end=orchestra pit; rooms=yes; space=yes
+
+seat shadow-department
+name: Carry On
+user: Players who enjoy moving furniture for no reason
+setup: Smuggle a chandelier out of a hotel before the guests come down for breakfast.
+words: load=chandelier; place=hotel; gap=revolving door; person=porter; end=van; rooms=yes; space=yes
+
+seat elevator-pitch
+name: Space Program
+user: Orbital puzzle fans
+setup: Get a solar panel through a hatch that was designed for people.
+words: load=solar panel; place=station; gap=hatch; person=astronaut; end=airlock; float=yes; space=yes
+
+seat museum-after-hours
+name: After Hours
+user: Stealth puzzle fans
+setup: Put a dinosaur skull back where it belongs before the museum opens.
+words: load=skull; place=museum; gap=gallery door; person=night guard; end=plinth; rooms=yes; space=yes
+
+seat parallel-parking-a-planet
+name: Unreasonable Accommodation
+user: Players who like a ridiculous client
+setup: A giant has hired you to furnish her dollhouse and has bought a very long sofa.
+words: load=sofa; place=dollhouse; gap=front door; person=giant; end=living room; rooms=yes; space=yes
+
+seat ship-in-bottle
+name: Bottleneck
+tone: grounded
+user: Patient people with steady hands
+setup: Build a model ship inside a bottle, through the neck, with two long sticks.
+words: load=mast; place=bottle; gap=neck; person=sailor; end=deck
+
+seat cathedral-bell
+name: Heavy Metal
+tone: twisted
+user: Physics puzzle players
+setup: Raise a bell up a church tower that was built before anyone measured the bell.
+words: load=bell; place=tower; gap=trapdoor; person=bell ringer; end=belfry; rooms=yes; space=yes
+
+seat whale-move
+name: Special Delivery
+tone: wild
+user: Players who take absurd logistics seriously
+setup: Move a whale across town to a bigger pool. The town was not consulted.
+words: load=whale; place=town; gap=underpass; person=marine biologist; end=pool; space=yes
+
+seat sunken-piano
+name: Low Notes
+tone: twisted
+user: Players who like slow, quiet problems
+setup: Bring a grand piano up out of a shipwreck, because somebody left a song inside it.
+words: load=piano; place=wreck; gap=porthole; person=diver; end=surface; float=yes; space=yes
+
+play clearance
+name: Clearance
+do: Turn the {load} in midair and watch its shadow on the wall. When the shadow fits the {gap}, so will the real thing.
+why: It looks impossible from where you're standing and obvious from the side.
+build: One object, one opening, and a flat shadow that shows the exact outline.
+test: Push at the wrong angle and touch the frame. Match the shadow and pass straight through.
+session: Openings get stranger until you're reading shadows without turning anything.
+
+play pin-and-swing
+name: Pin and Swing
+do: Pin one corner of the {load} and swing the rest around it. Swap corners and walk it across the floor like a tired animal.
+why: You can't push it. Every step forward is a turn in the wrong direction.
+build: Two corners that can be pinned, a floor plan, and one tight bend.
+test: Swing from one corner only and jam. Swap twice in the bend and get around.
+session: Learn to see each room of the {place} as a series of places to put a corner down.
+
+play from-above
+needs: rooms
+name: Overhead Plan
+do: Draw the route on the floor plan, then walk it. The plan didn't mention the ceiling.
+why: You solved it flat, and the {load} isn't flat.
+build: A top-down route editor, a walkthrough, and one low beam that only shows up in the second.
+test: Draw a route that clears the walls and hits the beam. Change the tilt, not the route, and pass.
+session: The plans get older and less reliable. You start trusting your own notes.
+
+play take-the-door-off
+needs: rooms
+name: Take the Door Off
+do: You can remove one part of the {place}. A door, a rail, a wall. You have to put it back before anyone notices.
+why: Making room is easy. Making room somewhere you can still reach afterwards is the puzzle.
+build: Three removable pieces, one allowed at a time, and a check that everything is back.
+test: Remove the obvious one and lock yourself on the wrong side. Choose another and restore it.
+session: Leave each building exactly as you found it, apart from the thing you came for.
+
+play two-people
+needs: space
+name: To You, to Me
+do: You carry one end and the {person} carries the other. They do exactly what you say, including the stupid parts.
+why: "Left" means two different things when you're facing each other.
+build: Two ends, one player giving orders, and a partner who moves a second later.
+test: Say left without thinking and turn the wrong way. Give the order from their side and get through.
+session: Play alone with a literal-minded partner, or with a friend and a lot of shouting.
+
+play through-the-window
+name: One Good Look
+do: You get one photograph of the next room before you go in. Plan the whole turn from that.
+why: The photo shows everything except how far away it is.
+build: One still image from the doorway, then a room you walk with the {load} already committed.
+test: Misjudge a depth from the picture and get stuck. Use a shadow in it to get the distance right.
+session: Choose where to stand for each photo. That becomes more important than the carrying.
+
+play heavy-end
+name: The Heavy End
+do: One end of the {load} is much heavier. Slide it over an edge and it stays put, stays put, and then really doesn't.
+why: You need it to tip exactly once, in the direction you chose.
+build: One balance point, one ledge, and a slow tilt that starts when the weight passes the edge.
+test: Push the light end out and stay level. Push the heavy end out by the same amount and tip.
+session: Use the tipping to get past things that no amount of lifting would solve.
+
+play same-way-out
+name: Same Way Out
+do: Getting the {load} to the {end} is half of it. You also have to get yourself out past it.
+why: The neatest place to put it down is right in front of the only exit.
+build: One room, one exit, and a final position that has to leave a person-sized path.
+test: Deliver it neatly and trap yourself. Deliver it at an angle and squeeze out.
+session: Each room leaves a little less space to be clever in at the end.
+
+play fold-it
+name: It Folds
+do: The {load} bends in one place. Every fold makes it shorter and fatter, and there's never room to unfold where you'd like.
+why: Every opening wants a different shape, and you can only change shape in the open.
+build: One hinge with three positions, a narrow gap and a low one.
+test: Fold for the narrow gap and get stuck at the low one. Refold between them and pass both.
+session: Rooms start to look like shapes you're going to need later.
+
+play no-brakes
+name: No Brakes
+needs: float
+do: Nothing stops until it hits something. Push the {load} once and it drifts, turning, until you push it again.
+why: The gentle push is slow and right. The strong one is quick, and you'll meet it at the far wall.
+build: One object with drift and spin, two thrusters, and a limited number of pushes.
+test: Push off center and watch it spin into the frame. Push through the middle and glide through.
+session: Use fewer pushes each time, until the last delivery is one long, calm, terrifying slide.
+
+play memory-of-walls
+name: Every Scratch
+do: Bump the {place} and it leaves a mark. The marks stay, and the {person} will want to talk about each one.
+why: You could force it through right now. You'll be looking at that scratch for the rest of the game.
+build: Record each contact with its position and force, and draw it on the wall for good.
+test: Brush the wall and leave a faint line. Hit it and leave a dent. Come back and find both.
+session: Finish the job and walk back through your own damage, with commentary.
+
+play borrowed-angle
+needs: rooms
+name: Mirror Move
+do: There's a mirror at the corner. It shows you the side of the {load} you can't see, the wrong way round.
+why: The information is perfect and your instincts about it are backwards.
+build: One mirror, one hidden edge, and a corner that can only be judged by the reflection.
+test: Steer by instinct and hit the hidden side. Steer against the reflection and clear it.
+session: Two mirrors, then three, then one that's slightly bent.
+
+play borrowed-height
+needs: space
+name: Something to Stand On
+do: The {end} is higher than you can lift. Use the {place} itself. Every step you build is something you've taken from the route out.
+why: The staircase you need is made of the floor you walked in on.
+build: Four movable blocks that work as a bridge or as steps, and a ledge two blocks high.
+test: Use all four as steps and lose the way back. Use three, reach the ledge, and still get out.
+session: Rooms link up, and blocks you left behind are missing when you need them.
+
+twist quiet-please
+rule: Someone is asleep nearby, and dropping anything wakes them.
+test: Set it down slowly and stay quiet. Drop it from knee height and don't.
+
+twist fixed-camera
+rule: You can only look from one spot at a time, and moving there means letting go.
+test: Put it down, change the view, and find it exactly where you left it.
+
+twist swinging-door
+rule: One door swings toward you, and it needs room to do it.
+test: Block the arc of the door and fail to open it. Step back and swing it clear.
+
+twist glass-panel
+needs: space
+rule: The short way goes past a glass panel. The long way doesn't.
+test: Finish both routes and record one very careful near miss.
