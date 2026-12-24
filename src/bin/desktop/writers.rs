@@ -127,6 +127,31 @@ pub(super) fn default_id() -> String {
     "glitch".into()
 }
 
+/// Sprite pixels per frame, and the line between the body that breathes and the planted feet.
+const TALL: f32 = 76.;
+const WAIST: f32 = 58.;
+
+/// Poses drawn as one still picture breathe instead. Returns whether the body is down a
+/// pixel and how long until that changes.
+fn breath(row: usize, ms: u64, reduced: bool) -> Option<(bool, u64)> {
+    let (period, down) = match row {
+        r if r == Idle as usize || r == Hopeful as usize => (3200, 1300),
+        r if r == Bored as usize => (4000, 1800),
+        r if r == Nap as usize => (4800, 2400),
+        _ => return None,
+    };
+    if reduced {
+        return None;
+    }
+    let time = ms % period;
+    let up = period - down;
+    Some(if time < up {
+        (false, up - time)
+    } else {
+        (true, period - time)
+    })
+}
+
 // End times are absolute within a reaction, so a delayed paint skips missed frames.
 fn frame(
     ms: u64,
@@ -147,6 +172,8 @@ fn frame(
         );
     }
     let step = |row| match row {
+        2 => 200,
+        11 => 300,
         12 => 400,
         20 => 250,
         _ => 100,
@@ -189,10 +216,10 @@ fn frame(
         return animated(if shiny { Shiny } else { Pitch } as usize, time);
     }
     if fresh && time < 6000 {
-        return (Hopeful as usize, 0, 6000 - time);
+        return animated(Hopeful as usize, time - 2000);
     }
-    if time >= 92000 {
-        return (Nap as usize, 0, 0);
+    if time >= 90000 {
+        return animated(Nap as usize, time - 90000);
     }
     let mut next = 90000;
     for (at, pose, duration) in [
@@ -200,7 +227,6 @@ fn frame(
         (30000, Coffee, 1700),
         (50000, Bored, 1600),
         (70000, Smoke, 8000),
-        (90000, Nap, 2000),
     ] {
         if time < at {
             next = at;
@@ -370,16 +396,36 @@ impl Cast {
         }
         let texture = &self.texture.as_ref().unwrap().1;
         let (row, col, wait) = frame(elapsed, self.event, shiny, self.preview, reduced);
-        let pos = |x, y| egui::pos2(x as f32 / COLUMNS as f32, y as f32 / REACTIONS.len() as f32);
-        let uv = egui::Rect::from_min_max(pos(col, row), pos(col + 1, row + 1));
-        let size = ui.available_size();
-        ui.add(
-            egui::Image::new((texture.id(), size))
-                .uv(uv)
-                .alt_text(&writer.profile.name),
-        )
-        .on_hover_text(&writer.profile.focus);
-        if wait > 0 {
+        let breath = breath(row, elapsed, reduced);
+        let (rect, response) = ui.allocate_exact_size(ui.available_size(), egui::Sense::hover());
+        let part = |from: f32, to: f32, drop: f32| {
+            let y = |line: f32| rect.top() + rect.height() * line / TALL;
+            let u = |col: usize| col as f32 / COLUMNS as f32;
+            let v = |line: f32| (row as f32 + line / TALL) / REACTIONS.len() as f32;
+            ui.painter().image(
+                texture.id(),
+                egui::Rect::from_min_max(
+                    egui::pos2(rect.left(), y(from + drop)),
+                    egui::pos2(rect.right(), y(to + drop)),
+                ),
+                egui::Rect::from_min_max(
+                    egui::pos2(u(col), v(from)),
+                    egui::pos2(u(col + 1), v(to)),
+                ),
+                egui::Color32::WHITE,
+            );
+        };
+        if breath.is_some_and(|(down, _)| down) {
+            part(WAIST, TALL, 0.);
+            part(0., WAIST, 1.);
+        } else {
+            part(0., TALL, 0.);
+        }
+        let name = writer.profile.name.clone();
+        response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Image, true, &name));
+        response.on_hover_text(&writer.profile.focus);
+        let next = [wait, breath.map_or(0, |(_, wait)| wait)];
+        if let Some(wait) = next.into_iter().filter(|wait| *wait > 0).min() {
             ui.ctx().request_repaint_after(Duration::from_millis(wait));
         }
         if self.preview.is_some() {
@@ -393,7 +439,7 @@ impl Cast {
 mod tests {
     use super::*;
     #[test]
-    fn poses_hold_still_and_milestones_play_once() {
+    fn every_pose_keeps_moving_and_milestones_play_once() {
         for row in 0..REACTIONS.len() {
             for t in (0..8000).step_by(37) {
                 let (r, col, wait) = frame(t, None, false, Some(row), false);
@@ -419,7 +465,38 @@ mod tests {
         assert_eq!(frame(70000, None, false, None, false).0, Smoke as usize);
         assert_eq!(frame(78000, None, false, None, false).0, Idle as usize);
         assert_eq!(frame(7400, None, false, None, false).1, 9);
-        assert_eq!(frame(92000, None, false, None, false).2, 0);
+        // Asleep for an hour, still snoring. Nothing moves when motion is reduced.
+        let hour = 3_600_000;
+        let asleep: std::collections::BTreeSet<_> = (0..6000)
+            .step_by(100)
+            .map(|t| frame(hour + t, None, false, None, false))
+            .map(|(row, col, _)| (row, col))
+            .collect();
+        assert_eq!(asleep.len(), COLUMNS);
+        assert!(asleep.iter().all(|(row, _)| *row == Nap as usize));
+        assert_eq!(frame(hour, None, false, None, true).2, 0);
+    }
+
+    /// A frame changes, or the body breathes, in every pose of every built-in writer.
+    #[test]
+    fn no_pose_is_a_still_picture() {
+        for writer in &Cast::default().writers {
+            let image = writer.image().unwrap();
+            for (row, name) in REACTIONS.iter().enumerate() {
+                let look = |t: u64| {
+                    let (row, col, _) = frame(t, None, false, Some(row), false);
+                    let pixels: Vec<_> = (0..76)
+                        .flat_map(|y| (0..96).map(move |x| (col * 96 + x, row * 76 + y)))
+                        .map(|at| image[at])
+                        .collect();
+                    (pixels, breath(row, t, false).map(|b| b.0))
+                };
+                let first = look(0);
+                let moves = (0..5000).step_by(100).any(|t| look(t) != first);
+                assert!(moves, "{} {name}", writer.profile.id);
+                assert!(breath(row, 3000, true).is_none());
+            }
+        }
     }
 
     #[test]
