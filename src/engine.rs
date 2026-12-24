@@ -139,7 +139,7 @@ fn study_mix() -> Catalog {
 }
 static STUDY_MIX: LazyLock<Catalog> = LazyLock::new(study_mix);
 static STUDY_MIX_CONSOLES: LazyLock<Catalog> = LazyLock::new(|| with_consoles(study_mix()));
-fn current() -> Catalog {
+fn first_products() -> Catalog {
     let mut data = study_mix();
     let mut hash = Sha256::new();
     hash.update(&data.digest);
@@ -148,6 +148,27 @@ fn current() -> Catalog {
     data.digest = format!("{:x}", hash.finalize());
     data
 }
+static FIRST_PRODUCTS: LazyLock<Catalog> = LazyLock::new(first_products);
+static FIRST_CONSOLES: LazyLock<Catalog> = LazyLock::new(|| with_consoles(first_products()));
+fn current() -> Catalog {
+    let mut data = first_products();
+    let mut hash = Sha256::new();
+    hash.update(&data.digest);
+    hash.update(mix::ENCOUNTERS.replace("\r\n", "\n").trim_end().as_bytes());
+    data.digest = format!("{:x}", hash.finalize());
+    data
+}
+
+fn expanded(catalog: &Catalog) -> bool {
+    std::ptr::eq(catalog, &*CURRENT) || std::ptr::eq(catalog, &*WITH_CONSOLES)
+}
+
+fn has_products(catalog: &Catalog) -> bool {
+    expanded(catalog)
+        || std::ptr::eq(catalog, &*FIRST_PRODUCTS)
+        || std::ptr::eq(catalog, &*FIRST_CONSOLES)
+}
+
 const SCOPE: &str = include_str!("../catalog/complex.txt");
 static COMPLEX: LazyLock<BTreeSet<&str>> = LazyLock::new(|| SCOPE.split_whitespace().collect());
 static CURRENT: LazyLock<Catalog> = LazyLock::new(current);
@@ -176,6 +197,14 @@ fn edition(console: bool, digest: &str) -> Option<(&'static Catalog, &'static st
     let current = if console { &*WITH_CONSOLES } else { &*CURRENT };
     if current.digest == digest {
         return Some((current, ENGINE_VERSION));
+    }
+    let first = if console {
+        &*FIRST_CONSOLES
+    } else {
+        &*FIRST_PRODUCTS
+    };
+    if first.digest == digest {
+        return Some((first, ENGINE_VERSION));
     }
     let mix = if console {
         &*STUDY_MIX_CONSOLES
@@ -215,6 +244,10 @@ pub struct Filter {
     pub die: String,
     #[serde(skip_serializing_if = "String::is_empty")]
     pub prefer: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub favorites: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub exclude: String,
     pub era: String,
     pub family: String,
     pub kind: String,
@@ -270,15 +303,23 @@ impl Filter {
         if !matches!(self.scope.as_str(), "" | "quick" | "complex") {
             return Err("Choose quick or complex scope".into());
         }
-        if values(&self.prefer).any(|family| !mix::SOURCES.iter().any(|(name, _)| *name == family))
+        if values(&self.prefer)
+            .chain(values(&self.favorites))
+            .chain(values(&self.exclude))
+            .any(|family| !mix::SOURCES.iter().any(|(name, _)| *name == family))
         {
-            return Err("Unknown preferred family".into());
+            return Err("Unknown idea category".into());
+        }
+        if values(&self.favorites).any(|f| values(&self.exclude).any(|e| e == f)) {
+            return Err("A category cannot be both a favorite and excluded".into());
         }
         if !matches!(self.die.as_str(), "" | "d6" | "d20") {
             return Err("Choose d6 or d20".into());
         }
         for s in [
             &self.prefer,
+            &self.favorites,
+            &self.exclude,
             &self.platform,
             &self.language,
             &self.capability,
@@ -595,8 +636,10 @@ impl Deck {
         if !filter.start.is_empty() && !STARTS.contains(&filter.start.as_str()) {
             return Err("Start with name, language, platform, stack or constraint".into());
         }
-        let current_routes =
-            std::ptr::eq(catalog, &*CURRENT) || std::ptr::eq(catalog, &*WITH_CONSOLES);
+        if !expanded(catalog) && (!filter.favorites.is_empty() || !filter.exclude.is_empty()) {
+            return Err("Category preferences require the new catalog".into());
+        }
+        let current_routes = has_products(catalog);
         let mut pool = vec![];
         for r in routes()
             .iter()
@@ -613,6 +656,7 @@ impl Deck {
             for i in catalog.ideas.iter().filter(|i| {
                 allows(&filter.tone, &i.tone)
                     && allows(&filter.family, &i.family)
+                    && !values(&filter.exclude).any(|e| e == i.family)
                     && (filter.scope.is_empty()
                         || (filter.scope == "complex") == COMPLEX.contains(i.id.as_str()))
                     && i.fits(r)
@@ -624,6 +668,9 @@ impl Deck {
                     pool.push((i, r))
                 }
             }
+        }
+        if pool.is_empty() && !filter.exclude.is_empty() {
+            return Err("No documented route with these filters and exclusions. Change the target or restore categories in Settings > Rolls.".into());
         }
         if pool.is_empty() {
             return Err(format!(
@@ -647,11 +694,17 @@ impl Deck {
         let base = Filter {
             die: String::new(),
             prefer: String::new(),
+            favorites: String::new(),
+            exclude: String::new(),
             ..filter.clone()
         };
         let key = make_key(&ORIGINAL.digest, ORIGINAL_VERSION, &base);
         let order = if engine == ENGINE_VERSION {
-            deal::plan(&pool, key)
+            let mut plan = deal::plan(&pool, key);
+            if !filter.favorites.is_empty() {
+                deal::prioritize(&mut plan, &pool, &filter.favorites);
+            }
+            plan
         } else {
             vec![]
         };
@@ -950,10 +1003,16 @@ impl Deck {
                 shiny: self.shiny(index),
             };
             if self.composed {
-                mix::compose(&mut card, &self.order, self.key, self.seed, start);
+                mix::compose(
+                    &mut card,
+                    &self.order,
+                    self.key,
+                    self.seed,
+                    start,
+                    expanded(self.catalog),
+                );
             }
-            if std::ptr::eq(self.catalog, &*CURRENT) || std::ptr::eq(self.catalog, &*WITH_CONSOLES)
-            {
+            if has_products(self.catalog) {
                 let key = if card.idea.starts_with("mix-") {
                     let index = card.idea.rsplit('-').nth(1).expect("mechanic key");
                     format!("mix-{}-{index}", card.family)

@@ -17,11 +17,30 @@ An earlier experimental critique gave 98 of 100 cards the same score and propose
 
 ## Composition and a second audit
 
-The current engine uses ten families. Each setting has an activity, a compatible rule and corresponding checks. The [mix packs](../../catalog/mixes) contain 100 settings, 36 mechanics and 27 rules. Counting the Cartesian product within each family gives 1,302 combinations before optional twists. The 100 authored concepts also remain eligible. That count measures data combinations only. Reusing the same mechanic in different settings can still feel repetitive. A narrow profile can exhaust the available choices.
+The first composition study used ten families. Each setting has an activity, a compatible rule and corresponding checks. The [mix packs](../../catalog/mixes) contain 100 settings, 36 mechanics and 27 rules. Counting the Cartesian product within each family gives 1,302 combinations before optional twists. The 100 authored concepts also remain eligible. That count measures data combinations only. Reusing the same mechanic in different settings can still feel repetitive. A narrow profile can exhaust the available choices.
 
 For example, an early version sent two mirrored pieces to opposite exits while relocating a single exit. The timed shortcut now works with one or two pieces. A skating game referred to a throttle. The revised control changes speed directly. The packing list became a dependency rehearsal. Each card now carries a longer product outline alongside a test small enough to try first.
 
 Repeated the release-mode audit across the same 102 seeds after composition. All 10,200 cards passed the ID, tone and legacy distribution checks. The 1,020 groups of ten averaged 7.05 distinct families. This is an automated regression check. The 100 manual edits above were on the earlier authored material. Blind review of the new combinations remains open.
+
+## Preference and continuity review on 2026-12-23
+
+[Ten more rules](../../catalog/encounters.json) give the shorter audio, data, hardware, sketch and spatial decks two more decisions each. The current 37 rules give 1,470 family-compatible combinations plus 100 authored originals. A blind loudness comparison, for example, addresses a concrete problem when comparing takes. Each new rule carries a trial and a separate check for its optional twist.
+
+Run `ideate batch --seed 731 --count 1000 --top 50 --path review-731-new` in a fresh directory. The previous build at 918fccc and the new build produced the following results.
+
+| Measure | Previous | New |
+| --- | ---: | ---: |
+| Distinct idea IDs | 916 | 1,000 |
+| Distinct premise strings | 961 | 1,000 |
+| Distinct titles | 502 | 502 |
+| Distinct product outlines | 136 | 136 |
+| Distinct settings among 50 finalists | 37 | 50 |
+| Distinct product outlines among 50 finalists | 36 | 50 |
+
+The first twelve finalists already had twelve distinct outlines in both runs. The gains appeared in longer lists. This comparison changes both the pool and ranking. It does not isolate their individual effects or demonstrate greater human enjoyment. Other seeds, settings and filters can repeat.
+
+A local Qwen4 35B A3B trial through llama.cpp rewrote a mirrored salt-marsh puzzle for NES. The draft changed the shortcut rule. A separate continuity pass restored the one-turn opening every third turn and its negative test but still imagined collapsing ground. The original test now accompanies every proposal. In a second test on a macOS repair-kit tool the model used a borrowed soldering station to illustrate missing dependencies. Two online sources were retrieved. These are individual observations, with no human preference scores. The scene direction is editable before any optional image request.
 
 ## Local design review on 2026-12-23
 

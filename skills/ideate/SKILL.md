@@ -55,3 +55,8 @@ Only use model review or concept images when requested. Respect the host's quota
 4. For an expanded project, write useful local research notes, README, roadmap and testable issue drafts in the requested scope. Explain each material decision with evidence and a way to disprove it. Ask only about unresolved choices that materially change the result.
 5. If asked to build, implement the central interaction end to end in the authorized workspace. Exercise the product, test failures and persistence, run formatting, lint, tests, coverage and relevant CI. Fix failures and retest. State exactly which targets and user actions passed, and which remain unverified. A mockup or generated plan cannot demonstrate working behavior.
 6. Respect the requested scope for local Git, remote creation, pushing, issue publication and releases. Before sharing, check owner, visibility, contents and history. Avoid uploading credentials, private notes or model weights. Reuse an existing authorized destination on retry.
+
+
+## Respect category choices
+
+For new rolls preserve any supplied `favorites` and `exclude` values. The CLI takes `--favorites grid,arcade --exclude service,device` for example. A favorite is an ordering preference. Exclusions are hard constraints. If the deck is empty, explain the conflict before relaxing anything. Keep a selected card unchanged. Compare an optional local proposal and its scene with the original test before adopting any change.

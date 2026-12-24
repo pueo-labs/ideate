@@ -355,6 +355,10 @@ fn main() -> eframe::Result {
                     .map_err(std::io::Error::other)?
                     .join("appearance.json"),
             );
+            app.welcome = app.batch.is_none()
+                && app.settings.as_ref().is_some_and(|path| {
+                    !path.exists() && !path.with_file_name("collection.json").exists()
+                });
             if let Err(error) = app.restore_appearance(&cc.egui_ctx) {
                 app.notice = format!("Could not restore appearance. {error}");
             }
@@ -399,6 +403,10 @@ const PALETTES: [(Palette, &str); 8] = [
 #[derive(serde::Serialize, serde::Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 struct Appearance {
+    #[serde(default)]
+    favorites: String,
+    #[serde(default)]
+    exclude: String,
     #[serde(default)]
     wide: bool,
     #[serde(default)]
@@ -1138,6 +1146,7 @@ mod local_panel {
         pub(super) writer: String,
         image_port: u16,
         scene: (String, String),
+        suggested_scene: Option<(String, String)>,
         directory: Option<PathBuf>,
         mockup: Option<(String, Mockup)>,
         model: String,
@@ -1156,6 +1165,7 @@ mod local_panel {
                 writer: String::new(),
                 image_port: 7860,
                 scene: Default::default(),
+                suggested_scene: None,
                 directory: None,
                 mockup: None,
                 model: String::new(),
@@ -1220,9 +1230,9 @@ mod local_panel {
                     tags.sort();
                     tags.dedup();
                     self.status = if tags.is_empty() {
-                        "No installed tags found. Check Ollama and the port.".to_string()
+                        "No local models found. Check the Ollama or llama.cpp port.".to_string()
                     } else {
-                        format!("{} installed tags", tags.len())
+                        format!("{} local models", tags.len())
                     };
                     if !runtimes.is_empty() {
                         let summary = runtimes.join(", ");
@@ -1233,8 +1243,12 @@ mod local_panel {
                 }
                 Ok(Reply::Suggestion(id, model, result)) => {
                     let result = result.and_then(|response| {
-                        critique(response.as_bytes(), &id)
-                            .ok_or_else(|| "Invalid or mismatched model response".to_string())
+                        let text = critique(response.as_bytes(), &id)
+                            .ok_or_else(|| "Invalid or mismatched model response".to_string())?;
+                        self.suggested_scene = serde_json::from_str::<serde_json::Value>(&response)
+                            .ok()
+                            .and_then(|v| v["scene"].as_str().map(|s| (id.clone(), s.to_string())));
+                        Ok(text)
                     });
                     self.suggestion = Some((id, model, result));
                     self.status.clear();
@@ -1336,7 +1350,7 @@ mod local_panel {
                         }
                     });
             }
-            let label = ui.label("Model tag");
+            let label = ui.label("Local model");
             ui.add(
                 egui::TextEdit::singleline(&mut self.model)
                     .hint_text("name:tag or llamacpp:alias")
@@ -1381,6 +1395,7 @@ mod local_panel {
                 let writer = self.writer.clone();
                 self.status = "Waiting for local model...".into();
                 self.suggestion = None;
+                self.suggested_scene = None;
                 let (tx, rx) = mpsc::channel();
                 self.focus = Some((card.id.clone(), "Preparing the original idea", Some(rx)));
                 self.start(ui.ctx(), move || {
@@ -1415,6 +1430,12 @@ mod local_panel {
             if let Some(card) = card {
                 if self.scene.0 != card.id {
                     self.scene = (card.id.clone(), String::new());
+                }
+                if let Some((id, scene)) = &self.suggested_scene
+                    && id == &card.id
+                    && ui.button("Use scene from refined idea").clicked()
+                {
+                    self.scene.1.clone_from(scene);
                 }
                 ui.add(
                     egui::TextEdit::multiline(&mut self.scene.1)
@@ -1743,7 +1764,23 @@ impl BriefClipboard {
     }
 }
 
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Hash)]
+enum SettingsPage {
+    Look,
+    Writer,
+    Rolls,
+}
+
 struct Desktop {
+    welcome: bool,
+    customize: bool,
+    category_error: bool,
+    favorites: String,
+    exclude: String,
+    settings_page: SettingsPage,
+    transfer: bool,
+    import_path: String,
+    transfer_result: String,
     projects: Option<Vec<Card>>,
     wide: bool,
     influence: bool,
@@ -1773,6 +1810,15 @@ struct Desktop {
 impl Desktop {
     fn new(session: Session) -> Self {
         Self {
+            welcome: false,
+            customize: false,
+            category_error: false,
+            favorites: session.filter.favorites.clone(),
+            exclude: session.filter.exclude.clone(),
+            settings_page: SettingsPage::Look,
+            transfer: false,
+            import_path: String::new(),
+            transfer_result: String::new(),
             projects: None,
             wide: session.filter.die == "d20",
             influence: true,
@@ -1802,6 +1848,8 @@ impl Desktop {
 
     fn appearance(&self) -> Appearance {
         Appearance {
+            favorites: self.favorites.clone(),
+            exclude: self.exclude.clone(),
             wide: self.wide,
             influence: self.influence,
             writer: self.cast.selected.clone(),
@@ -1841,6 +1889,14 @@ impl Desktop {
                 .find(|(_, name)| *name == state.palette)
                 .map_or(Palette::Neutral, |(palette, _)| palette)
         };
+        let preferences = Filter {
+            favorites: state.favorites,
+            exclude: state.exclude,
+            ..Default::default()
+        };
+        preferences.check()?;
+        self.favorites = preferences.favorites;
+        self.exclude = preferences.exclude;
         self.reduced_motion = state.reduced_motion;
         self.cast.selected = state.writer;
         self.wide = state.wide;
@@ -1850,13 +1906,21 @@ impl Desktop {
         Ok(())
     }
 
-    fn act(&mut self, action: Action) {
+    fn personalized(&self, mut filter: Filter) -> Filter {
         let prefer = if self.influence {
             self.cast.preference()
         } else {
             String::new()
         };
-        let die = if self.wide { "d20" } else { "d6" };
+        filter.die = if self.wide { "d20" } else { "d6" }.into();
+        filter.prefer = prefer;
+        filter.favorites.clone_from(&self.favorites);
+        filter.exclude.clone_from(&self.exclude);
+        filter
+    }
+
+    fn act(&mut self, action: Action) {
+        let filter = self.personalized(self.session.filter.clone());
         #[cfg(feature = "local-ai")]
         self.local.minimize();
         let (result, success) = if let Some(batch) = &mut self.batch {
@@ -1868,11 +1932,11 @@ impl Desktop {
             match action {
                 Action::Previous => return,
                 Action::Keep => (
-                    self.session.decide_with(true, die, &prefer),
+                    self.session.decide_filtered(true, filter),
                     "Saved to Collection",
                 ),
-                Action::Delete => (self.session.decide_with(false, die, &prefer), "Passed"),
-                Action::More => (self.session.more_with(die, &prefer), "Showing a variation"),
+                Action::Delete => (self.session.decide_filtered(false, filter), "Passed"),
+                Action::More => (self.session.more_filtered(filter), "Showing a variation"),
                 Action::Remove(index) => (self.session.remove(index), "Removed from Collection"),
                 Action::Undo => (self.session.undo(), "Decision undone"),
                 Action::Filters => {
@@ -1885,12 +1949,10 @@ impl Desktop {
                     return;
                 }
                 Action::Apply => {
-                    let Some(mut filter) = self.draft.clone() else {
+                    let Some(filter) = self.draft.clone() else {
                         return;
                     };
-                    filter.die = die.into();
-                    filter.prefer = prefer;
-                    let result = self.session.configure(filter);
+                    let result = self.session.configure(self.personalized(filter));
                     if result.is_ok() {
                         self.draft = None;
                     }
@@ -1898,6 +1960,18 @@ impl Desktop {
                 }
             }
         };
+        if self.welcome
+            && result.is_ok()
+            && matches!(
+                action,
+                Action::Keep | Action::Delete | Action::More | Action::Apply
+            )
+        {
+            self.welcome = false;
+        }
+        if self.transfer && matches!(action, Action::Undo) && result.is_ok() {
+            self.transfer_result.clear();
+        }
         self.celebrate = result.is_ok() && action == Action::Keep;
         let event = match (action, result.is_ok()) {
             (Action::Undo, false) => Some(Pose::Shrug),
@@ -1938,24 +2012,161 @@ impl Desktop {
     }
 
     fn appearance_controls(&mut self, ui: &mut Ui) {
-        ui.label(headline(ui, "Settings", 20.));
+        ui.horizontal_wrapped(|ui| {
+            ui.selectable_value(&mut self.settings_page, SettingsPage::Look, "Appearance");
+            ui.selectable_value(&mut self.settings_page, SettingsPage::Writer, "Writer");
+            ui.selectable_value(&mut self.settings_page, SettingsPage::Rolls, "Rolls");
+        });
+        ui.separator();
+        egui::ScrollArea::vertical()
+            .id_salt(("preferences", self.settings_page))
+            .max_height((ui.ctx().content_rect().height() - 144.).clamp(110., 580.))
+            .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysVisible)
+            .show(ui, |ui| match self.settings_page {
+                SettingsPage::Look => self.look(ui),
+                SettingsPage::Writer => {
+                    self.cast
+                        .controls(ui, &mut self.influence, self.reduced_motion)
+                }
+                SettingsPage::Rolls => {
+                    self.roll_style(ui);
+                    ui.weak("Constraint-first rolls always add a twist.");
+                    ui.separator();
+                    self.categories(ui);
+                }
+            });
+    }
+
+    fn roll_style(&mut self, ui: &mut Ui) {
+        ui.horizontal_wrapped(|ui| {
+            ui.selectable_value(&mut self.wide, false, "Steady");
+            ui.selectable_value(&mut self.wide, true, "Adventurous");
+            ui.weak(if self.wide {
+                "Twist odds 4 in 5"
+            } else {
+                "Twist odds 1 in 3"
+            });
+        });
+    }
+
+    fn categories(&mut self, ui: &mut Ui) {
+        ui.strong("My mix");
+        ui.weak("Favor a category to see it sooner. Click again to return to neutral.");
+        let options = [
+            ("utility", "Everyday tools"),
+            ("service", "Services"),
+            ("data", "Data tools"),
+            ("device", "Electronics"),
+            ("sketch", "Visual design"),
+            ("audio", "Audio"),
+            ("grid", "Grid puzzles"),
+            ("arcade", "Arcade"),
+            ("narrative", "Story games"),
+            ("spatial", "3D puzzles"),
+        ];
+        ui.spacing_mut().item_spacing.y = 3.;
+        ui.spacing_mut().interact_size.y = 24.;
+        ui.spacing_mut().button_padding.y = 3.;
+        for (key, label) in options {
+            let favorite = self.favorites.split(',').any(|f| f == key);
+            let excluded = self.exclude.split(',').any(|f| f == key);
+            ui.horizontal_wrapped(|ui| {
+                ui.allocate_ui_with_layout(
+                    vec2(114., 22.),
+                    egui::Layout::left_to_right(egui::Align::Center),
+                    |ui| {
+                        ui.set_min_width(114.);
+                        ui.label(label);
+                    },
+                );
+                if ui.selectable_label(favorite, "Favorite").clicked() {
+                    self.category_error = false;
+                    toggle_csv(&mut self.favorites, key);
+                    if excluded {
+                        toggle_csv(&mut self.exclude, key);
+                    }
+                }
+                if ui.selectable_label(excluded, "Exclude").clicked() {
+                    let mut filter = self.personalized(self.session.filter.clone());
+                    toggle_csv(&mut filter.exclude, key);
+                    if favorite {
+                        toggle_csv(&mut filter.favorites, key);
+                    }
+                    self.category_error =
+                        !excluded && ideate::Deck::new(filter.clone(), 0).is_err();
+                    if !self.category_error {
+                        self.exclude = filter.exclude;
+                        self.favorites = filter.favorites;
+                    }
+                }
+            });
+        }
+        if ui.button("Clear category choices").clicked() {
+            self.favorites.clear();
+            self.exclude.clear();
+            self.category_error = false;
+        }
+        if self.category_error {
+            ui.label("That would remove every idea. Change your filters first.");
+        }
+    }
+
+    fn first_run(&mut self, ui: &mut Ui) {
+        let before = self.appearance();
+        panel(ui).show(ui, |ui| {
+            ui.strong("How wild should the next idea be?");
+            self.roll_style(ui);
+            self.cast.choose(ui);
+            ui.weak(self.cast.focus_label());
+            ui.horizontal_wrapped(|ui| {
+                if ui.button("Done").clicked() {
+                    self.welcome = false;
+                }
+                if ui
+                    .add(quiet(if self.customize {
+                        "Hide categories"
+                    } else {
+                        "Make my own mix"
+                    }))
+                    .clicked()
+                {
+                    self.customize = !self.customize;
+                }
+                ui.weak("Change anytime in Settings");
+            });
+            if self.customize {
+                self.categories(ui);
+            }
+        });
+        if (before != self.appearance() || !self.welcome)
+            && let Some(path) = &self.settings
+            && let Err(err) = self.appearance().store(path)
+        {
+            self.notice = format!("Could not save preferences. {err}");
+        }
+    }
+
+    fn look(&mut self, ui: &mut Ui) {
         let system = match ui.ctx().system_theme() {
             Some(egui::Theme::Dark) => "Dark",
             Some(egui::Theme::Light) => "Light",
             None => "Unknown",
         };
-        ui.weak(format!("System appearance · {system}"));
-        for (mode, name) in MODES {
-            if ui
-                .selectable_label(self.palette == Palette::Neutral && self.mode == mode, name)
-                .clicked()
-            {
-                self.palette = Palette::Neutral;
-                self.mode = mode;
-                ui.ctx().set_theme(mode);
+        ui.horizontal_wrapped(|ui| {
+            for (mode, name) in MODES {
+                if ui
+                    .selectable_label(self.palette == Palette::Neutral && self.mode == mode, name)
+                    .clicked()
+                {
+                    self.palette = Palette::Neutral;
+                    self.mode = mode;
+                    ui.ctx().set_theme(mode);
+                }
             }
-        }
-        ui.separator();
+        });
+        ui.weak(format!("System follows your device · {system}"));
+        ui.add_space(8.);
+        ui.strong("Fixed themes");
         for (palette, name) in PALETTES
             .into_iter()
             .skip(1)
@@ -1979,10 +2190,7 @@ impl Desktop {
         }
         ui.separator();
         ui.checkbox(&mut self.reduced_motion, "Reduce motion");
-        self.cast.controls(ui);
-        if !self.cast.selected.is_empty() {
-            ui.checkbox(&mut self.influence, "Writer influences every roll");
-        }
+        ui.weak("Keep the writer, dice and celebrations still.");
     }
 
     fn toolbar(&mut self, ui: &mut Ui, action: &mut Option<Action>) {
@@ -2055,12 +2263,10 @@ impl Desktop {
             .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
             .show(|ui| {
                 self.palette.apply(ui);
-                ui.set_width(288.);
-                egui::ScrollArea::vertical()
-                    .max_height(ui.ctx().content_rect().height().clamp(230., 650.) - 130.)
-                    .show(ui, |ui| {
-                        self.appearance_controls(ui);
-                    });
+                ui.set_width((ui.ctx().content_rect().width() - 52.).clamp(200., 354.));
+                ui.set_max_height((ui.ctx().content_rect().height() - 110.).clamp(155., 630.));
+                ui.spacing_mut().item_spacing.y = 6.;
+                self.appearance_controls(ui);
             });
         if before != self.appearance() {
             if let Some(path) = &self.settings
@@ -2080,6 +2286,8 @@ impl Desktop {
         let base = Filter {
             die: String::new(),
             prefer: String::new(),
+            favorites: String::new(),
+            exclude: String::new(),
             ..self.session.filter.clone()
         };
         let custom = !choices.iter().any(|(_, _, filter)| filter == &base);
@@ -2268,6 +2476,9 @@ impl Desktop {
             });
             return;
         }
+        if self.welcome {
+            self.first_run(ui);
+        }
         let card = if let Some(batch) = &self.batch {
             ui.horizontal_wrapped(|ui| {
                 let label = if batch.ranked.is_some() {
@@ -2301,7 +2512,11 @@ impl Desktop {
                 }
             }
         } else {
-            ui.add_space(((ui.available_height() - 320.) * 0.42).clamp(8., 180.));
+            ui.add_space(if self.welcome {
+                12.
+            } else {
+                ((ui.available_height() - 320.) * 0.42).clamp(8., 180.)
+            });
             &self.session.current
         };
         ui.vertical(|ui| {
@@ -2348,13 +2563,73 @@ impl Desktop {
         });
     }
 
+    fn transfer_likes(&mut self, ui: &mut Ui) {
+        ui.strong("Back up or restore likes");
+        ui.weak("The backup includes your liked ideas only. Keep it somewhere safe.");
+        if ui.button("Save a new backup").clicked() {
+            let result = ideate::home().and_then(|root| {
+                std::fs::create_dir_all(&root).map_err(|e| e.to_string())?;
+                let stamp = std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .unwrap_or_default()
+                    .as_millis();
+                let path = root.join(format!("likes-{stamp}.json"));
+                self.session.export_likes(&path)?;
+                Ok(format!(
+                    "Saved {} likes to {}",
+                    self.session.saved.len(),
+                    path.display()
+                ))
+            });
+            self.transfer_result = result.unwrap_or_else(|e| format!("Backup failed. {e}"));
+        }
+        ui.separator();
+        let label = ui.label("Drop a backup here or paste its file path");
+        if let Some(path) = ui.input(|i| i.raw.dropped_files.first().map(|f| f.path().to_owned())) {
+            self.import_path = path.display().to_string();
+        }
+        ui.add(
+            egui::TextEdit::singleline(&mut self.import_path)
+                .desired_width(f32::INFINITY)
+                .hint_text("likes.json"),
+        )
+        .labelled_by(label.id);
+        ui.weak("New likes are added once. Undo reverses the entire import.");
+        if ui
+            .add_enabled(
+                !self.import_path.trim().is_empty(),
+                Button::new("Import likes"),
+            )
+            .clicked()
+        {
+            let path = Path::new(self.import_path.trim().trim_matches('"'));
+            self.transfer_result = match self.session.import_likes(path) {
+                Ok(0) => "No new likes in that backup.".into(),
+                Ok(count) => {
+                    if let Some(batch) = &mut self.batch {
+                        batch.remember(None);
+                    }
+                    self.shiny_only = false;
+                    self.query.clear();
+                    format!(
+                        "Added {count}. Your collection now has {} likes.",
+                        self.session.saved.len()
+                    )
+                }
+                Err(e) => format!("Nothing imported. {e}"),
+            };
+        }
+        ui.label(&self.transfer_result);
+    }
+
     fn saved(&mut self, ui: &mut Ui, action: &mut Option<Action>) {
         ui.horizontal(|ui| {
             if ui
-                .selectable_label(self.projects.is_none(), "Likes")
+                .selectable_label(self.projects.is_none() && !self.transfer, "Likes")
                 .clicked()
             {
                 self.projects = None;
+                self.transfer = false;
             }
             if ui
                 .selectable_label(self.projects.is_some(), "Hall of Fame")
@@ -2362,13 +2637,23 @@ impl Desktop {
             {
                 match ideate::home().and_then(|root| ideate::projects::list(&root)) {
                     Ok(cards) => {
+                        self.transfer = false;
                         self.projects = Some(cards);
                         self.cast.react(Some(Pose::Proud));
                     }
                     Err(error) => self.notice = error,
                 }
             }
+            if ui.selectable_label(self.transfer, "Backups").clicked() {
+                self.transfer = true;
+                self.projects = None;
+                self.transfer_result.clear();
+            }
         });
+        if self.transfer {
+            self.transfer_likes(ui);
+            return;
+        }
         if let Some(projects) = &self.projects {
             ui.weak("Projects started locally with ideate init. A repository is a first step toward shipping.");
             if !self.cast.selected.is_empty() {
@@ -2730,6 +3015,8 @@ mod tests {
         assert!(!path.exists());
         assert_eq!(app.appearance().mode, "System");
         assert_eq!(app.appearance().palette, "Neutral");
+        app.favorites = "grid,narrative".into();
+        app.exclude = "sketch".into();
         for dark in [false, true] {
             for color in app.palette.colors(dark) {
                 assert_eq!(color.r(), color.g());
@@ -2752,7 +3039,11 @@ mod tests {
             app.mode = ThemePreference::System;
             app.palette = Palette::Neutral;
             app.reduced_motion = !reduce;
+            app.favorites.clear();
+            app.exclude.clear();
             app.restore_appearance(&ctx).unwrap();
+            assert_eq!(app.favorites, "grid,narrative");
+            assert_eq!(app.exclude, "sketch");
             assert_eq!(app.reduced_motion, reduce);
             assert!(app.palette == palette && app.mode == palette.effective_mode(mode));
         }
@@ -3056,6 +3347,24 @@ mod tests {
                     .replace("\r\n", "\n")
             }
         };
+        app.welcome = true;
+        let receipt = app.session.current.clone();
+        click(&mut app, "Adventurous");
+        click(&mut app, "Morse");
+        click(&mut app, "Make my own mix");
+        click(&mut app, "Favorite");
+        assert_eq!(app.favorites, "utility");
+        click(&mut app, "Exclude");
+        assert_eq!(app.exclude, "utility");
+        assert!(app.favorites.is_empty());
+        click(&mut app, "Exclude");
+        assert!(app.exclude.is_empty());
+        click(&mut app, "Hide categories");
+        click(&mut app, "Done");
+        assert!(!app.welcome && app.wide);
+        assert_eq!(app.cast.selected, "morse");
+        assert_eq!(app.session.current, receipt);
+        app.wide = false;
         click(&mut app, "Save");
         assert_eq!(app.session.saved.len(), 1);
         click(&mut app, "Collection  1");
@@ -3097,6 +3406,11 @@ mod tests {
         assert!(app.notice.contains("copied"), "{}", app.notice);
         assert_eq!(copied(&mut app.clipboard), app.session.current.markdown());
         click(&mut app, "Settings");
+        click(&mut app, "Writer");
+        assert_eq!(app.settings_page, SettingsPage::Writer);
+        click(&mut app, "Rolls");
+        assert_eq!(app.settings_page, SettingsPage::Rolls);
+        click(&mut app, "Appearance");
         click(&mut app, "Amber");
         assert!(app.palette == Palette::Amber);
         assert!(app.mode == ThemePreference::Dark);

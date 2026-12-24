@@ -2,6 +2,20 @@
 
 [Overview](../README.md) | [Roadmap](../ROADMAP.md) | [Hosted runs](https://github.com/pueo-labs/ideate/actions/workflows/ci.yml)
 
+## Preferences and recovery checks on 2026-12-23
+
+The Windows build passed 68 tests with all features and 34 without default features. CI checks the serialized contents of six fixed receipts against expected digests, including a console, NES, Amiga, Fortran and a shared mobile target. Keep these fixtures stable across platforms. Review the actual card before updating an expected digest.
+
+A separate CLI run used 100 cards with two favorites and two exclusions. All passed the card schema. A second import added zero cards. Export reproduced the original array. Tests cover a tampered duplicate at the end of an import, a restart followed by one Undo, and a damaged saved card. The [long-run comparison](research/quality.md) includes both the improvement and the remaining repetition.
+
+The [first-run](screenshots/first-run.png) and [Rolls](screenshots/rolls.png) examples use an isolated Windows screenshot build with a fixed seed. Pointer tests exercise creating a mix, switching preferences, closing setup, voting, theme selection and switching between all three settings tabs. These checks do not measure usability with real participants or screen readers.
+
+### Defensive review
+
+Reviewed receipt reads, imports, temporary writes, loopback model inventory, proposal parsing and image input. Reads now check file type and enforce byte limits during the read. The app replays the active, liked and historical cards on load. Collection writes use a fresh exclusive temporary file. A malformed receipt stops the load or merge without overwriting the original. Recovery from an unreadable profile requires opening a clean profile with IDEATE_HOME and importing a prior likes backup. A likes export is plain JSON and may contain private ideas.
+
+Local adapters validate source cards before inference, restrict locale syntax, and reject ambiguous llama.cpp aliases. Local services remain trusted processes. A loopback address alone cannot establish their billing or outbound network behavior. The model cannot approve a build. The separate dependency check with `cargo audit` reported no known vulnerabilities and four unmaintained dependencies, `fxhash`, `zbus_names`, `zvariant` and `zvariant_derive`. Monitor upstream replacements. This was a scoped review and regression run. No independent penetration test or managed scan was performed.
+
 ## Reproduce
 
 Install a Rust toolchain, Git and the platform linker. Windows uses the MSVC build tools, macOS uses Xcode command line tools and Linux needs the graphics and desktop libraries for the chosen backend. See the [CI build environment](../.github/workflows/ci.yml). Rust 1.99.1 is the reference toolchain for this preview. Package metadata declares 1.95, which has not been independently qualified.
@@ -35,7 +49,7 @@ The engine first chooses a compatible idea and platform. With no platform filter
 
 - All-feature tests cover deterministic replay, filters, seed corpus, MCP frames, terminal events and restoration paths, GUI keyboard and pointer actions, themes, data integrity, concurrent writers, undo across restart, local Git initialization, interrupted batch recovery and local inference protocols. The generator test enumerated 5,783 pitch, route, target and language tuples. These are logical checks, not 5,783 working builds.
 - The 10,000-seed corpus exercises five constrained profiles at index zero. Other fixtures test full ten-card blocks. The generator uses exact receipt validation, but catalog changes require the corresponding data and generator for historical replay.
-- A real 1,000-attempt batch with seed 42 reached 89 distinct premises. A loopback Ollama run with cloud disabled and qwen2.5:14b returned two choices from eight finalists. An earlier ministral-3:8b attempt returned HTTP 500. Different models may fail or produce unhelpful answers. The local protocol tests use fixtures for model and PNG responses. The later editorial audit tested a local FLUX model through a temporary loopback endpoint. Remote providers remain unqualified.
+- An earlier 1,000-attempt batch with seed 42 reached 89 distinct premises. A loopback Ollama run with cloud disabled and qwen2.5:14b returned two choices from eight finalists. An earlier ministral-3:8b attempt returned HTTP 500. Different models may fail or produce unhelpful answers. The local protocol tests use fixtures for model and PNG responses. The later editorial audit tested a local FLUX model through a temporary loopback endpoint. Remote providers remain unqualified.
 - The [C64 experiment](research/legacy.md) produced a PRG and passed two simulator traces. Real C64 play, Amiga, classic Mac, phone exports and store submission remain open.
 - The [screenshots](screenshots/discover.png) were captured from the Windows native app with eframe's screenshot feature using isolated local settings. Native macOS and Linux visual sessions, accessibility tools, packaging signatures and external harness qualification remain open.
 

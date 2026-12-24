@@ -50,6 +50,10 @@ struct Rule {
     check: String,
 }
 
+pub(super) const ENCOUNTERS: &str = include_str!("../../catalog/encounters.json");
+static ADDITIONS: LazyLock<BTreeMap<String, Vec<Rule>>> =
+    LazyLock::new(|| serde_json::from_str(ENCOUNTERS).expect("encounters"));
+
 static PACKS: LazyLock<BTreeMap<&str, Pack>> = LazyLock::new(|| {
     SOURCES
         .iter()
@@ -62,7 +66,14 @@ pub fn face(seed: u64, index: u64, wide: bool) -> usize {
     1 + Rng(seed ^ 0x64696365 ^ Rng(index).next()).pick(if wide { 20 } else { 6 })
 }
 
-pub(super) fn compose(card: &mut Card, order: &[&Idea], key: u64, seed: u64, start: &str) {
+pub(super) fn compose(
+    card: &mut Card,
+    order: &[&Idea],
+    key: u64,
+    seed: u64,
+    start: &str,
+    expanded: bool,
+) {
     let Some(pack) = PACKS.get(card.family.as_str()) else {
         return;
     };
@@ -84,16 +95,24 @@ pub(super) fn compose(card: &mut Card, order: &[&Idea], key: u64, seed: u64, sta
     random.shuffle(&mut choices);
     // Spread new mechanics over the first hand. Every setting gets every
     // mechanic before any pairing is reused. Later passes rotate the stakes.
+    let extra_rules = ADDITIONS
+        .get(&card.family)
+        .filter(|_| expanded)
+        .map_or(&[][..], Vec::as_slice);
+    let rule_count = pack.rules.len() + extra_rules.len();
     let first = rank < count;
-    let slot = (cycle % (1 + count * pack.rules.len()) as u64) as usize;
+    let slot = (cycle % (1 + count * rule_count) as u64) as usize;
     if (slot == 0 && !first) || (slot == 1 && first) {
         return;
     }
     let turn = slot.saturating_sub(1);
     let m = choices[(turn + rank) % count];
-    let r = (random.pick(pack.rules.len()) + rank + turn % count + turn / count) % pack.rules.len();
+    let r = (random.pick(rule_count) + rank + turn % count + turn / count) % rule_count;
     let mechanic = &pack.mechanics[m];
-    let rule = &pack.rules[r];
+    let rule = pack
+        .rules
+        .get(r)
+        .unwrap_or_else(|| &extra_rules[r - pack.rules.len()]);
     let action = mechanic.action.replace('@', &scene.subject);
     let extra = start == "constraint" || face(seed, card.index, card.filter.die == "d20") > 4;
     card.idea = format!("mix-{}-{m}-{r}", card.idea);
@@ -125,7 +144,16 @@ pub(super) fn split(card: &Card) -> Option<(&str, Option<&str>)> {
     }
     let pack = PACKS.get(card.family.as_str())?;
     let r = card.variation.rsplit_once('-')?.1.parse::<usize>().ok()?;
-    let text = pack.rules.get(r)?.extra.as_str();
+    let text = pack
+        .rules
+        .get(r)
+        .or_else(|| {
+            ADDITIONS
+                .get(&card.family)?
+                .get(r.checked_sub(pack.rules.len())?)
+        })?
+        .extra
+        .as_str();
     Some((
         card.premise.strip_suffix(text)?.strip_suffix(' ')?,
         Some(text),
@@ -156,7 +184,11 @@ mod tests {
                     assert!(!m.action.replace('@', &scene.subject).contains('@'));
                     assert!(!m.test.is_empty());
                     assert!(!m.action.contains('@') || !scene.subject.is_empty());
-                    for r in &p.rules {
+                    for r in p
+                        .rules
+                        .iter()
+                        .chain(ADDITIONS.get(family).into_iter().flatten())
+                    {
                         assert!(!r.test.is_empty() && !r.check.is_empty() && !r.extra.is_empty());
                         assert!(
                             !(m.action.contains("opposite exits") && r.text.contains("The exit"))

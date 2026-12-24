@@ -135,6 +135,8 @@
         "die": {"enum": ["d6", "d20"]},
         "scope": {"enum": ["quick", "complex"]},
         "prefer": {"type": "string"},
+        "favorites": {"type": "string"},
+        "exclude": {"type": "string"},
         "family": {
           "type": "string"
         },

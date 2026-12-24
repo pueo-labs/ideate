@@ -6,10 +6,10 @@ batch --path DIR --seed N --count 1000 --top 12    --era mixed|modern|retro --fa
 curate --path DIR --model NAME:TAG --take 3 [--images N] [--locale TAG]
 With local-ai: assist --idea CARD.json --model NAME:TAG [--locale TAG] [--research docs] [--writer glitch|sterling|morse|riff] or preview --idea CARD.json --output NEW.png [--scene TEXT]
 --kind game|app|tool|service|firmware --platform ios,android --language rust,swift
---scope quick|complex --die d6|d20 --prefer FAMILY --tone grounded|twisted|wild --stack ID --capability TAG --start language|platform|stack|name|constraint
+--scope quick|complex --die d6|d20 --prefer FAMILY --favorites LIST --exclude LIST --tone grounded|twisted|wild --stack ID --capability TAG --start language|platform|stack|name|constraint
 --seed N --index N --count 1..100 --format text|markdown|json|jsonl
 hunt --max-attempts N   brief|validate --idea CARD.json   init --idea CARD.json --path NEW_DIR
-collection --format markdown   review opens an interactive local session";
+collection --format markdown | export --path NEW.json | import --path LIKES.json\nreview opens an interactive local session";
 fn json<T: serde::Serialize>(v: &T) -> Result<String, String> {
     serde_json::to_string(v).map_err(|e| e.to_string())
 }
@@ -53,7 +53,8 @@ pub fn dispatch(args: &[String]) -> Result<String, String> {
                 cmd,
                 "routes" | "roll" | "review" | "hunt" | "brief" | "batch"
             ),
-            "scope" | "die" | "prefer" | "family" | "seed" | "tone" | "start" => {
+            "scope" | "die" | "favorites" | "exclude" | "prefer" | "family" | "seed" | "tone"
+            | "start" => {
                 matches!(cmd, "roll" | "review" | "hunt" | "brief" | "batch")
             }
             "count" => matches!(cmd, "roll" | "batch"),
@@ -67,7 +68,7 @@ pub fn dispatch(args: &[String]) -> Result<String, String> {
             "model" | "locale" => matches!(cmd, "assist" | "curate"),
             "port" => matches!(cmd, "assist" | "preview" | "curate" | "models"),
             "output" | "scene" => cmd == "preview",
-            "path" => matches!(cmd, "init" | "batch" | "curate"),
+            "path" => matches!(cmd, "init" | "batch" | "curate" | "import" | "export"),
             "format" => cmd != "review" && cmd != "init",
             _ => false,
         };
@@ -84,6 +85,19 @@ pub fn dispatch(args: &[String]) -> Result<String, String> {
     let fmt = get("format");
     if !matches!(fmt, "" | "json" | "jsonl" | "text" | "markdown") {
         return Err("Unknown format".into());
+    }
+    if matches!(cmd, "import" | "export") {
+        if get("path").is_empty() {
+            return Err("Supply --path LIKES.json".into());
+        }
+        let path = Path::new(get("path"));
+        let mut session = Session::open()?;
+        if cmd == "import" {
+            let count = session.import_likes(path)?;
+            return json(&json!({"added": count, "total": session.saved.len()}));
+        }
+        session.export_likes(path)?;
+        return json(&json!({"exported": session.saved.len()}));
     }
     if cmd == "projects" {
         return render(&crate::projects::list(&crate::home()?)?, fmt);
@@ -118,6 +132,8 @@ pub fn dispatch(args: &[String]) -> Result<String, String> {
         scope: get("scope").into(),
         die: get("die").into(),
         prefer: get("prefer").into(),
+        favorites: get("favorites").into(),
+        exclude: get("exclude").into(),
         era: get("era").into(),
         kind: get("kind").into(),
         language: get("language").into(),
@@ -215,10 +231,8 @@ pub fn dispatch(args: &[String]) -> Result<String, String> {
             return Err("A saved card already contains its constraints".into());
         }
         let path = Path::new(get("idea"));
-        if path.metadata().map_err(err)?.len() > 1024 * 1024 {
-            return Err("Card exceeds 1 MiB".into());
-        }
-        let card: Card = serde_json::from_slice(&fs::read(path).map_err(err)?).map_err(err)?;
+        let card: Card =
+            serde_json::from_slice(&crate::session::read_data(path, 1024 * 1024)?).map_err(err)?;
         card.validate()?;
         if matches!(cmd, "assist" | "preview") {
             #[cfg(feature = "local-ai")]

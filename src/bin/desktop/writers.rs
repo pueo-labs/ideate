@@ -270,8 +270,7 @@ impl Cast {
         self.preview = None;
     }
 
-    pub fn controls(&mut self, ui: &mut egui::Ui) {
-        ui.weak("Writer");
+    pub fn choose(&mut self, ui: &mut egui::Ui) {
         let old = self.selected.clone();
         ui.horizontal_wrapped(|ui| {
             ui.selectable_value(&mut self.selected, String::new(), "Off");
@@ -285,7 +284,33 @@ impl Cast {
             self.react(Some(Wave));
             self.texture = None;
         }
-        if !self.selected.is_empty() {
+    }
+    pub fn focus_label(&self) -> &str {
+        self.writers
+            .iter()
+            .find(|w| w.profile.id == self.selected)
+            .map_or("No writer", |w| &w.profile.focus)
+    }
+    pub fn controls(&mut self, ui: &mut egui::Ui, influence: &mut bool, reduced: bool) {
+        ui.strong("Choose a writer");
+        self.choose(ui);
+        if self.selected.is_empty() {
+            ui.weak("The writer and their influence are both off.");
+        } else {
+            ui.horizontal(|ui| {
+                ui.allocate_ui(egui::vec2(96., 76.), |ui| self.show(ui, false, reduced));
+                if let Some(writer) = self.writers.iter().find(|w| w.profile.id == self.selected) {
+                    ui.vertical(|ui| {
+                        ui.strong(&writer.profile.name);
+                        ui.label(&writer.profile.focus);
+                    });
+                }
+            });
+            if let Some(writer) = self.writers.iter().find(|w| w.profile.id == self.selected) {
+                ui.weak(&writer.profile.story);
+            }
+            ui.checkbox(influence, "Writer influences every roll");
+            ui.weak("A small bias within your filters. Switch it off to keep just the character.");
             ui.separator();
             ui.strong("Try a reaction");
             ui.horizontal_wrapped(|ui| {

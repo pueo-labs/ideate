@@ -6,9 +6,13 @@ Ideate is an offline Rust app for discovering games, apps and tools. Browse for 
 
 The [latest release](https://github.com/pueo-labs/ideate/releases/latest) includes the CLI, terminal deck, native desktop app, local Collection, batch search and read-only MCP server. AI features are optional. See [validation](docs/validation.md) for exactly what has run and [the roadmap](ROADMAP.md) for open work.
 
-The screenshot and new controls below show the **main branch**. The release installer still downloads the published release. Build from source for the writers, retro picker and three-pass editor.
+The screenshot and new controls below show the **main branch**. The release installer still downloads the published release. Build from source for the writers, retro picker, category preferences, backups and four-pass editor.
 
 ![Native Ideate showing Meeting Tax, thumb controls, the die and Glitch](docs/screenshots/native-writers.png)
+
+**Your first idea is ready immediately.** Ignore setup and vote, or choose Steady for occasional twists and Adventurous for frequent ones. Pick a writer and choose **Make my own mix**. A favorite can come earlier. Excluding a category removes it from future rolls. Click the active choice again for neutral. Your first card stays put.
+
+Returning users can open **Settings > Rolls** for the same choices. Use **Writer** for the character, story, reactions and influence. Use **Appearance** for system mode, themes and motion. [First run](docs/screenshots/first-run.png) · [Roll preferences](docs/screenshots/rolls.png) · [How the controls work](docs/discovery.md)
 
 ## Install the latest release
 
@@ -59,6 +63,7 @@ ideate review --kind game --platform android
 ideate roll --platform ios,android --language rust --kind game --seed 42 --count 5
 ideate roll --start language --language fortran --tone wild
 ideate roll --era retro --platform amiga
+ideate roll --favorites grid,arcade --exclude service,device --count 10
 ideate roll --platform nes --scope quick --die d20
 ideate projects --format json
 ideate routes --platform web --kind game --format json
@@ -71,7 +76,7 @@ A shiny gets a small star mark and a text label. The chance is one in 12,000 eli
 
 [Glitch, Sterling, Morse and Riff](docs/writers.md) have different tastes. Glitch starts you off. Click the lower-left die to switch between a steadier **d6** and a **d20** that adds more twists. Open the gear to change writer, disable their influence or hide them. **Advanced** includes Quick and Complex scope.
 
-**Try the offline generator first.** Read the next paragraph to see what someone would do over an entire session and why they would come back. For a promising idea, we recommend **AI off > Critique and refine** with a configured local model. This is a deliberate action. Three passes develop alternatives, challenge feasibility and propose a finished product. Optional source checks and mockups have separate controls. The [portable skill](skills/ideate/SKILL.md) gives a coding harness the same workflow with broader research.
+**Try the offline generator first.** Read the next paragraph to see what someone would do over an entire session and why they would come back. For a promising idea, we recommend **AI off > Critique and refine** with a configured local model. This is a deliberate action. Four local passes explore alternatives, challenge feasibility, draft the product and compare the revision with the original. Keep the original test handy. A model can still change the rules. Optional source checks and mockups have separate controls. The [portable skill](skills/ideate/SKILL.md) gives a coding harness the same workflow with broader research.
 
 ## The intelligence lives in the catalog
 
@@ -95,12 +100,16 @@ ideate-desktop --batch overnight --finalists
 ideate-desktop --batch overnight
 ```
 
+Open **Collection > Backups** to save likes or import a JSON backup. Every card must replay before the merge. One Undo removes just the new likes.
+
 Use `ideate models` or the desktop AI status button to detect available local tools on request. The offline shortlist rewards variety. The raw batch preserves every roll. Multiple rolls can explore the same premise. Optionally ask an installed local model to select and expand a few finalists, or generate concept images through a separate local image server. [Overnight workflow, recommended models and cost controls](docs/models.md)
 
 ## From a card to a project
 
 ```sh
 ideate collection --format markdown
+ideate export --path likes.json
+ideate import --path likes.json
 ideate brief --seed 42 --index 0 --format json > idea.json
 ideate validate --idea idea.json
 ideate init --idea idea.json --path my-new-project

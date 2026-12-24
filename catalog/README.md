@@ -13,6 +13,7 @@ Reviewed December 23, 2026. Built into the binary with no runtime lookup.
 | [platforms.json](platforms.json) | 16 | Desktop, CLI, web, self-hosted and managed services |
 | [retro.json](retro.json) | 20 | Additional consoles, handhelds and computers for small homebrew games |
 | [mixes](mixes) | 10 | Each family supplies compatible scenes, mechanics, rules and acceptance checks |
+| [encounters.json](encounters.json) | 10 | Additional rules and paired tests in five families. Earlier receipts retain the original rule counts. |
 | [products.json](products.json) | 136 | Full experiences for 100 authored ideas and 36 mechanics |
 | [complex.txt](complex.txt) | 48 | Editorial scope groups. All other seed ideas are Quick. These are relative estimates, not build durations. |
 | [legacy.json](legacy.json) | 4 | Classic machines and fixed-form source |

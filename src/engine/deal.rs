@@ -39,6 +39,39 @@ pub(super) fn plan(pool: &[Pair], key: u64) -> Vec<Pitch> {
     order
 }
 
+/// Move favorites into earlier hands without changing tone or taking a
+/// machine-specific slot away from a compatible idea. Each scene still appears once.
+pub(super) fn prioritize(order: &mut [Pitch], pool: &[Pair], favorites: &str) {
+    let retro = pool
+        .iter()
+        .filter(|(_, r)| r.legacy())
+        .map(|(i, _)| &i.id)
+        .collect::<std::collections::BTreeSet<_>>();
+    let favorite = |i: Pitch| super::allows(favorites, &i.family);
+    for start in (0..order.len()).step_by(10) {
+        let end = (start + 10).min(order.len());
+        let mut quota =
+            5usize.saturating_sub(order[start..end].iter().filter(|i| favorite(i)).count());
+        for n in start..end {
+            if quota == 0 {
+                break;
+            }
+            let current = order[n];
+            if favorite(current) {
+                continue;
+            }
+            if let Some(offset) = order[end..].iter().position(|&i| {
+                favorite(i)
+                    && i.tone == current.tone
+                    && retro.contains(&i.id) == retro.contains(&current.id)
+            }) {
+                order.swap(n, end + offset);
+                quota -= 1;
+            }
+        }
+    }
+}
+
 fn collisions(block: &[Pitch]) -> usize {
     block
         .iter()

@@ -4,7 +4,27 @@
 
 Product design and experiments. See [implemented behavior](architecture.md) for the current subset. The generator should be fun to read even on a day you have no intention of starting a project.
 
-The [writers and dice design](writers.md) describes the proposed first roll, character personalities, animation states, optional weighting and Hall of Fame. A first-time visitor should be able to read and roll several ideas without configuring anything.
+## Choose how much to steer
+
+| What you want | Where to start |
+| --- | --- |
+| Browse for fun | Read the pitch, then vote. First-run setup closes on a vote or Done. |
+| Find a project you can build | Pin a platform and scope in Advanced. Pick a specific machine in Retro games. |
+| See more of a subject | Choose Settings > Rolls. Favorite moves a category forward. Exclude removes it from future rolls. Neither changes a card already on screen. |
+| Keep a collection | Save a backup under Collection > Backups. To merge one, drop its file or paste its path and select Import likes. |
+| Explore an idea locally | The AI button opens model and image controls. Documentation lookup is a separate online choice. |
+
+![First-run controls above a live pitch](screenshots/first-run.png)
+
+**Steady** uses a six-sided die with two twist faces. **Adventurous** uses twenty sides with sixteen twist faces. Starting with a constraint includes its rule regardless. The die does not control rarity, tone or compatibility. [Writer profiles](writers.md) have a separate, smaller influence.
+
+![Category favorites and exclusions](screenshots/rolls.png)
+
+My mix is one persistent set of category choices. Select a choice again to clear it, or clear all categories at once. A new exclusion that would empty the current deck is refused. A later target selection can still conflict with earlier exclusions. For example, restore Grid puzzles before choosing NES. Favorites move earlier when the same tone and retro eligibility can be preserved. They cannot guarantee a particular subject or increase its total count over a complete deal.
+
+CLI and read-only MCP rolls accept `favorites` and `exclude` as comma-separated category IDs. The choices are `utility`, `service`, `data`, `device`, `sketch`, `audio`, `grid`, `arcade`, `narrative` and `spatial`. The CLI uses two leading hyphens. The desktop stores its own preferences. A fixed batch keeps the choices in its manifest.
+
+The task paths above are implemented. The following sections also include design goals and experiments.
 
 ## What comes first?
 

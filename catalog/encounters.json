@@ -1,0 +1,72 @@
+{
+  "audio": [
+    {
+      "text": "A listener can flag the exact moment they changed their mind without interrupting playback.",
+      "test": "Place a flag during playback and recover the same sample position.",
+      "extra": "Replay the second leading up to the flag before revealing the take.",
+      "check": "Clamp the replay at the start of the recording."
+    },
+    {
+      "text": "Listen once at matched loudness so the louder take cannot win by accident.",
+      "test": "Compare two gain copies with the same playback level and unchanged source files.",
+      "extra": "Reveal the volume difference after the listener commits.",
+      "check": "Verify the stored gain difference against a known pair."
+    }
+  ],
+  "data": [
+    {
+      "text": "Pick one disputed record and produce a receipt showing its history in the original files.",
+      "test": "Trace one key across three files with a missing middle entry.",
+      "extra": "Let a reviewer challenge a match without changing either file.",
+      "check": "Confirm the challenge stays attached to the original source lines."
+    },
+    {
+      "text": "Show what would change if leading zeros were meaningful before anyone commits to that assumption.",
+      "test": "Compare 007 and 7 as both text and numbers without altering the inputs.",
+      "extra": "Make the operator resolve a collision before exporting a result.",
+      "check": "Block export while two keys still collapse to one."
+    }
+  ],
+  "device": [
+    {
+      "text": "Trade the button after each round. The LED flashes the winner of each pair of attempts.",
+      "test": "Try two known timings in both orders and verify the winner signal.",
+      "extra": "Play best of three so the loser of the first pair can still come back.",
+      "check": "Alternate winners across three pairs and signal the majority winner."
+    },
+    {
+      "text": "Let the player rehearse once before the scored attempt, using the same flash pattern.",
+      "test": "Replay one pattern twice and count only the second attempt.",
+      "extra": "Use a double blink to announce a surprise round with no rehearsal.",
+      "check": "Run a surprise round and score the first attempt only."
+    }
+  ],
+  "sketch": [
+    {
+      "text": "Cover half the preview to see whether the design survives a cropped notification.",
+      "test": "Crop the preview without changing any strokes.",
+      "extra": "Let a friend choose which half disappears after the artist finishes.",
+      "check": "Switch sides and compare the two crops against the same original."
+    },
+    {
+      "text": "Check what survives a one-color stamp before committing the design.",
+      "test": "Flatten overlapping strokes to a single ink color without touching the draft.",
+      "extra": "Simulate a worn stamp that loses its finest lines.",
+      "check": "Remove a hairline and retain a thick bar in the worn preview."
+    }
+  ],
+  "spatial": [
+    {
+      "text": "A low beam forces a choice between tilting the load and taking the long way around.",
+      "test": "Pass beneath the beam at one angle and collide at another.",
+      "extra": "The beam is on a height-adjustable rail that can be moved only from the far side.",
+      "check": "Verify the rail stays fixed until the far switch is reached."
+    },
+    {
+      "text": "A fragile window makes the shortest route expensive. Deliver the load with the glass intact.",
+      "test": "Compare a glancing contact with a clean pass.",
+      "extra": "Offer a replay that freezes just before the first crack.",
+      "check": "Check the frozen pose still clears the pane."
+    }
+  ]
+}

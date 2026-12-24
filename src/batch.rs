@@ -106,7 +106,7 @@ fn manifest(dir: &Path) -> Result<Manifest, String> {
     directory(dir)?;
     let m: Manifest = serde_json::from_slice(&read(&dir.join("manifest.json"))?).map_err(err)?;
     bounds(m.count, m.top)?;
-    if m.schema != 1 {
+    if !matches!(m.schema, 1 | 2) {
         return Err("Unsupported batch version".into());
     }
     Ok(m)
@@ -223,9 +223,33 @@ pub fn finalists(dir: &Path) -> Result<Vec<Card>, String> {
     Ok(cards)
 }
 
-fn dimensions(c: &Card) -> [&str; 4] {
-    [&c.family, &c.tone, &c.platform, &c.route.id]
+// Rules can change the stakes while leaving the underlying experience identical.
+// Use the original scene ID, including hyphens, and the complete product outline.
+fn dimensions(c: &Card) -> [&str; 7] {
+    let scene = c
+        .idea
+        .strip_prefix("mix-")
+        .and_then(|s| s.rsplitn(3, '-').nth(2))
+        .unwrap_or(&c.idea);
+    [
+        &c.family,
+        scene,
+        &c.product,
+        &c.title,
+        &c.tone,
+        &c.platform,
+        &c.route.id,
+    ]
 }
+const LABELS: [&str; 7] = [
+    "family",
+    "setting",
+    "experience",
+    "title",
+    "tone",
+    "platform",
+    "route",
+];
 
 /// Resume only with the original parameters and catalog. The output filesystem
 /// must support hard links. A completed summary is published last.
@@ -238,14 +262,18 @@ pub fn batch(
 ) -> Result<String, String> {
     bounds(count, top)?;
     let path = dir.join("manifest.json");
-    let deck = if path.try_exists().map_err(err)? {
-        Deck::for_catalog(filter.clone(), seed, &manifest(dir)?.catalog)?
+    let (deck, schema) = if path.try_exists().map_err(err)? {
+        let saved = manifest(dir)?;
+        (
+            Deck::for_catalog(filter.clone(), seed, &saved.catalog)?,
+            saved.schema,
+        )
     } else {
-        Deck::new(filter.clone(), seed)?
+        (Deck::new(filter.clone(), seed)?, 2)
     };
     let first = deck.at(0);
     let m = Manifest {
-        schema: 1,
+        schema,
         seed,
         filter,
         count,
@@ -283,23 +311,27 @@ pub fn batch(
     let distinct = pool.len();
     let selected = top.min(distinct);
     let shortfall = top - selected;
+    let weights = if schema == 1 {
+        [8, 0, 0, 0, 4, 2, 1]
+    } else {
+        [64, 32, 16, 8, 4, 2, 1]
+    };
+    let policy = if schema == 1 {
+        "families (+8), tones (+4), platforms (+2) and routes (+1)"
+    } else {
+        "families (+64), settings (+32), experiences (+16), titles (+8), tones (+4), platforms (+2) and routes (+1)"
+    };
     let mut markdown = format!(
-        "# Offline shortlist\n\n{count} attempts, {distinct} distinct ideas, {selected} of {top} requested. Shortfall {shortfall}.\n\nKeep the first occurrence of each idea. Each pick favors unseen families (+8), tones (+4), platforms (+2) and routes (+1). Earlier draws break ties. These points measure variety only.\n"
+        "# Offline shortlist\n\n{count} attempts, {distinct} distinct ideas, {selected} of {top} requested. Shortfall {shortfall}.\n\nKeep the first occurrence of each idea. Each pick favors unseen {policy}. Earlier draws break ties. These points measure variety only.\n"
     );
-    let mut seen = BTreeSet::new();
+    let mut seen: [BTreeSet<String>; 7] = Default::default();
     let mut paths = vec![];
     for rank in 1..=selected {
         let score = |c: &Card| {
             dimensions(c)
                 .iter()
                 .enumerate()
-                .map(|(i, v)| {
-                    if seen.contains(&(i, v.to_string())) {
-                        0
-                    } else {
-                        8 >> i
-                    }
-                })
+                .map(|(i, v)| if seen[i].contains(*v) { 0 } else { weights[i] })
                 .sum::<usize>()
         };
         let choice = pool
@@ -315,11 +347,13 @@ pub fn batch(
         }
         let mut reasons = vec![];
         for (i, value) in dimensions(&card).into_iter().enumerate() {
-            if seen.insert((i, value.to_owned())) {
-                reasons.push(format!(
-                    "new {} {value}",
-                    ["family", "tone", "platform", "route"][i]
-                ));
+            if weights[i] > 0 && seen[i].insert(value.to_owned()) {
+                let label = LABELS[i];
+                reasons.push(if matches!(i, 2 | 3) {
+                    format!("new {label}")
+                } else {
+                    format!("new {label} {value}")
+                });
             }
         }
         if reasons.is_empty() {
@@ -331,6 +365,9 @@ pub fn batch(
             &serde_json::to_vec_pretty(&card).map_err(err)?,
         )?;
         markdown.push_str(&format!("\n## {rank}. [{}]({path})\n\n{}\n\n{} on {} using {}. {}\n\nDraw {} scored {points} for {}.\n",card.title,card.premise,card.language,card.platform,card.route.id,card.slice,card.index,reasons.join(", ")));
+        if schema >= 2 {
+            markdown.push_str(&format!("\n{}\n", card.product));
+        }
         paths.push(path);
     }
     let summary = serde_json::to_string(&Summary {
@@ -371,6 +408,55 @@ mod tests {
     impl Drop for Scratch {
         fn drop(&mut self) {
             let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+
+    #[test]
+    fn versions_resume_with_the_original_policy() {
+        let temp = Scratch::new();
+        let dir = &temp.0;
+        let c = Deck::new(Filter::default(), 13).unwrap().at(0);
+        let old = Manifest {
+            schema: 1,
+            seed: 13,
+            filter: c.filter,
+            count: 30,
+            top: 5,
+            catalog: c.catalog,
+            engine: c.engine,
+        };
+        fs::write(
+            dir.join("manifest.json"),
+            serde_json::to_vec_pretty(&old).unwrap(),
+        )
+        .unwrap();
+        batch(dir, 13, Default::default(), 30, 5).unwrap();
+        assert!(
+            fs::read_to_string(dir.join("index.md"))
+                .unwrap()
+                .contains("families (+8)")
+        );
+        assert_eq!(finalists(dir).unwrap().len(), 5);
+    }
+
+    #[test]
+    fn varied_finalists_in_a_long_run() {
+        let temp = Scratch::new();
+        let report = batch(&temp.0, 731, Default::default(), 1000, 50).unwrap();
+        assert_eq!(
+            serde_json::from_str::<serde_json::Value>(&report).unwrap()["distinct"],
+            1000
+        );
+        let selected = finalists(&temp.0).unwrap();
+        for n in [1, 2, 3] {
+            assert_eq!(
+                selected
+                    .iter()
+                    .map(|c| dimensions(c)[n])
+                    .collect::<BTreeSet<_>>()
+                    .len(),
+                50
+            );
         }
     }
 

@@ -6,7 +6,7 @@
 
 No model is needed for generation, recommendations, variations, review, export or the offline shortlist. Prebuilt binaries include the optional adapters. In a source build, enable `--features desktop,local-ai`.
 
-Click the AI status button or open **Settings** and expand **Local AI** and request detection, or run `ideate models`. These checks look for tool filenames on PATH and query the local Ollama model list. They do not start servers, download weights or choose a paid route. A binary can be installed while its server is stopped.
+Open the AI status button, set the port and choose **Discover installed models**, or run `ideate models --port 11434`. Detection looks for tools on PATH and checks the local Ollama model list. If that request fails, it checks the same loopback port for llama.cpp aliases. They do not start servers, download weights or choose a paid route. A binary can be installed while its server is stopped.
 
 - Point `IDEATE_MODELS` to one directory containing GGUF files. For a split model, choose its shard directory. `IDEATE_LLAMA_CPP` accepts an executable or bin directory. Detection lists names only. Loading and managing weights remains the runtime's job.
 - For [Ollama](https://docs.ollama.com/api/tags), use an exact installed tag. Run a local-only instance with [cloud disabled](https://docs.ollama.com/faq). Override the loopback port with `--port`.
@@ -36,7 +36,7 @@ ideate-desktop --batch overnight
 ideate-desktop --batch overnight --finalists
 ```
 
-The first command writes a manifest, raw JSONL chunks of up to 100 receipts, individual finalists, a summary and an index explaining each selection. It accepts 1 to 10,000 attempts and 1 to 100 finalists. Repeat the same command to resume on storage supporting hard links. Different inputs or damaged chunks fail. The first occurrence of each core concept competes on new family, tone, platform and route. This measures breadth. It cannot predict the best game.
+The first command writes a manifest, raw JSONL chunks of up to 100 receipts, individual finalists, a summary and an index explaining each selection. It accepts 1 to 10,000 attempts and 1 to 100 finalists. Repeat the same command to resume on storage supporting hard links. Different inputs or damaged chunks fail. A new batch keeps the first occurrence of each idea ID. It ranks unseen families, settings, product outlines, titles, tones, platforms and routes in that order. Ties go to the earlier roll. A version 1 manifest retains its original family, tone, platform and route ranking on resume. This measures breadth. It cannot predict the best game.
 
 Use Previous and Skip to navigate the batch. Keep saves to your normal Collection. Reopening starts at the beginning. No background scheduling or network is required. If you want AI help, run one of the next steps **only with an appropriate local server already running**.
 
@@ -68,13 +68,13 @@ On a new batch, add `--images 2` to the curate command for the top two choices. 
 The desktop looks for `<card-id>.png` and `<card-id>.json` in `IDEATE_PREVIEWS`, the batch previews folder or the local Ideate home previews folder, in that order. A supplied image must be at most 8 MiB and 2048 by 2048. A critique file has a text field and should carry the matching parent ID. AI content is illustrative. Never use it to certify a stack or release a project.
 
 
-## Three local passes
+## Four local passes
 
 ```sh
 ideate brief --seed 14 --index 2 --platform macos --stack mac-appkit --format json > card.json
 ideate assist --idea card.json --model llamacpp:qwen4 --port 18421 --writer sterling --research docs
 ```
 
-Replace the alias and port with your running local server. Omit the research switch for local-only inference. The design pass compares two alternatives against a workaround. Glitch looks for a surprising use of technology, Sterling for avoided effort, Morse for a productive constraint and Riff for a reversal. The engineering pass examines both against the actual target. The product pass returns a pitch, full session, reason to switch, experiment and technical check. The CLI preserves the first two notes and source list. The desktop keeps the original alongside the unverified final suggestion. It never installs a model, initiates a build or buys credits.
+Replace the alias and port with your running local server. Omit the research switch for local-only inference. The design pass compares two alternatives against a workaround. Glitch looks for a surprising use of technology, Sterling for avoided effort, Morse for a productive constraint and Riff for a reversal. The engineering pass examines both against the actual target. The product pass drafts a pitch, full session, reason to switch, experiment, technical check and scene. A fourth pass compares the draft against the original actions, tests and target without the earlier notes or raw webpages. It uses the same model and can still make mistakes. The CLI preserves the notes, draft, final text, scene and source list. Review the original acceptance test displayed alongside the result. In the AI panel, **Use scene from refined idea** fills the editable image direction for that card. Image generation requires a separate action. The desktop keeps the original alongside the unverified final suggestion. It never installs a model, initiates a build or buys credits.
 
 A comparison is a starting point. A family-wide reference may have little in common with the proposed product. For current releases, licensing and direct competitors, use the [research skill](../skills/ideate/SKILL.md) and record dated primary sources. Compare model claims against those sources before accepting the proposal.

@@ -267,3 +267,128 @@ fn cli_formats_and_new_repository() {
     assert_eq!(bad.status.code(), Some(3));
     assert!(bad.stdout.is_empty());
 }
+
+#[test]
+fn stable_receipts_on_every_host() {
+    use sha2::{Digest, Sha256};
+    for (args, expected) in [
+        (
+            "--seed 731 --index 400",
+            "a03f5ea3c6238ca9e005832bda477a0497d19b2732ba79b49692e0c6ee4e3494",
+        ),
+        (
+            "--seed 18 --platform nes --index 1",
+            "8c5fcf0cac6b3de78c449d0ad4b04d24e71feee239711fd019c749009bdd2d54",
+        ),
+        (
+            "--seed 30 --platform ios,android --scope complex --prefer arcade --die d20",
+            "4547a7fa7581413199d21500381e859cf5547615dc866409e0d99fcb4bcd5257",
+        ),
+        (
+            "--seed 1 --platform amiga --index 87",
+            "9cca8ade6f35a82af43b4feb333e522ee07ccc0b6994318bac88b74bf1d79c4c",
+        ),
+        (
+            "--seed 19 --language fortran",
+            "20d0f25b3b257d11bf50b4a332f44035e4e24d00dee01ce9e7f506037136088a",
+        ),
+        (
+            "--seed 91 --platform switch",
+            "81aebf87b91c7ad74016aa29bfcc9db0d37d34a3bc59e230853daae85ceedaae",
+        ),
+    ] {
+        let card = cli(&format!("brief --format json {args}")).unwrap();
+        assert_eq!(
+            format!("{:x}", Sha256::digest(card.as_bytes())),
+            expected,
+            "{args}"
+        );
+    }
+}
+
+#[test]
+fn likes_merge_replays_before_writing_and_undo_survives_restart() {
+    let root = Sandbox::new("portable");
+    let file = root.0.join("likes.json");
+    let mut session = Session::load(&root.0).unwrap();
+    session.decide(true).unwrap();
+    let original = session.saved.clone();
+    let current = session.current.clone();
+    let mut other = Session::new(33, Filter::default()).unwrap();
+    other.decide(true).unwrap();
+    other.decide(true).unwrap();
+    other.saved.extend(original.clone());
+    other.saved.push(other.saved[0].clone());
+    other.export_likes(&file).unwrap();
+    assert!(session.export_likes(&file).is_err());
+    let store = root.0.join("collection.json");
+    let before = fs::read(&store).unwrap();
+    let mut broken = other.saved.clone();
+    broken.last_mut().unwrap().title.push('!');
+    let bad = root.0.join("bad.json");
+    fs::write(&bad, serde_json::to_vec(&broken).unwrap()).unwrap();
+    assert!(session.import_likes(&bad).is_err());
+    assert_eq!(before, fs::read(&store).unwrap());
+    assert_eq!(session.import_likes(&file).unwrap(), 2);
+    assert_eq!(session.saved, other.saved[..3]);
+    assert_eq!(session.current, current);
+    assert_eq!(session.import_likes(&file).unwrap(), 0);
+    let mut reopened = Session::load(&root.0).unwrap();
+    reopened.undo().unwrap();
+    assert_eq!(reopened.saved, original);
+    assert_eq!(reopened.current, current);
+    let mut doc: Value = serde_json::from_slice(&fs::read(&store).unwrap()).unwrap();
+    doc["saved"][0]["id"] = "edited".into();
+    fs::write(&store, doc.to_string()).unwrap();
+    assert!(Session::load(&root.0).is_err());
+}
+
+#[test]
+fn category_preferences_shape_the_first_hand_but_never_bypass_targets() {
+    let mut wins = 0;
+    for seed in 0..12 {
+        let original = Deck::new(Filter::default(), seed).unwrap();
+        let favored = Deck::new(
+            Filter {
+                favorites: "arcade,utility".into(),
+                ..Default::default()
+            },
+            seed,
+        )
+        .unwrap();
+        let count = |deck: &Deck| {
+            (0..10)
+                .filter(|i| matches!(deck.at(*i).family.as_str(), "arcade" | "utility"))
+                .count()
+        };
+        assert!(count(&favored) >= count(&original));
+        wins += usize::from(count(&favored) > count(&original));
+        assert_eq!(original.shiny(11), favored.shiny(11));
+    }
+    assert!(wins > 4);
+    for args in [
+        "--favorites utility --exclude utility",
+        "--exclude bogus",
+        "--platform nes --exclude grid",
+    ] {
+        assert!(cli(&format!("roll {args}")).is_err());
+    }
+    let deck = Deck::new(
+        Filter {
+            exclude: "arcade,utility".into(),
+            favorites: "grid".into(),
+            platform: "ios,android".into(),
+            ..Default::default()
+        },
+        25,
+    )
+    .unwrap();
+    for i in 0..60 {
+        let c = deck.at(i);
+        assert!(!matches!(c.family.as_str(), "arcade" | "utility"));
+        assert_eq!(c.platform, "ios,android");
+        if i % 20 == 0 {
+            c.validate().unwrap();
+        }
+    }
+}
