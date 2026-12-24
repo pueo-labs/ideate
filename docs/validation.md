@@ -2,6 +2,14 @@
 
 [Overview](../README.md) | [Roadmap](../ROADMAP.md) | [Hosted runs](https://github.com/pueo-labs/ideate/actions/workflows/ci.yml)
 
+## Concept cards and the workshop on 2026-12-24
+
+- `ideate audit` with 100 cards and three seeds per filter found no repeats and no writing problems.
+- 120 new cards validate against the [card schema](../schema/card-v1.json). 93 cards saved by three earlier engines open unchanged.
+- The workshop ran on about 25 cards against a local Ollama server on Windows, including one with Wikipedia articles. [What went wrong and what changed](models.md#which-model).
+- An agent-style write-up with all eight notes was saved with `ideate annotate`.
+- Windows, all features: 105 tests. Without default features: 59. Formatting and lint are clean. Line coverage was 86.3% shortly before the last small edits.
+
 ## Short cards and one-switch AI on 2026-12-24
 
 - `ideate audit` with 100 cards and three seeds per filter found no writing problems. The earliest repeat was at card 41.

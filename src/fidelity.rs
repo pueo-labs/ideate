@@ -10,7 +10,16 @@ use std::{collections::BTreeSet, io::Write, path::Path};
 #[derive(Clone, Debug, Default, Deserialize, PartialEq, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Notes {
-    /// One specific time somebody uses it.
+    /// What the finished product is called. Short cards only, like `full` and `hook`.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub name: String,
+    /// The finished product: how it opens up, what is in it and where it ends up.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub full: String,
+    /// Why somebody would pick this over what they have, and still use it months later.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub hook: String,
+    /// One specific time somebody uses it. On a short card, the whole product in brief.
     pub moment: String,
     /// The card's own test, worked through with real values.
     pub example: String,
@@ -28,15 +37,32 @@ pub struct Problem {
     pub reason: String,
 }
 
-pub const FIELDS: [&str; 5] = ["moment", "example", "risk", "next", "scene"];
+/// Every note, in reading order.
+pub const FIELDS: [&str; 8] = [
+    "name", "moment", "example", "full", "hook", "risk", "next", "scene",
+];
+/// A short card grows into a whole product. A longer one only needs showing in use.
+pub fn fields(card: &Card) -> impl Iterator<Item = &'static str> {
+    let short = card.is_seed();
+    FIELDS
+        .into_iter()
+        .filter(move |f| short || !matches!(*f, "name" | "full" | "hook"))
+}
 /// Longest useful note, in words. Prompts ask for less. A worked example has steps to show.
 fn longest(field: &str) -> usize {
-    if field == "example" { 150 } else { 100 }
+    match field {
+        "name" => 8,
+        "example" | "full" => 170,
+        _ => 100,
+    }
 }
 
 impl Notes {
     pub fn get(&self, field: &str) -> &str {
         match field {
+            "name" => &self.name,
+            "full" => &self.full,
+            "hook" => &self.hook,
             "moment" => &self.moment,
             "example" => &self.example,
             "risk" => &self.risk,
@@ -46,6 +72,9 @@ impl Notes {
     }
     pub fn set(&mut self, field: &str, value: String) {
         *match field {
+            "name" => &mut self.name,
+            "full" => &mut self.full,
+            "hook" => &mut self.hook,
             "moment" => &mut self.moment,
             "example" => &mut self.example,
             "risk" => &mut self.risk,
@@ -57,30 +86,32 @@ impl Notes {
     /// A short card has its idea filled out. A longer one already explains itself, so the same
     /// notes show it in use instead.
     pub fn text(&self, card: &Card) -> String {
-        let labels = if card.blocks().is_none() {
-            ["A moment", "Worked example", "Biggest risk", "Try next"]
-        } else if card.kind == "game" {
-            [
-                "The idea",
-                "How it plays",
-                "Biggest risk",
-                "Build this first",
-            ]
+        let (moment, example, full, next) = if !card.is_seed() {
+            ("A moment", "Worked example", "", "Try next")
         } else {
-            [
-                "The idea",
-                "How it works",
-                "Biggest risk",
-                "Build this first",
-            ]
+            let name = self.name.trim();
+            let moment = if name.is_empty() { "The idea" } else { name };
+            let (example, full) = match card.kind.as_str() {
+                "game" => ("How it plays", "The full game"),
+                "app" => ("How it works", "The full app"),
+                "service" => ("How it works", "The full service"),
+                _ => ("How it works", "The full version"),
+            };
+            (moment, example, full, "Build this first")
         };
-        labels
-            .into_iter()
-            .zip([&self.moment, &self.example, &self.risk, &self.next])
-            .filter(|(_, text)| !text.is_empty())
-            .map(|(label, text)| format!("{label} · {text}"))
-            .collect::<Vec<_>>()
-            .join("\n\n")
+        [
+            (moment, &self.moment),
+            (example, &self.example),
+            (full, &self.full),
+            ("Why it lasts", &self.hook),
+            ("Biggest risk", &self.risk),
+            (next, &self.next),
+        ]
+        .into_iter()
+        .filter(|(_, text)| !text.is_empty())
+        .map(|(label, text)| format!("{label} · {text}"))
+        .collect::<Vec<_>>()
+        .join("\n\n")
     }
 }
 
@@ -281,7 +312,7 @@ pub fn review(card: &Card, notes: &Notes, locale: &str) -> Vec<Problem> {
         &card.user,
     ]
     .join(" ");
-    for (n, field) in FIELDS.into_iter().enumerate() {
+    for field in fields(card) {
         let text = notes.get(field);
         let length = text.split_whitespace().count();
         if text.trim().is_empty() {
@@ -303,7 +334,9 @@ pub fn review(card: &Card, notes: &Notes, locale: &str) -> Vec<Problem> {
         for sentence in sentences(text).filter(|s| content(s).len() > 4) {
             let repeats = |text: &str| sentences(text).any(|s| words(s) == words(sentence));
             // The worked example may quote the test it works through.
-            if FIELDS[..n].iter().any(|f| repeats(notes.get(f)))
+            if fields(card)
+                .take_while(|f| *f != field)
+                .any(|f| repeats(notes.get(f)))
                 || (field != "example" && repeats(&source))
             {
                 add(
@@ -359,8 +392,8 @@ pub fn review(card: &Card, notes: &Notes, locale: &str) -> Vec<Problem> {
             format!("\"{word}\" is developer talk. Say what the person sees or does."),
         );
     }
-    // A short card is all premise. Talk of machines there means the idea got lost.
-    if card.blocks().is_some() {
+    // Talk of machines in a game grown from one line means the idea got lost.
+    if card.is_seed() && card.kind == "game" {
         for field in ["moment", "example"] {
             if let Some(word) = words(notes.get(field))
                 .into_iter()
@@ -375,9 +408,10 @@ pub fn review(card: &Card, notes: &Notes, locale: &str) -> Vec<Problem> {
             }
         }
     }
-    // One line leaves a short card few words to echo, so its first two notes count together.
-    let (needed, scene) = if card.blocks().is_some() {
-        (2, words(&format!("{} {}", notes.moment, notes.example)))
+    // A short card is a seed that may be bent, so all of it only has to show where it came from.
+    let (needed, scene) = if card.is_seed() {
+        let grown = [&notes.moment, &notes.example, &notes.full, &notes.hook];
+        (2, words(&grown.map(String::as_str).join(" ")))
     } else {
         (3, words(&notes.moment))
     };
@@ -385,7 +419,9 @@ pub fn review(card: &Card, notes: &Notes, locale: &str) -> Vec<Problem> {
         .iter()
         .filter(|a| scene.iter().any(|b| same(a, b)))
         .count();
-    if shared < needed && !notes.moment.is_empty() {
+    // Concepts are only where a workshop starts. The idea it settles on may leave the words behind.
+    let free = !card.concepts().is_empty();
+    if shared < needed && !free && !notes.moment.is_empty() {
         add(
             "moment",
             format!(
@@ -396,7 +432,7 @@ pub fn review(card: &Card, notes: &Notes, locale: &str) -> Vec<Problem> {
     }
     // The rest compares a worked example with the card's own test. Short cards leave the
     // details open, so there is nothing to contradict.
-    if card.blocks().is_some() {
+    if card.is_seed() {
         return found;
     }
     let missing: Vec<_> = numbers(&card.test)
@@ -484,7 +520,8 @@ pub fn annotate(
         return Err("Name the --author in at most 80 characters".into());
     }
     let notes: Notes = serde_json::from_str(notes).map_err(|e| {
-        format!("Expected one JSON object with moment, example, risk, next and scene. {e}")
+        let wanted: Vec<_> = fields(card).collect();
+        format!("Expected one JSON object with {}. {e}", wanted.join(", "))
     })?;
     let problems = review(card, &notes, locale);
     if !problems.is_empty() {
@@ -507,8 +544,9 @@ pub fn annotate(
 
 /// Remove every note that still has a problem. The card's own words are always on screen, so
 /// leaving a gap is better than showing a note that gets the idea wrong.
-/// Returns what was removed, or `None` when fewer than two notes survive.
-pub fn settle(notes: &mut Notes, problems: &[Problem]) -> Option<Vec<&'static str>> {
+/// Returns what was removed, or `None` when fewer than two notes survive or a grown idea has
+/// lost the note that says what it is.
+pub fn settle(card: &Card, notes: &mut Notes, problems: &[Problem]) -> Option<Vec<&'static str>> {
     let gone: Vec<_> = FIELDS
         .into_iter()
         .filter(|f| problems.iter().any(|p| p.field == *f))
@@ -516,8 +554,9 @@ pub fn settle(notes: &mut Notes, problems: &[Problem]) -> Option<Vec<&'static st
     for field in &gone {
         notes.set(field, String::new());
     }
-    let left = FIELDS[..4].iter().filter(|f| !notes.get(f).is_empty());
-    (left.count() >= 2).then_some(gone)
+    let left = fields(card).filter(|f| !matches!(*f, "name" | "scene") && !notes.get(f).is_empty());
+    let whole = !card.is_seed() || !notes.moment.is_empty();
+    (left.count() >= 2 && whole).then_some(gone)
 }
 
 #[cfg(test)]
@@ -539,6 +578,7 @@ mod tests {
             risk: "Nobody labels a cable that already worked. Put masking tape by the drawer for a week and count the labels.".into(),
             next: "Let a cable be retired, so its nickname stays but a lookup skips it.".into(),
             scene: "A hand holds one tagged cable over a full drawer.".into(),
+            ..Default::default()
         };
         (card("the-drawer-of-many-cables"), notes)
     }
@@ -592,20 +632,18 @@ mod tests {
 
     #[test]
     fn a_short_card_only_asks_its_first_two_notes_to_stay_on_topic() {
-        let card = crate::Deck::new(
-            crate::Filter {
-                kind: "game".into(),
-                die: "d6".into(),
-                ..Default::default()
-            },
-            7,
-        )
-        .unwrap()
-        .at(0);
+        let card = include_str!("../tests/fixtures/receipts-0.1.4.jsonl")
+            .lines()
+            .map(|l| serde_json::from_str::<Card>(l).unwrap())
+            .find(|c| c.kind == "game")
+            .unwrap();
         let parts = card.blocks().unwrap();
         let note = |text: &str| Notes {
             moment: "You are the smallest one there and want the scraps.".into(),
             example: text.into(),
+            name: "Scraps".into(),
+            full: "It opens with one place and grows to nine, each with its own habits.".into(),
+            hook: "No two evenings go the same way, and the regulars remember you.".into(),
             risk: "Nobody may care. Ask a friend to try it on paper.".into(),
             next: "One place, three rivals and a way to win.".into(),
             scene: "Two figures face each other across a table.".into(),
@@ -643,13 +681,13 @@ mod tests {
         let (card, mut notes) = cable();
         notes.risk = "Effortless.".into();
         let problems = review(&card, &notes, "en");
-        assert_eq!(settle(&mut notes, &problems), Some(vec!["risk"]));
+        assert_eq!(settle(&card, &mut notes, &problems), Some(vec!["risk"]));
         assert!(!notes.text(&card).contains("Biggest risk"));
         assert!(notes.text(&card).contains("Worked example"));
         notes.moment.clear();
         notes.next.clear();
         let problems = review(&card, &notes, "en");
-        assert_eq!(settle(&mut notes, &problems), None);
+        assert_eq!(settle(&card, &mut notes, &problems), None);
     }
 
     #[test]
@@ -683,6 +721,7 @@ mod tests {
             risk: "Nadie pone etiquetas.".into(),
             next: "Retirar cables viejos.".into(),
             scene: "Una mano y un cable.".into(),
+            ..Default::default()
         };
         assert!(review(&card, &notes, "es").is_empty());
         assert!(!review(&card, &notes, "en").is_empty());

@@ -44,7 +44,7 @@ pub fn proofread(card: &Card) -> Vec<String> {
         ("test", &card.test),
     ] {
         // Short cards leave the session and the reason to whoever fleshes them out.
-        let optional = matches!(name, "session" | "why") && card.blocks().is_some();
+        let optional = matches!(name, "session" | "why") && card.is_seed();
         if text.trim().is_empty() && !optional {
             found.push(format!("{name} is empty"));
         }
@@ -77,7 +77,7 @@ pub fn proofread(card: &Card) -> Vec<String> {
         }
     }
     let length = card.premise.split_whitespace().count();
-    let most = if card.blocks().is_some() { 38 } else { 75 };
+    let most = if card.is_seed() { 38 } else { 75 };
     if length > most {
         found.push(format!("pitch runs to {length} words"));
     }

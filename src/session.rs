@@ -46,6 +46,14 @@ const SEARCH: u64 = 400;
 
 /// How a card relates to the one before it, for the notice after "More like this".
 pub fn relation(before: &Card, after: &Card) -> &'static str {
+    if !after.concepts().is_empty() {
+        let kept = before.concepts();
+        return if after.concepts().iter().any(|c| kept.contains(c)) {
+            "One concept kept, one new"
+        } else {
+            "Something else of the same kind"
+        };
+    }
     let short = before.blocks().is_some() && after.blocks().is_some();
     if before.activity() == after.activity() {
         if short {
@@ -381,7 +389,27 @@ impl Session {
         for card in (0..SEARCH).map(|i| deck.at(i)) {
             // The same card with a different extra rule is not a new idea.
             let again = |s: &Seen| s.activity == card.activity() && s.setting() == card.setting();
-            if card.family != self.current.family || next.seen.iter().any(again) {
+            if next.seen.iter().any(again) {
+                continue;
+            }
+            let concepts = card.concepts();
+            if !concepts.is_empty() {
+                // Keep one ingredient and the kind of project, and change the rest.
+                let kept = self.current.concepts();
+                let shared = concepts.iter().filter(|c| kept.contains(c)).count();
+                if card.kind != self.current.kind || shared > 1 {
+                    continue;
+                }
+                let rank = u8::from(shared == 0);
+                if best.as_ref().is_none_or(|(b, _)| rank < *b) {
+                    best = Some((rank, card));
+                }
+                if rank == 0 {
+                    break;
+                }
+                continue;
+            }
+            if card.family != self.current.family {
                 continue;
             }
             let rank = if card.activity() == activity {
@@ -450,7 +478,7 @@ mod tests {
     }
 
     #[test]
-    fn more_like_this_follows_the_activity_then_the_setting() {
+    fn more_like_this_keeps_one_concept_and_the_kind() {
         let filter = Filter {
             kind: "game".into(),
             die: "d6".into(),
@@ -469,14 +497,14 @@ mod tests {
                 session.more_from(seed * 10 + turn, filter.clone()).unwrap();
                 let after = &session.current;
                 after.validate().unwrap();
-                assert_eq!(after.family, before.family);
+                assert_eq!(after.kind, before.kind);
                 assert!(pairs.insert(pair(after)), "seed {seed}");
                 followed.insert(relation(&before, after));
-                if turn == 0 {
-                    assert_eq!(after.activity(), before.activity(), "seed {seed}");
-                }
             }
         }
-        assert!(followed.contains("The same theme, with a different rule"));
+        assert_eq!(
+            followed.into_iter().collect::<Vec<_>>(),
+            ["One concept kept, one new"]
+        );
     }
 }

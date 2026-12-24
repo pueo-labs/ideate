@@ -2,6 +2,12 @@
 
 December 23, 2026. [Generator](../../src/engine.rs) | [Catalog](../../catalog/README.md) | [Model setup](../models.md)
 
+## Concept cards, 2026-12-24
+
+The short cards below were clear, but they had already decided what the idea was, and it was often a gimmick. The current deck deals a kind of project and two concepts, and leaves the idea to you or the workshop. [Why](generators.md#what-we-got-wrong)
+
+`ideate audit` finds no repeated concept in 100 cards for any main filter, where the previous deck repeated a rule at card 41. The last reading round covered 60 cards, by one reader who worked on the list. Pairs like *moss × laundromats* and *abandoned stations × very old tortoises* suggest something at once. A few, like *gravity × parkour*, are closer to jelly than ants.
+
 ## Short cards, 2026-12-24
 
 The matched deck below fixed poor pairings and left a bigger problem. Cards were long, very specific and sometimes unclear about what they were. One reader answered a game card with "how is that a game?"

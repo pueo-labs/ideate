@@ -1,0 +1,310 @@
+//! Deal raw ingredients: what to build, where it runs, and two concepts from different worlds.
+//!
+//! A card says nothing about how the concepts fit. That is the whole job of whoever picks it
+//! up, a person or a model, so the lists only have to be rich and the pairs far apart.
+use super::{Card, Filter, Idea, Rng};
+use std::{
+    collections::BTreeSet,
+    sync::{LazyLock, OnceLock},
+};
+
+pub(super) const SOURCES: &[(&str, &str)] = &[(
+    "concepts",
+    include_str!("../../catalog/decks/3/concepts.deck"),
+)];
+/// Cards to plan before the schedule starts over.
+const HORIZON: usize = 1000;
+const HEAD: usize = 60;
+/// Worlds that sit too close together to surprise anybody.
+const NEAR: [(&str, &str); 7] = [
+    ("animals", "nature"),
+    ("nature", "science"),
+    ("history", "machines"),
+    ("history", "myth"),
+    ("myth", "rituals"),
+    ("machines", "science"),
+    ("city", "home"),
+];
+
+/// Something worth thinking about, and where to read about it.
+#[derive(Debug, PartialEq, Eq)]
+pub struct Concept {
+    pub world: &'static str,
+    pub odd: bool,
+    pub name: &'static str,
+    /// The title of an English Wikipedia article.
+    pub article: &'static str,
+    id: String,
+}
+
+static CONCEPTS: LazyLock<Vec<Concept>> = LazyLock::new(|| {
+    SOURCES[0]
+        .1
+        .lines()
+        .map(str::trim)
+        .filter(|l| !l.is_empty() && !l.starts_with('#'))
+        .map(|line| {
+            let row: Vec<_> = line.split('|').map(str::trim).collect();
+            assert!(
+                row.len() == 4 && matches!(row[1], "plain" | "odd"),
+                "{line}"
+            );
+            Concept {
+                world: row[0],
+                odd: row[1] == "odd",
+                name: row[2],
+                article: row[3],
+                id: super::mash::slug(row[2]),
+            }
+        })
+        .collect()
+});
+
+fn apart(a: &Concept, b: &Concept) -> bool {
+    a.world != b.world && !NEAR.contains(&(a.world, b.world)) && !NEAR.contains(&(b.world, a.world))
+}
+
+static FAR: LazyLock<Vec<Vec<bool>>> = LazyLock::new(|| {
+    let row = |a| CONCEPTS.iter().map(|b| apart(a, b)).collect();
+    CONCEPTS.iter().map(row).collect()
+});
+
+/// A filter word as it reads after "for".
+fn purpose(topic: &str) -> &str {
+    match topic {
+        "cozy" => "quiet evenings",
+        "creative" => "creative work",
+        "desk" => "your desk",
+        "developer" => "developers",
+        "social" => "friends",
+        "action" => "getting moving",
+        "puzzle" => "puzzling things out",
+        "simulation" => "simulating things",
+        "story" => "stories",
+        "toy" => "play",
+        _ => topic,
+    }
+}
+
+/// What a person would call this kind of project.
+pub fn label(card: &Card) -> &'static str {
+    let on = |names: &[&str]| card.platform.split(',').all(|p| names.contains(&p));
+    match card.kind.as_str() {
+        "game" if card.route.legacy() => "retro game",
+        "game" if on(&["ios", "android", "ipados"]) => "mobile game",
+        "game" if on(&["web"]) => "browser game",
+        "game" if on(&["switch", "playstation", "xbox"]) => "console game",
+        "game" if on(&["macos", "windows", "linux"]) => "desktop game",
+        "game" => "game",
+        "service" if card.route.capabilities.iter().any(|c| c == "managed") => "online service",
+        "service" => "self-hosted service",
+        "firmware" => "gadget",
+        "tool" if card.family == "data" => "data tool",
+        _ if on(&["ios", "android", "ipados"]) => "mobile app",
+        _ if on(&["web"]) => "web app",
+        _ if on(&["macos", "windows", "linux"]) => "desktop app",
+        _ => "app",
+    }
+}
+
+pub(super) struct Schedule {
+    key: u64,
+    /// The places in dealt order, as an id and a tone.
+    order: Vec<(&'static str, &'static str)>,
+    head: OnceLock<Vec<[usize; 3]>>,
+    steps: OnceLock<Vec<[usize; 3]>>,
+}
+
+impl Schedule {
+    pub(super) fn new(order: &[&'static Idea], key: u64) -> Self {
+        Self {
+            key,
+            order: order
+                .iter()
+                .map(|i| (i.id.as_str(), i.tone.as_str()))
+                .collect(),
+            head: OnceLock::new(),
+            steps: OnceLock::new(),
+        }
+    }
+
+    /// Always take what has gone longest without being used, among the things that fit.
+    /// Planning fewer cards gives the start of the same plan.
+    fn plan(&self, hands: usize) -> Vec<[usize; 3]> {
+        let list = &*CONCEPTS;
+        let names: Vec<_> = list.iter().map(|c| c.world).collect();
+        let home = |c: usize| names.iter().position(|w| *w == names[c]).expect("a world");
+        let homes: Vec<_> = (0..list.len()).map(home).collect();
+        let far = &*FAR;
+        let mut rng = Rng(self.key ^ 0x7365_6564_3333);
+        let mut last = vec![0; list.len()];
+        let mut visited = vec![0; list.len()];
+        let mut met = BTreeSet::new();
+        let mut ties = Vec::new();
+        (1..=hands * self.order.len())
+            .map(|now| {
+                // Grounded pairs are both ordinary, wild ones are both odd.
+                let mut odd = match self.order[(now - 1) % self.order.len()].1 {
+                    "grounded" => [false, false],
+                    "wild" => [true, true],
+                    _ => [false, true],
+                };
+                if rng.pick(2) == 0 {
+                    odd.swap(0, 1);
+                }
+                let mut step = [0; 3];
+                for n in 0..3 {
+                    let mut best = (true, usize::MAX, usize::MAX);
+                    ties.clear();
+                    for c in 0..list.len() {
+                        if (n < 2 && list[c].odd != odd[n]) || !step[..n].iter().all(|&t| far[t][c])
+                        {
+                            continue;
+                        }
+                        let (low, high) = (step[0].min(c), step[0].max(c));
+                        let again = n == 1 && met.contains(&(low, high));
+                        let rank = (again, last[c], visited[homes[c]]);
+                        if rank < best || ties.is_empty() {
+                            best = rank;
+                            ties.clear();
+                        }
+                        if rank == best {
+                            ties.push(c);
+                        }
+                    }
+                    let pick = ties[rng.pick(ties.len())];
+                    step[n] = pick;
+                    // The third one is often not shown, so it does not count as used.
+                    if n < 2 {
+                        last[pick] = now;
+                        visited[homes[pick]] = now;
+                    }
+                }
+                met.insert((step[0].min(step[1]), step[0].max(step[1])));
+                step
+            })
+            .collect()
+    }
+
+    pub(super) fn compose(&self, card: &mut Card, filter: &Filter, visit: u64, extra: bool) {
+        let hands = HORIZON.div_ceil(self.order.len());
+        let near = HEAD.div_ceil(self.order.len());
+        let place = self
+            .order
+            .iter()
+            .position(|(id, _)| *id == card.idea)
+            .expect("dealt place");
+        let hand = (visit % hands as u64) as usize;
+        // Most decks are only asked for their first cards.
+        let steps = if hand < near {
+            self.head.get_or_init(|| self.plan(near))
+        } else {
+            self.steps.get_or_init(|| self.plan(hands))
+        };
+        let step = steps[hand * self.order.len() + place];
+        let [a, b, c] = step.map(|n| &CONCEPTS[n]);
+        let mut first = a.name.to_owned();
+        first[..1].make_ascii_uppercase();
+        card.title = format!("{first} × {}", b.name);
+        card.idea = format!("{}+{}", a.id, b.id);
+        let what = label(card);
+        let topics: Vec<_> = filter.topic.split(',').filter(|t| !t.is_empty()).collect();
+        let what = match what.strip_suffix("game") {
+            _ if topics.is_empty() => what.to_owned(),
+            Some(sort) => format!("{sort}{} game", topics.join(" or ")),
+            None => {
+                let named: Vec<_> = topics.iter().map(|t| purpose(t)).collect();
+                format!("{what} for {}", named.join(" or "))
+            }
+        };
+        let article = if what.starts_with(['a', 'e', 'i', 'o']) {
+            "An"
+        } else {
+            "A"
+        };
+        card.premise = format!(
+            "{article} {what} that starts from {} and {}.",
+            a.name, b.name
+        );
+        if extra {
+            card.title = format!("{} × {}", card.title, c.name);
+            card.idea = format!("{}+{}", card.idea, c.id);
+            card.variation = c.id.clone();
+            card.premise = format!("{} Also on the table: {}.", card.premise, c.name);
+        }
+        card.slice = "The smallest thing that shows why these belong together.".into();
+        card.test = "Tell somebody the idea in one sentence. They ask when they can try it.".into();
+        if card.start.starts_with("Started with name") {
+            card.start = format!("Started with concept · {}", a.name);
+        } else if card.start.starts_with("Started with constraint") {
+            card.start = format!(
+                "Started with concept · {}",
+                if extra { c.name } else { b.name }
+            );
+        }
+    }
+}
+
+/// The ingredients of a card, in order. Empty if one is unknown.
+pub(super) fn concepts(card: &Card) -> Vec<&'static Concept> {
+    card.idea
+        .split('+')
+        .map(|id| CONCEPTS.iter().find(|c| c.id == id))
+        .collect::<Option<_>>()
+        .unwrap_or_default()
+}
+
+pub(super) fn split(card: &Card) -> Option<(&str, Option<&str>)> {
+    let at = card.premise.find(" Also on the table: ")?;
+    Some((&card.premise[..at], Some(&card.premise[at + 1..])))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn concepts_are_short_and_never_clash() {
+        let mut ids = BTreeSet::new();
+        for c in &*CONCEPTS {
+            assert!(ids.insert(&c.id), "{}", c.name);
+            assert!(c.name.split_whitespace().count() <= 6, "{}", c.name);
+            assert!(!c.name.contains(['.', ',', '+']) && !c.article.is_empty());
+        }
+        let worlds: BTreeSet<_> = CONCEPTS.iter().map(|c| c.world).collect();
+        assert!(
+            NEAR.iter()
+                .all(|(a, b)| worlds.contains(a) && worlds.contains(b))
+        );
+    }
+
+    #[test]
+    fn pairs_come_from_different_worlds_and_match_their_tone() {
+        let deck = super::super::Deck::new(Filter::default(), 3).unwrap();
+        for card in (0..300).map(|n| deck.at(n)) {
+            let parts = card.concepts();
+            assert_eq!(parts.len(), if card.variation.is_empty() { 2 } else { 3 });
+            for (n, a) in parts.iter().enumerate() {
+                assert!(parts[..n].iter().all(|b| apart(a, b)), "{}", card.title);
+            }
+            let odd = parts[..2].iter().filter(|c| c.odd).count();
+            let tone = ["grounded", "twisted", "wild"][odd];
+            assert_eq!(card.tone, tone, "{}", card.title);
+        }
+    }
+
+    #[test]
+    fn a_card_says_what_kind_of_thing_it_is() {
+        let first = |platform: &str, topic: &str| {
+            let filter = Filter {
+                platform: platform.into(),
+                topic: topic.into(),
+                ..Default::default()
+            };
+            super::super::Deck::new(filter, 5).unwrap().at(0).premise
+        };
+        assert!(first("nes", "").starts_with("A retro game that starts from "));
+        assert!(first("android", "puzzle").starts_with("A mobile puzzle game that "));
+        assert!(first("windows", "productivity").contains("app for productivity that "));
+    }
+}

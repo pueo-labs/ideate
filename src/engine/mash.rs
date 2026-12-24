@@ -89,7 +89,7 @@ struct Lists {
     cores: BTreeMap<&'static str, Vec<&'static str>>,
 }
 
-fn slug(name: &str) -> String {
+pub(super) fn slug(name: &str) -> String {
     let mut out = String::new();
     for c in name.chars().filter(|c| *c != '\'') {
         if c.is_ascii_alphanumeric() {
@@ -606,7 +606,8 @@ mod tests {
     #[test]
     fn filters_pick_forms_that_make_sense() {
         let deal = |filter: Filter| {
-            let deck = super::super::Deck::new(filter, 5).unwrap();
+            let digest = &super::super::MASHED.digest;
+            let deck = super::super::Deck::for_catalog(filter, 5, digest).unwrap();
             (0..60).map(|n| deck.at(n)).collect::<Vec<_>>()
         };
         let form = |card: &Card| {
@@ -649,7 +650,8 @@ mod tests {
 
     #[test]
     fn a_card_is_one_short_sentence_about_one_shared_thing() {
-        let deck = super::super::Deck::new(Filter::default(), 11).unwrap();
+        let digest = &super::super::MASHED.digest;
+        let deck = super::super::Deck::for_catalog(Filter::default(), 11, digest).unwrap();
         for card in (0..400).map(|n| deck.at(n)) {
             let concept = card.concept().0;
             assert!(concept.split_whitespace().count() <= 28, "{concept}");

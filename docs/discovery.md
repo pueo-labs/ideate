@@ -16,7 +16,7 @@ Product design and experiments. See [implemented behavior](architecture.md) for 
 
 ![First-run controls above a live pitch](screenshots/first-run.png)
 
-**Steady** uses a six-sided die with two twist faces. **Adventurous** uses twenty sides with sixteen twist faces. Starting with a constraint includes its rule regardless. The die does not control rarity, tone or compatibility. [Writer profiles](writers.md) have a separate, smaller influence.
+**Steady** uses a six-sided die, and one face adds a third concept. **Adventurous** uses twenty sides, and eight of them do. Asking to start with a constraint always adds one. The die does not control rarity, tone or compatibility. [Writer profiles](writers.md) have a separate, smaller influence.
 
 ![Category favorites and exclusions](screenshots/rolls.png)
 

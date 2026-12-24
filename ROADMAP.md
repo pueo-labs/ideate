@@ -6,33 +6,34 @@ The work goes in waves, and each one repeats the same loop: deal a lot of cards,
 
 ## 1. Cards worth a second look · on main
 
-A card is now one short sentence: something to build, a theme you would not expect and a rule. The earlier decks were detailed to the point of telling you what to think, and it was not always clear what kind of thing a card was. The theme and the rule have to share a core subject, so strange pairings still have a point. [What the research says](docs/research/generators.md)
+A card is now raw material: what kind of thing to make, and two concepts that do not belong together. Earlier decks kept deciding too much. The first wrote a whole scene, and the second still joined a theme and a rule for you. [What we learned](docs/research/generators.md)
 
 - **Done when** a person who did not write the lists reads 50 cards and wants to try at least five.
 - **So far** nobody outside the work on the lists has read them. [Method and results](docs/research/quality.md)
 
 ## 2. Long sessions stay fresh, and filters make sense · on main
 
-- **Done:** every main filter gives at least 40 cards before a rule repeats. `ideate audit` measures it and CI fails below 30.
+- **Done:** every main filter gives 100 cards before a concept repeats. `ideate audit` measures it and CI fails below 30.
 - **Done:** filters for what an idea is for, and for whether it runs locally or in the cloud. Each one narrows the lists to things that suit it.
-- **Next:** more rules for services, firmware and retro games, which still repeat first.
+- **Next:** more concepts, and cut the ones that keep making dull pairs.
 
-## 3. AI takes it further · partly on main
+## 3. A workshop turns it into a product · partly on main
 
 - **Done:** one switch finds a local server on any port, starts Ollama if it has to, picks an installed model and reconnects next time.
-- **Done:** the card shows first and the model's version appears below it. A rule check, up to two repairs, and removal of anything that still fails.
+- **Done:** a local model researches the concepts, makes four pitches, argues, picks one and writes it up as a full product under the card. The losing pitches are kept.
+- **Next:** services and tools still come out weaker than games.
 - **Next:** a blind comparison by a person who did not write the prompts, and a check on macOS and Linux.
 - **Done when** readers prefer a card with notes to one without.
 
 ## 4. AI helps write the offline deck
 
-A model drafts new forms, themes and rules in small batches. The audit and a person decide what goes in, and most drafts should be thrown away. What ships is still plain text that works offline.
+A model drafts new concepts in small batches. The audit and a person decide what goes in, and most drafts should be thrown away. What ships is still plain text that works offline.
 
 - **Done when** a drafted batch passes the audit, reads as well as the current deck in a blind mix, and ships as a new edition without changing saved cards.
 
 ## 5. Your coding agent joins in [#6](https://github.com/pueo-labs/ideate/issues/6)
 
-- **Done:** an agent can deal cards, and `ideate annotate` lets it leave notes under one. They go through the same rule check as a local model's and show up in the app.
+- **Done:** an agent can deal cards, run the same workshop with real web research, and leave its write-up under the card with `ideate annotate`. It goes through the same rule check as a local model's and shows up in the app.
 - **Next:** send back a variation of a card for you to accept or refuse. Run the round trip in Claude Code and Codex, then Pi, Hermes, Antigravity and Grok Build.
 - **Done when** each one has completed the round trip on a real install.
 

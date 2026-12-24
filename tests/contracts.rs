@@ -226,7 +226,7 @@ fn cli_formats_and_new_repository() {
     assert!(
         cli("roll --format markdown")
             .unwrap()
-            .contains("## Start here")
+            .contains("## Workshop")
     );
     let dir = Sandbox::new("repo");
     let file = dir.0.join("receipt.json");
@@ -318,27 +318,27 @@ fn stable_receipts_on_every_host() {
     for (args, expected) in [
         (
             "--seed 731 --index 400",
-            "5fbc873798493d6447e662a5080fe838e163e1119ec96329f5273fa5009a8a41",
+            "07f9b1e07e33dd5d790cab78347f78239a94e246dcc2daf2144391fa9d8afc99",
         ),
         (
             "--seed 18 --platform nes --index 1",
-            "f62dd99be3297d5c60d8d99a72dc776c24935d6ee0977fdfb7ac08cd88b9ce63",
+            "1ca9eb3955166d4bb7d4b4c6c34a8b993f89070fbc45eabcce214e45847186f3",
         ),
         (
             "--seed 30 --platform ios,android --scope complex --prefer arcade --die d20",
-            "7075d6c4c9dd9d25f93012c273a2a40cedae342c90698179dd5d51f3c2d13f3a",
+            "a180f8c4541adb56d1f5691959047fc2eb4f4435eeb0c05712070196fd073976",
         ),
         (
             "--seed 1 --platform amiga --index 87",
-            "5653195700a920e7e81556d33a4d20a38c2daa90291842eebfb64e2ca57cc1b6",
+            "a81349fdcb3be2662ccce25267a8377fa30257e45d614ec5d5b2355a94c1eade",
         ),
         (
             "--seed 19 --language fortran",
-            "a9f01b9a8ed08ab7e375b1ae73163d517bf636b50613f4eb3b962cc64a6e7e2f",
+            "c66810233639e8ed6d42e0bf11a4fa1a1e43864450bf533e1ab3cb163b5b6220",
         ),
         (
             "--seed 91 --platform switch",
-            "900516398939a845ae086529e82196d3c0876e3f39a732cb2ec069fea4a9b484",
+            "c01bc26ce6facf2b427c87c97d528877fe22db568cbd514923a4731322869f7f",
         ),
     ] {
         let card = cli(&format!("brief --format json {args}")).unwrap();
@@ -444,6 +444,7 @@ fn cards_from_earlier_editions_still_replay() {
     let decks = [
         ("0.1.2", include_str!("fixtures/receipts-0.1.2.jsonl")),
         ("0.1.3", include_str!("fixtures/receipts-0.1.3.jsonl")),
+        ("0.1.4", include_str!("fixtures/receipts-0.1.4.jsonl")),
     ];
     for (engine, line) in decks
         .iter()
@@ -451,13 +452,14 @@ fn cards_from_earlier_editions_still_replay() {
     {
         let card: Card = serde_json::from_str(line).unwrap();
         assert_eq!(card.engine, *engine);
-        assert!(card.blocks().is_none());
+        assert_eq!(card.blocks().is_some(), *engine == "0.1.4");
+        assert!(card.concepts().is_empty());
         card.validate()
             .unwrap_or_else(|e| panic!("{}: {e}", card.id));
         assert!(!card.activity().is_empty() && !card.setting().starts_with("mix-"));
         count += 1;
     }
-    assert_eq!(count, 36 + 27);
+    assert_eq!(count, 36 + 27 + 30);
 }
 
 #[test]
@@ -473,5 +475,6 @@ fn twists_split_cleanly_from_matched_cards() {
             twisted += 1;
         }
     }
-    assert!(twisted > 50);
+    // About one card in six has a third concept.
+    assert!((30..80).contains(&twisted), "{twisted}");
 }

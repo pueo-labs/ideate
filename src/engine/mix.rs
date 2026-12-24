@@ -226,14 +226,15 @@ mod tests {
             for (n, d) in [&steady, &wild].iter().enumerate() {
                 let c = d.at(index);
                 assert_eq!(c.platform, "ios,android");
-                assert_eq!(!c.variation.is_empty(), face(71, index, n == 1) > 4);
+                let floor = [5, 12][n];
+                assert_eq!(!c.variation.is_empty(), face(71, index, n == 1) > floor);
                 extras[n] += usize::from(!c.variation.is_empty());
                 if index % 20 == 0 {
                     c.validate().unwrap();
                 }
             }
         }
-        assert!(extras[1] > extras[0] + 50);
+        assert!(extras[1] > extras[0] + 25, "{extras:?}");
     }
 
     #[test]

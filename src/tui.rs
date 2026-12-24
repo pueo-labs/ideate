@@ -205,7 +205,13 @@ impl View {
                 },
                 c.concept()
                     .1
-                    .map(|twist| format!("Twist   {twist}"))
+                    .map(|twist| {
+                        if c.is_seed() {
+                            twist.to_owned()
+                        } else {
+                            format!("Twist   {twist}")
+                        }
+                    })
                     .unwrap_or_default(),
                 format!("Try   {}", c.slice),
                 format!("Test  {}", c.test),

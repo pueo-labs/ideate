@@ -14,8 +14,9 @@ The library and both binaries share one generator and local state model. All app
 | [cli.rs](../src/cli.rs) | Parsing, formats, export, optional local project setup |
 | [tui.rs](../src/tui.rs) and [desktop.rs](../src/bin/desktop.rs) | Keyboard and native rendering over the same session |
 | [agent.rs](../src/agent.rs) | Read-only MCP over stdin/stdout with bounded JSON frames |
-| [mash.rs](../src/engine/mash.rs) | Reads the current deck, joins a form, theme and rule over a shared core and uses everything before any repeats |
-| [weave.rs](../src/engine/weave.rs) | The previous deck, kept so saved cards still open |
+| [seed.rs](../src/engine/seed.rs) | The current deck. Pairs concepts from distant worlds and uses everything before any repeats |
+| [mash.rs](../src/engine/mash.rs) | The previous deck. Still decides which kinds of project suit a filter |
+| [weave.rs](../src/engine/weave.rs) | An older deck, kept so saved cards still open |
 | [connect.rs](../src/connect.rs) | Finds or starts a local model server and picks a model |
 | [audit.rs](../src/audit.rs) | Measures repeats and broken sentences over long sessions |
 | [fidelity.rs](../src/fidelity.rs) | Checks model notes against the card they were written for |

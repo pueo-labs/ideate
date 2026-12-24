@@ -64,9 +64,9 @@ Only one job runs at once. If you roll ahead, only the latest card waits its tur
 
 Online checks default to off. If selected before turning AI on, they run for each refinement. Images still require a separate request. **Copy with AI notes** preserves the original and appends a clearly labeled proposal. The like itself stores only the original card.
 
-The model sees the card, its question and any notes you supply. It writes four short notes and a scene for the optional mockup. Liking the card saves the notes beside it in the previews folder. Notes that already exist are never replaced.
+The model sees the card, its question and any notes you supply. It writes the workshop's result and a scene for the optional mockup. Liking the card saves the notes beside it in the previews folder. Notes that already exist are never replaced.
 
-For a quick source check in the current source build, select **Check docs and a reference online** before refining or add `--research docs` to `ideate assist`. This option defaults to off. The Rust adapter validates the card, requests up to two stack pages, a curated comparison and, for Apple platforms, the Xcode compatibility table. It passes short extracts to the local model. Sites see the page requests and your network address. They do not receive the pitch, local notes or model output. No search service, remote model or automatic redirect is involved. If no stack or platform evidence is readable, refinement stops and offers an offline retry. The links list pages fetched. They do not certify the model's interpretation.
+For a quick source check in the current source build, select **Check docs and a reference online** before refining or add `--research docs` to `ideate assist`. This option defaults to off. The Rust adapter validates the card, requests up to two stack pages, a curated comparison and, for Apple platforms, the Xcode compatibility table. It passes short extracts to the local model. For current cards it also reads the opening of the Wikipedia article for each concept, so Wikipedia sees which articles were asked for. Sites see the page requests and your network address. They do not receive the pitch, local notes or model output. No search service, remote model or automatic redirect is involved. If no stack or platform evidence is readable, refinement stops and offers an offline retry. The links list pages fetched. They do not certify the model's interpretation.
 
 For broader current research, give the [agent skill](../skills/ideate/SKILL.md) a card and authorize browsing if needed. Have the harness check the official release, migration guide and target-specific limits. Set `IDEATE_RESEARCH` to a directory of plain UTF-8 Markdown notes before starting Ideate. Name each file `<card-id>.md` using the exact JSON id. Include a date, source links beginning with `https://`, applicable versions, constraints and unresolved questions. Keep the file within 8 KiB. Only include material you intend to share with the configured local model.
 
@@ -90,18 +90,35 @@ ideate brief --seed 14 --index 2 --platform macos --stack mac-appkit --format js
 ideate assist --idea card.json --model gemma4:26b --writer sterling
 ```
 
-1. **Write.** One request. The model first works out in scratch space why these parts belong together, then writes what the idea becomes, how it plays or works, the biggest risk and what to build first. The writer you choose changes what kind of moment it looks for.
-2. **Check.** Plain rules in [fidelity.rs](../src/fidelity.rs), with no model involved. Older, longer cards also have a test, and the example has to keep every number and condition in it. Notes cannot repeat the card or each other, claim something was tested, or use developer talk in the moment. These rules read English. For other languages only length, links and repeats are checked.
-3. **Repair.** If something broke, the model gets the list and rewrites only those notes, at most twice.
-4. **Remove.** A note that still fails is left out. If fewer than two survive, nothing is shown and the card stays as it was.
+1. **Study.** What is true and surprising about each concept, from the model's own knowledge or from the articles if you allowed online checks.
+2. **Pitch.** Glitch, Sterling, Morse and Riff each pitch a different product that has to grow out of those facts.
+3. **Argue.** Every pitch is scored alone, with the strongest reason it would fail. The best one wins and may get one fix.
+4. **Write it up.** A name, how it works from start to finish, the full product, why it lasts, the biggest risk and what to build first. The writer you choose changes what it looks for.
 
-The JSON output includes the first draft, every problem found and what was removed.
+Cards from earlier decks already have an idea, so they skip the first three steps and get four short notes. Both kinds then go through the same check.
+
+- **Check.** Plain rules in [fidelity.rs](../src/fidelity.rs), with no model involved. Older, longer cards also have a test, and the example has to keep every number and condition in it. Notes cannot repeat the card or each other, claim something was tested, or use developer talk in the moment. These rules read English. For other languages only length, links and repeats are checked.
+- **Repair.** If something broke, the model gets the list and rewrites only those notes, at most twice.
+- **Remove.** A note that still fails is left out. If fewer than two survive, nothing is shown and the card stays as it was.
+
+The JSON output includes the research, all four pitches, the scores, the first draft, every problem found and what was removed.
 
 **The rules cannot understand the idea.** They will miss a note that sounds right and takes a joke literally. In one trial a voice memo app that "works like a wishing well" became an actual well. The original is always shown above the notes.
 
 ### Which model
 
-With the short cards, gemma4:26b produced notes for 6 of 6 on 2026-12-24, in 11 to 14 seconds each on an RTX 4090. Later trials found it putting tools into costume, such as a file renamer on a pirate ship. The prompt now says the comparison is only a comparison, which fixed most of them. A backup checker for sore losers still became a gambling den every time. Read by whoever wrote the prompt. The comparison below used the earlier, longer cards.
+The workshop was tuned on 2026-12-24 with gemma4:26b, by reading about 25 results. A card takes 16 to 27 seconds on an RTX 4090. These faults came up on the way.
+
+| Fault | Fix |
+| --- | --- |
+| Submarines and jet lag became a lighting service for basil growers | An ingredient has to stay visible in the idea |
+| Services turned into sensors, logistics and Slack filters | Pitches start from a moment in somebody's life, and the host is no longer mentioned |
+| The first pitch usually won | Each one is scored alone before choosing |
+| The fix replaced the idea with a subscription | It may change one rule, or nothing |
+
+Games are now regularly worth reading. Apps and services are uneven. Nobody outside the project has judged them, and no other model has been tried with it. A larger model or a coding agent with web access should do better, but that has not been measured.
+
+With the previous short cards, gemma4:26b produced notes for 6 of 6 on 2026-12-24, in 11 to 14 seconds each on an RTX 4090. Later trials found it putting tools into costume, such as a file renamer on a pirate ship. The prompt now says the comparison is only a comparison, which fixed most of them. A backup checker for sore losers still became a gambling den every time. Read by whoever wrote the prompt. The comparison below used the earlier, longer cards.
 
 Tried on 2026-12-24 with six of the twelve [test cards](../evals/cards.jsonl), on an RTX 4090. One run each, read by one person.
 

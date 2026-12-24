@@ -11,13 +11,16 @@ const ORIGINAL_VERSION: &str = "0.1.0";
 const PREVIOUS_VERSION: &str = "0.1.1";
 const MIX_VERSION: &str = "0.1.2";
 const WOVEN_VERSION: &str = "0.1.3";
-const ENGINE_VERSION: &str = "0.1.4";
+const MASH_VERSION: &str = "0.1.4";
+const ENGINE_VERSION: &str = "0.1.5";
 mod deal;
 mod mash;
 mod mix;
+mod seed;
 mod weave;
 pub use mash::{Blocks, topics, topics_for};
 pub use mix::face;
+pub use seed::{Concept, label};
 
 const PRODUCTS: &str = include_str!("../catalog/products.json");
 static EXPERIENCES: LazyLock<BTreeMap<String, String>> =
@@ -185,7 +188,7 @@ fn is_woven(catalog: &Catalog) -> bool {
     std::ptr::eq(catalog, &*WOVEN) || std::ptr::eq(catalog, &*WOVEN_CONSOLES)
 }
 
-/// The current deck. Its lists replace the authored ideas instead of adding to them.
+/// Edition 2. Its lists replace the authored ideas instead of adding to them.
 fn mashed() -> Catalog {
     let base = woven();
     let mut hash = Sha256::new();
@@ -204,12 +207,34 @@ fn mashed() -> Catalog {
 }
 static MASHED: LazyLock<Catalog> = LazyLock::new(mashed);
 static MASHED_CONSOLES: LazyLock<Catalog> = LazyLock::new(|| with_consoles(mashed()));
+
+/// The current deck: the same places and fits as edition 2, filled with raw concepts.
+fn seeded() -> Catalog {
+    let base = mashed();
+    let mut hash = Sha256::new();
+    hash.update(&base.digest);
+    for (name, source) in seed::SOURCES {
+        hash.update(name);
+        hash.update(source.replace("\r\n", "\n").trim_end().as_bytes());
+        hash.update([0]);
+    }
+    Catalog {
+        digest: format!("{:x}", hash.finalize()),
+        ..base
+    }
+}
+static SEEDED: LazyLock<Catalog> = LazyLock::new(seeded);
+static SEEDED_CONSOLES: LazyLock<Catalog> = LazyLock::new(|| with_consoles(seeded()));
+fn is_seeded(catalog: &Catalog) -> bool {
+    std::ptr::eq(catalog, &*SEEDED) || std::ptr::eq(catalog, &*SEEDED_CONSOLES)
+}
 fn is_mashed(catalog: &Catalog) -> bool {
     std::ptr::eq(catalog, &*MASHED) || std::ptr::eq(catalog, &*MASHED_CONSOLES)
 }
 
 fn expanded(catalog: &Catalog) -> bool {
-    is_mashed(catalog)
+    is_seeded(catalog)
+        || is_mashed(catalog)
         || is_woven(catalog)
         || std::ptr::eq(catalog, &*CURRENT)
         || std::ptr::eq(catalog, &*WITH_CONSOLES)
@@ -246,9 +271,13 @@ fn previous() -> Catalog {
 static PREVIOUS: LazyLock<Catalog> = LazyLock::new(previous);
 static PREVIOUS_CONSOLES: LazyLock<Catalog> = LazyLock::new(|| with_consoles(previous()));
 fn edition(console: bool, digest: &str) -> Option<(&'static Catalog, &'static str)> {
+    let seeded = if console { &*SEEDED_CONSOLES } else { &*SEEDED };
+    if seeded.digest == digest {
+        return Some((seeded, ENGINE_VERSION));
+    }
     let mashed = if console { &*MASHED_CONSOLES } else { &*MASHED };
     if mashed.digest == digest {
-        return Some((mashed, ENGINE_VERSION));
+        return Some((mashed, MASH_VERSION));
     }
     let woven = if console { &*WOVEN_CONSOLES } else { &*WOVEN };
     if woven.digest == digest {
@@ -617,20 +646,40 @@ impl Card {
 
     fn parts(&self) -> Option<(&str, Option<&str>)> {
         if self.engine == ENGINE_VERSION {
+            return seed::split(self);
+        }
+        if self.engine == MASH_VERSION {
             return mash::split(self);
         }
         mix::split(self).or_else(|| weave::split(self))
     }
 
-    /// Form, theme, rule and limit, for cards dealt from the current lists.
+    /// The two or three concepts a card is made of. Cards from older editions have none.
+    pub fn concepts(&self) -> Vec<&'static Concept> {
+        if self.engine == ENGINE_VERSION {
+            seed::concepts(self)
+        } else {
+            vec![]
+        }
+    }
+
+    /// Whether the card is only a starting point, with the idea itself still to be worked out.
+    pub fn is_seed(&self) -> bool {
+        matches!(self.engine.as_str(), ENGINE_VERSION | MASH_VERSION)
+    }
+
+    /// Form, theme, rule and limit, for cards from edition 2.
     pub fn blocks(&self) -> Option<Blocks> {
-        (self.engine == ENGINE_VERSION)
+        (self.engine == MASH_VERSION)
             .then(|| mash::blocks(self))
             .flatten()
     }
 
     /// What someone does, whatever the setting. Two cards that share this feel alike.
     pub fn activity(&self) -> String {
+        if self.engine == ENGINE_VERSION {
+            return self.idea.split('+').nth(1).unwrap_or_default().into();
+        }
         if let Some(play) = self.idea.split('+').nth(1) {
             return format!("{}/{play}", self.family);
         }
@@ -658,6 +707,9 @@ impl Card {
     pub fn markdown(&self) -> String {
         let (concept, twist) = self.concept();
         if self.engine == ENGINE_VERSION {
+            return self.workshop();
+        }
+        if self.engine == MASH_VERSION {
             return self.brief(concept, twist);
         }
         let mut pitch = concept.to_owned();
@@ -692,6 +744,38 @@ impl Card {
             self.route.limits.join(" "),
             self.route.test,
             self.route.sources.join("\n\n"),
+            self.seed,
+            self.index,
+            self.id
+        )
+    }
+    /// Only ingredients, and how to work them into an idea. Meant for pasting into an assistant.
+    fn workshop(&self) -> String {
+        let list: Vec<_> = self
+            .concepts()
+            .iter()
+            .map(|c| {
+                let page = c.article.replace(' ', "_");
+                format!("- {} (https://en.wikipedia.org/wiki/{page})", c.name)
+            })
+            .collect();
+        let what = label(self);
+        format!(
+            "# {}{}\n\n{}\n\n{} · {} · {} · {}\n\n## Ingredients\n\n{}\n\nThese are not the idea. They are where to start looking.\n\n## Workshop\n\nSkip this if there is a write-up below.\n\n1. Research each concept. Find how it really works, what surprises people, and what they love or put up with.\n2. Pitch at least four different {what}s that need both concepts. Use how the concepts work and not just how they look.\n3. Argue against each pitch. Check what already exists. Keep the one people would still use or play in six months, and fix its worst flaw.\n4. Write it up as one complete {what} with a title, who it is for, how it works from start to finish, what the full version holds, why it lasts and what to build first.\n\nYou'll know the idea works when: {}\n\n## Before you build\n\n{} in {}. {} {}\n\nPlatform test: {}\n\nSeed {} / index {} / {}\n",
+            self.title,
+            if self.shiny { " [Shiny]" } else { "" },
+            self.premise,
+            display_name(&self.tone),
+            display_name(&self.kind),
+            display_name(&self.platform),
+            display_name(&self.language),
+            list.join("\n"),
+            self.test,
+            self.route.id,
+            display_name(&self.language),
+            self.route.requires.join(" "),
+            self.route.sources.first().map_or("", String::as_str),
+            self.route.test,
             self.seed,
             self.index,
             self.id
@@ -770,6 +854,7 @@ pub struct Deck {
     composed: bool,
     weave: Option<weave::Schedule>,
     mash: Option<mash::Schedule>,
+    seeds: Option<seed::Schedule>,
     receipt: u64,
     engine: &'static str,
     catalog: &'static Catalog,
@@ -777,9 +862,9 @@ pub struct Deck {
 impl Deck {
     pub fn new(filter: Filter, seed: u64) -> Result<Self, String> {
         let digest = if filter.requests_consoles() {
-            &MASHED_CONSOLES.digest
+            &SEEDED_CONSOLES.digest
         } else {
-            &MASHED.digest
+            &SEEDED.digest
         };
         Self::for_catalog(filter, seed, digest)
     }
@@ -794,7 +879,7 @@ impl Deck {
         if !expanded(catalog) && (!filter.favorites.is_empty() || !filter.exclude.is_empty()) {
             return Err("Category preferences require the new catalog".into());
         }
-        let mashed = is_mashed(catalog);
+        let mashed = is_mashed(catalog) || is_seeded(catalog);
         if !mashed && !(filter.topic.is_empty() && filter.runs.is_empty()) {
             return Err("Topics require the current catalog".into());
         }
@@ -860,7 +945,10 @@ impl Deck {
             ..filter.clone()
         };
         let key = make_key(&ORIGINAL.digest, ORIGINAL_VERSION, &base);
-        let order = if matches!(engine, ENGINE_VERSION | WOVEN_VERSION | MIX_VERSION) {
+        let order = if matches!(
+            engine,
+            ENGINE_VERSION | MASH_VERSION | WOVEN_VERSION | MIX_VERSION
+        ) {
             let mut plan = deal::plan(&pool, key);
             if !filter.favorites.is_empty() {
                 deal::prioritize(&mut plan, &pool, &filter.favorites);
@@ -883,9 +971,11 @@ impl Deck {
             )
         };
         let weave = is_woven(catalog).then(|| weave::Schedule::new(&order, key));
-        let mash = mashed.then(|| mash::Schedule::new(&order, &pool, &filter, key));
+        let seeds = is_seeded(catalog).then(|| seed::Schedule::new(&order, key));
+        let mash = is_mashed(catalog).then(|| mash::Schedule::new(&order, &pool, &filter, key));
         Ok(Self {
             mash,
+            seeds,
             catalog,
             weave,
             order,
@@ -1178,6 +1268,13 @@ impl Deck {
                 index / len
             };
             let extra = start == "constraint" || face(self.seed, index, f.die == "d20") > 4;
+            if let Some(schedule) = &self.seeds {
+                // Two concepts pull against each other. A third is a treat, or it is noise.
+                let extra = f.start == "constraint"
+                    || face(self.seed, index, f.die == "d20") > if f.die == "d20" { 12 } else { 5 };
+                schedule.compose(&mut card, f, visit, extra);
+                return card;
+            }
             if let Some(schedule) = &self.mash {
                 schedule.compose(&mut card, f, visit, start, extra);
                 return card;

@@ -12,8 +12,9 @@ Reviewed December 23, 2026. Built into the binary with no runtime lookup.
 | [rust.json](rust.json) | 25 | Rust UI, terminal, game, simulation, service and hardware routes |
 | [platforms.json](platforms.json) | 16 | Desktop, CLI, web, self-hosted and managed services |
 | [retro.json](retro.json) | 20 | Additional consoles, handhelds and computers for small homebrew games |
-| [decks/2](decks/2) | 5 | The current deck. 211 forms, 228 themes, 320 rules, 50 limits and 56 questions about 14 core subjects |
-| [decks/1](decks/1) | 10 | The previous deck, kept so saved cards still open |
+| [decks/3](decks/3) | 1 | The current deck. 304 concepts in 19 worlds |
+| [decks/2](decks/2) | 5 | Now decides which kinds of project suit a filter. Its own cards still open. 211 forms, 228 themes, 320 rules, 50 limits and 56 questions about 14 core subjects |
+| [decks/1](decks/1) | 10 | An older deck, kept so saved cards still open |
 | [mixes](mixes) | 10 | An older deck, kept so saved cards still open |
 | [encounters.json](encounters.json) | 10 | Additional rules and paired tests in five families. Earlier receipts retain the original rule counts. |
 | [products.json](products.json) | 136 | Full experiences for 100 authored ideas and 36 mechanics |
@@ -33,27 +34,26 @@ Use `ideate routes --platform ios,android --kind game --language rust --format j
 
 ## How a card is put together
 
-Take **a stealth game about what furniture dreams, where every room remembers what you did.**
+Take **Pickpockets × old photographs, a mobile app.**
 
 1. The filters decide what can be built. A watch rules out a dance game, and Windows with productivity leaves planners, trackers and launchers. Each family gets only as many places in the deal as it has things that fit.
-2. A **rule** and a **theme** are drawn that share a core, here memory. The least recently used go first.
-3. A **form** is chosen that can carry the rule. A rule about turns needs a game with turns.
-4. The die may add a **limit**. The shared core supplies a question, such as "What deserves to be remembered?"
+2. The place in the deal has a tone. Grounded takes two ordinary concepts, twisted takes one ordinary and one odd, and wild takes two odd ones.
+3. The first concept is whichever has gone longest without being used. The second is the longest unused one from a world far enough away that has not met the first yet.
+4. The die may add a third concept, about one card in six on a d6.
 
-No model is involved.
+No model is involved, and the card adds no premise of its own. Working out what the concepts have to do with each other is the part worth doing yourself, or with the workshop.
 
 ## Writing for the deck
 
-Each file in [decks/2](decks/2) is plain text, one entry a line, with its columns explained at the top.
+[decks/3/concepts.deck](decks/3/concepts.deck) is plain text, one entry a line: world, plain or odd, the concept, and a Wikipedia article to start from.
 
-- A **form** is what gets built. Its name alone should tell a stranger what kind of thing it is. It lists what it is for, which devices suit it and a first build.
-- A **theme** is a place, a character or another world to borrow from. It should bring its own situation, such as a plague doctor on vacation. A bare noun does not.
-- A **rule** finishes the sentence and has to work with any theme that shares its core. It should change what somebody does. If it only works with some forms, give it a `+trait` and give those forms the same one.
-- A **limit** is a short extra restriction. It must not contradict any rule in its family.
+- A concept is **something you could talk about for ten minutes**. "Homing pigeons" has rules, history and people who care. "Blue" does not.
+- Six words at most, and no story. "Dogs with jobs" leaves room. "A guard dog who hates his job" has already decided.
+- **Plain** means most people have met it. **Odd** means they would ask you to say that again.
+- Put it in the world it belongs to. Neighboring worlds that make obvious pairs are listed in [seed.rs](../src/engine/seed.rs) and never meet.
+- Check that the article exists and is not a disambiguation page.
 
-Give each theme and rule only the cores it is really about. Adding more makes more pairings and worse ones.
-
-Run `ideate audit` after a change, then deal a hundred cards and **read them**. The audit finds repeats and broken sentences. It cannot tell you that a card is dull. Expect to cut a good part of what you write.
+Run `ideate audit` after a change, then deal a hundred cards and **read them**. The audit finds repeats and broken sentences. It cannot tell you that a pair is dull.
 
 A published edition never changes, because saved cards depend on it. Put later changes in a new numbered folder.
 

@@ -23,21 +23,32 @@ For an AI-assisted refinement, lead with a one- or two-sentence concept, name th
 
 When asked for a mockup, use a configured local image server and pass `ideate preview --idea CARD.json --output NEW.png --scene "…"` a short description of the action, the controls and the visible consequence. Inspect the image for that action and flag missing or illegible details. Preserve the original receipt.
 
-## Leave notes on a card
+## Run the workshop on a card
 
-When the user wants your take on a card, write notes that appear under it in the desktop app. The card itself never changes. Write a JSON file with exactly these five strings, each about 45 words, and up to 90 for `example`.
+A card from engine 0.1.5 is raw material: a kind of project and two or three concepts that do not belong together. Your job is to find the idea in them and work it up into something complete. Do not explain the pairing and do not decorate an ordinary product with it.
 
-- `moment`: what this becomes. Find the version where the form, the theme and the rule need each other, and say what somebody does in it.
-- `example`: how it plays or works, step by step, with one real choice and what it causes. The rule has to matter.
-- `risk`: what is most likely to make this dull or useless, and the cheapest way to find out this week.
-- `next`: the smallest version to build first that already shows the rule.
-- `scene`: what a still picture of the moment shows.
+1. **Research.** Read about each concept, starting from the articles in `ideate brief --format markdown`. Look for how it really works, what surprises people, and what they love or put up with. Follow the most interesting lead. Keep the links.
+2. **Pitch.** Make at least four different products. Each has to grow out of a specific fact, and at least one ingredient stays visible in it. Drop anything that could have been pitched without the ingredients.
+3. **Argue.** Check what already exists. Give the strongest reason each one fails. Throw out anything that needs magic to work.
+4. **Choose and fix.** Take the one somebody would describe to a friend tonight and still use in six months. Change one rule if it needs it. Do not swap what is odd about it for a dashboard or a subscription.
+5. **Write it up** as a full game, app or service that a small team could finish. A few parts that affect each other beat a list of features.
+
+## Leave it under the card
+
+When the user wants it in the app, write a JSON file with these strings. The card itself never changes.
+
+- `name`: one to three words.
+- `moment`: what it is, as you would tell a friend. Up to 60 words.
+- `example`: one session from start to finish, with a real choice and what it causes. Up to 90 words.
+- `full`: the finished product. For a game, how it builds up, gets harder and ends. For anything else, its main parts and how they feed each other. Up to 110 words.
+- `hook`: why it lasts, and what people do now instead. Up to 50 words.
+- `risk`, `next` and `scene`: what would sink it and how to find out this week, what to build first, and what a still picture of it shows. Up to 45 words each.
 
 ```sh
 ideate annotate --idea card.json --notes notes.json --author "your name and model"
 ```
 
-Cards from engine 0.1.3 and earlier are longer and carry a specific test. For those, `example` works the test through with real values, keeping every number and condition, and `next` is one rule to try after the first build.
+Leave out `name`, `full` and `hook` for cards from engine 0.1.4 and earlier. Those already carry an idea, so `moment` says what it becomes. Cards from 0.1.3 and earlier also carry a specific test. There, `example` works the test through with real values, keeping every number and condition, and `next` is one rule to try after the first build.
 
 If a rule is broken, nothing is saved and the reasons are listed. Fix those notes and run it again. The check cannot tell whether your example is right, so work the test through yourself first. Notes that already exist are left alone. This writes to the user's Ideate folder, so do it only when asked.
 

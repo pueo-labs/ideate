@@ -176,7 +176,7 @@ fn critique(data: &[u8], id: &str) -> Option<String> {
         return None;
     }
     let text = v.get("text")?.as_str()?.trim();
-    (!text.is_empty() && text.len() <= 8192).then(|| text.to_owned())
+    (!text.is_empty() && text.len() <= 16 * 1024).then(|| text.to_owned())
 }
 
 type Stamp = Option<(u64, std::time::SystemTime)>;
@@ -237,7 +237,16 @@ impl Preview {
             );
             ui.weak("Concept preview");
         }
+        // A write-up is the reason to come back to a card, so it is not tucked away.
         if let Some(text) = &self.text
+            && text.contains("\n\nThe full ")
+        {
+            ui.separator();
+            ui.strong("From the workshop");
+            ui.weak("Saved · Unverified");
+            ui.add_space(6.);
+            written(ui, text);
+        } else if let Some(text) = &self.text
             && show_more(ui, ("critique", &self.key), "Saved AI notes (unverified)")
         {
             ui.label(text);
@@ -756,7 +765,7 @@ fn shiny(ui: &mut Ui) {
 }
 
 fn details(ui: &mut Ui, card: &Card) {
-    let short = card.blocks().is_some();
+    let short = card.is_seed();
     if !short && !card.lens.trim().is_empty() {
         ui.strong("Creative lens");
         ui.label(&card.lens);
@@ -785,6 +794,22 @@ fn details(ui: &mut Ui, card: &Card) {
     }
     ui.weak(&card.start);
     ui.weak(format!("Card {}  /  Seed {}", card.id, card.seed));
+}
+
+/// Notes arrive as paragraphs that start with a short label.
+fn written(ui: &mut Ui, text: &str) {
+    for part in text.split("\n\n") {
+        match part.split_once(" · ") {
+            Some((label, body)) if label.len() < 24 => {
+                ui.strong(label);
+                ui.label(body);
+            }
+            _ => {
+                ui.label(part);
+            }
+        }
+        ui.add_space(6.);
+    }
 }
 
 fn show_more(ui: &mut Ui, key: impl std::hash::Hash + std::fmt::Debug, label: &str) -> bool {
@@ -830,6 +855,17 @@ fn pitch(ui: &mut Ui, card: &Card, compact: bool) {
             ui.add_space(6.);
             ui.label(RichText::new(format!("Limit · {limit}")).italics());
         }
+        if !compact {
+            ui.add_space(20.);
+        } else if show_more(ui, ("build", &card.id), "Build details and sources") {
+            details(ui, card);
+        }
+        return;
+    }
+    if !card.concepts().is_empty() {
+        let mut what = ideate::label(card).to_owned();
+        what[..1].make_ascii_uppercase();
+        ui.label(RichText::new(what).size(size));
         if !compact {
             ui.add_space(20.);
         } else if show_more(ui, ("build", &card.id), "Build details and sources") {
@@ -1763,7 +1799,7 @@ mod local_panel {
                 ui.separator();
                 ui.horizontal(|ui| {
                     ui.spinner();
-                    ui.strong("AI is taking this further");
+                    ui.strong("The workshop is on it");
                 });
                 ui.weak(stage);
             }
@@ -1771,21 +1807,10 @@ mod local_panel {
                 ui.separator();
                 match result {
                     Ok(text) if !text.contains("Original acceptance test · ") => {
-                        ui.strong("AI took it further");
+                        ui.strong("From the workshop");
                         ui.weak(format!("{model} · Unverified"));
                         ui.add_space(6.);
-                        for part in text.split("\n\n") {
-                            match part.split_once(" · ") {
-                                Some((label, body)) if label.len() < 24 => {
-                                    ui.strong(label);
-                                    ui.label(body);
-                                }
-                                _ => {
-                                    ui.label(part);
-                                }
-                            }
-                            ui.add_space(6.);
-                        }
+                        written(ui, text);
                     }
                     Ok(text) => {
                         ui.strong(format!("AI notes · {model} · Unverified"));
@@ -2604,9 +2629,9 @@ impl Desktop {
             ui.selectable_value(&mut self.wide, false, "Steady");
             ui.selectable_value(&mut self.wide, true, "Adventurous");
             ui.weak(if self.wide {
-                "Twist odds 4 in 5"
+                "A third concept 2 in 5"
             } else {
-                "Twist odds 1 in 3"
+                "A third concept 1 in 6"
             });
         });
     }

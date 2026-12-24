@@ -232,6 +232,7 @@ fn dimensions(c: &Card) -> [&str; 7] {
         c.setting(),
         match c.blocks() {
             Some(parts) => parts.rule,
+            None if c.is_seed() => c.idea.rsplit('+').next().unwrap_or_default(),
             None => &c.product,
         },
         &c.title,
