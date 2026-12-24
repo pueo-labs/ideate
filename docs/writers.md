@@ -8,7 +8,7 @@ All four writers are included in the Rust desktop build. Choose one in Settings 
 
 ## Read an idea before making a choice
 
-New profiles see [optional setup](discovery.md) above a live pitch. Choose Steady or Adventurous, switch writer, or make one personal mix. Returning users can open Settings > Rolls for the mix and Settings > Writer for the companion. Read a pitch immediately. Give it a thumbs-up or pass. The full experience and any twist appear directly under the pitch. Open Advanced for scope and targeting or the gear for writer preferences. Quick and Complex refer to the intended project size. Neither guarantees a duration.
+New profiles see [optional setup](discovery.md) above a live pitch. Choose Steady or Adventurous, switch writer, or make a separate personal mix for each writer. Existing preferences follow the writer that was active before the update. Off has a separate mix and external packs share one additional mix. Appearance, motion and the writer influence switch are global. Returning users can open Settings > Rolls for the mix and Settings > Writer for the companion. Read a pitch immediately. Give it a thumbs-up or pass. The full experience and any twist appear directly under the pitch. Open Advanced for scope and targeting or the gear for writer preferences. Quick and Complex refer to the intended project size. Neither guarantees a duration.
 
 ## Four ways to see the same problem
 

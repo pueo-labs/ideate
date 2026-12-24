@@ -2,6 +2,12 @@
 
 [Overview](../README.md) | [Roadmap](../ROADMAP.md) | [Hosted runs](https://github.com/pueo-labs/ideate/actions/workflows/ci.yml)
 
+## Desktop session checks on 2026-12-24
+
+The Windows desktop test used a real local Ollama server with cloud disabled and the installed `qwen3.8:27b` model. The first card was Meeting Tax. Passing it started the next review automatically. Two complete text reviews took 48 seconds in this run, including model loading. Eight generation calls reached the loopback server. Disabling the mode before the third card prevented another call. Each response included the matching original test and its own proposed scene. This exercised the desktop worker and rendered the next roll headlessly. It did not test online research or image generation in that session.
+
+The second suggestion omitted one requirement for distinguishing cables. Compare suggestions to the displayed original test. A successful response does not establish editorial quality. To repeat this optional test, set `IDEATE_TEST_LOCAL_MODEL` and `IDEATE_TEST_LOCAL_PORT` for a trusted local model, then run `cargo test --locked --all-features --bin ideate-desktop opt_in_two_live_desktop_rolls -- --nocapture`. Without those values, normal CI skips the live work. Other tests cover switching writers across restarts, failure handling, queued cards and offline desktop builds.
+
 ## Preferences and recovery checks on 2026-12-23
 
 The Windows build passed 68 tests with all features and 34 without default features. CI checks the serialized contents of six fixed receipts against expected digests, including a console, NES, Amiga, Fortran and a shared mobile target. Keep these fixtures stable across platforms. Review the actual card before updating an expected digest.

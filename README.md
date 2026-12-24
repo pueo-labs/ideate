@@ -10,7 +10,7 @@ The screenshot and new controls below show the **main branch**. The release inst
 
 ![Native Ideate showing Meeting Tax, thumb controls, the die and Glitch](docs/screenshots/native-writers.png)
 
-**Your first idea is ready immediately.** Ignore setup and vote, or choose Steady for occasional twists and Adventurous for frequent ones. Pick a writer and choose **Make my own mix**. A favorite can come earlier. Excluding a category removes it from future rolls. Click the active choice again for neutral. Your first card stays put.
+**Your first idea is ready immediately.** Ignore setup and vote, or choose Steady for occasional twists and Adventurous for frequent ones. Pick a writer and choose **Make my own mix**. Each of the four writers remembers its own die, favorites and exclusions. A favorite can come earlier. Excluding a category removes it from future rolls. Click the active choice again for neutral. Your first card stays put.
 
 Returning users can open **Settings > Rolls** for the same choices. Use **Writer** for the character, story, reactions and influence. Use **Appearance** for system mode, themes and motion. [First run](docs/screenshots/first-run.png) · [Roll preferences](docs/screenshots/rolls.png) · [How the controls work](docs/discovery.md)
 
@@ -76,7 +76,7 @@ A shiny gets a small star mark and a text label. The chance is one in 12,000 eli
 
 [Glitch, Sterling, Morse and Riff](docs/writers.md) have different tastes. Glitch starts you off. Click the lower-left die to switch between a steadier **d6** and a **d20** that adds more twists. Open the gear to change writer, disable their influence or hide them. **Advanced** includes Quick and Complex scope.
 
-**Try the offline generator first.** Read the next paragraph to see what someone would do over an entire session and why they would come back. For a promising idea, we recommend **AI off > Critique and refine** with a configured local model. This is a deliberate action. Four local passes explore alternatives, challenge feasibility, draft the product and compare the revision with the original. Keep the original test handy. A model can still change the rules. Optional source checks and mockups have separate controls. The [portable skill](skills/ideate/SKILL.md) gives a coding harness the same workflow with broader research.
+**Try the offline generator first.** Read the next paragraph to see what someone would do over an entire session and why they would come back. For a promising idea, we recommend **AI off > Refine just this idea** with a configured local model. This is a deliberate action. Four local passes explore alternatives, challenge feasibility, draft the product and compare the revision with the original. Keep the original test handy. A model can still change the rules. Optional source checks and mockups have separate controls. The [portable skill](skills/ideate/SKILL.md) gives a coding harness the same workflow with broader research.
 
 ## The intelligence lives in the catalog
 
@@ -125,7 +125,9 @@ Pi, Hermes, Codex, Antigravity, Claude Code and Grok Build are [integration targ
 
 The native desktop app follows your system appearance in grayscale by default. Use the **Settings** gear to choose Light or Dark, reduce motion or explore [seven fixed themes and a local theme](docs/themes.md), including three inspired by Sanzo Wada. The [transparent mark](assets/mark.png) pulses on a new roll and celebrates Keep.
 
-The AI button opens local model controls. **AI off** means the current pitch has no attached model critique or local proposal. **AI working...** indicates a local check or request. **AI assisted** means the idea has a critique, proposal or concept preview. The original offline pitch stays intact. Choose **Critique and refine** for local feedback or **Create and save mockup** for an image through a separate server. See [research notes and image setup](docs/models.md).
+**Want AI on for the whole session?** In Discover, click **AI off**, select **Discover installed models**, choose a trusted local model and click **Turn AI on**. This refines the current idea and new Discover rolls until you turn it off, a request fails or you quit. Choose **Refine just this idea** for a single pass through the workflow. Online source checks and image generation are separate choices.
+
+**AI assisted** identifies a card with feedback or a preview when automatic mode is inactive. **Copy brief** keeps the original intact. **Copy with AI notes** appends the unverified proposal. Choose **Create and save mockup** for an image through a separate server. See [research notes and image setup](docs/models.md).
 
 In Discover or Collection, **Copy brief** puts the original Markdown brief on your system clipboard. The title is followed by a line like **Twisted · App · iOS · Swift**, then the pitch, starting constraint, audience, first build, acceptance test, stack, sources and replay details. Optional model suggestions stay separate. On Linux, keep Ideate open until you paste if your desktop has no clipboard manager.
 

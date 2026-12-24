@@ -11,7 +11,7 @@ use eframe::egui::{
 };
 use ideate::{Card, Filter, Session, display_name, routes};
 use std::{
-    collections::{BTreeSet, VecDeque},
+    collections::{BTreeMap, BTreeSet, VecDeque},
     ffi::OsString,
     io::Read,
     path::{Path, PathBuf},
@@ -400,9 +400,19 @@ const PALETTES: [(Palette, &str); 8] = [
     (Palette::Violet, "Violet & Ocher"),
 ];
 
+#[derive(Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct WriterMix {
+    wide: bool,
+    favorites: String,
+    exclude: String,
+}
+
 #[derive(serde::Serialize, serde::Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 struct Appearance {
+    #[serde(default)]
+    other_writers: BTreeMap<String, WriterMix>,
     #[serde(default)]
     favorites: String,
     #[serde(default)]
@@ -1141,6 +1151,8 @@ mod local_panel {
     }
 
     pub(super) struct Panel {
+        automatic: bool,
+        queued: Option<String>,
         port: u16,
         read_docs: bool,
         pub(super) writer: String,
@@ -1160,6 +1172,8 @@ mod local_panel {
     impl Default for Panel {
         fn default() -> Self {
             Self {
+                automatic: false,
+                queued: None,
                 port: 11434,
                 read_docs: false,
                 writer: String::new(),
@@ -1191,6 +1205,7 @@ mod local_panel {
         }
 
         fn worker_error(&mut self, message: String) {
+            self.turn_off();
             if let Some((_, state @ Mockup::Working)) = &mut self.mockup {
                 *state = Mockup::Failed(message);
             } else {
@@ -1250,8 +1265,14 @@ mod local_panel {
                             .and_then(|v| v["scene"].as_str().map(|s| (id.clone(), s.to_string())));
                         Ok(text)
                     });
-                    self.suggestion = Some((id, model, result));
                     self.status.clear();
+                    if self.automatic
+                        && let Err(message) = &result
+                    {
+                        self.turn_off();
+                        self.status = format!("AI turned off. {message}");
+                    }
+                    self.suggestion = Some((id, model, result));
                 }
                 Ok(Reply::Mockup(id, result)) => {
                     self.mockup = Some((
@@ -1289,7 +1310,13 @@ mod local_panel {
             if self.pending.is_some()
                 && !matches!(&self.mockup, Some((parent, Mockup::Working)) if id != Some(parent.as_str()))
             {
-                "AI working..."
+                if self.automatic {
+                    "AI on · working"
+                } else {
+                    "AI working..."
+                }
+            } else if self.automatic {
+                "AI on"
             } else if critique
                 || id.is_some_and(|id| {
                     matches!(self.matching(id), Some((_, Ok(_))))
@@ -1303,9 +1330,25 @@ mod local_panel {
         }
 
         pub(super) fn controls(&mut self, ui: &mut Ui, card: Option<&Card>) {
-            ui.set_width(280.);
+            ui.set_width((ui.ctx().content_rect().width() - 52.).clamp(200., 338.));
             ui.strong("Local AI");
-            ui.weak("Recommended for a promising idea. Three local passes compare alternatives, check feasibility and shape the full product.");
+            if self.automatic {
+                ui.label(format!("{} · {}", self.model, self.locale));
+                ui.weak(if self.read_docs {
+                    "Online source checks on each roll."
+                } else {
+                    "Local refinement only. Online checks are off."
+                });
+                if ui.button("Turn AI off").clicked() {
+                    self.turn_off();
+                    self.minimize();
+                }
+                if self.working() {
+                    ui.weak("The current request will finish.");
+                }
+            } else {
+                ui.weak("Four local passes explore alternatives, review feasibility and refine the idea against the original rules.");
+            }
             if !self.writer.is_empty() {
                 ui.weak(format!(
                     "Design perspective · {}",
@@ -1314,105 +1357,140 @@ mod local_panel {
             }
             ui.add_enabled_ui(self.pending.is_none(), |ui| self.inputs(ui, card));
         }
-        fn inputs(&mut self, ui: &mut Ui, card: Option<&Card>) {
-            ui.horizontal(|ui| {
-                ui.label("Text server port");
-                if ui
-                    .add(egui::DragValue::new(&mut self.port).range(1..=65535))
-                    .changed()
-                {
-                    self.models.clear();
-                    self.status.clear();
-                }
+        fn turn_off(&mut self) {
+            self.automatic = false;
+            self.queued = None;
+        }
+
+        pub(super) fn roll(&mut self, id: &str) {
+            if self.automatic {
+                self.queued = Some(id.to_owned());
+            }
+        }
+
+        // Never send skipped cards later. Only the latest visible Discover roll is eligible.
+        pub(super) fn advance(&mut self, ctx: &egui::Context, card: &Card) {
+            if !self.automatic || self.working() {
+                return;
+            }
+            if self.queued.take().as_deref() == Some(&card.id) {
+                self.refine(ctx, card.clone());
+            }
+        }
+
+        fn refine(&mut self, ctx: &egui::Context, card: Card) {
+            let model = self.model.trim().to_owned();
+            let locale = self.locale.trim().to_owned();
+            let port = self.port;
+            let read_docs = self.read_docs;
+            let writer = self.writer.clone();
+            self.status = "Waiting for local model...".into();
+            self.suggestion = None;
+            self.suggested_scene = None;
+            let (tx, rx) = mpsc::channel();
+            self.focus = Some((card.id.clone(), "Preparing the original idea", Some(rx)));
+            self.start(ctx, move || {
+                let result = ideate::local::refine_with_progress(
+                    &card,
+                    &model,
+                    port,
+                    &locale,
+                    read_docs,
+                    &writer,
+                    |stage| {
+                        let _ = tx.send(stage);
+                    },
+                );
+                Reply::Suggestion(card.id, model, result)
             });
-            if ui.button("Discover installed models").clicked() {
-                let port = self.port;
-                self.status = "Checking local tools...".into();
-                self.start(ui.ctx(), move || {
-                    Reply::Models(
-                        ideate::local::detect(port),
-                        ideate::local::installed_runtimes(),
-                    )
-                });
-            }
-            if !self.status.is_empty() {
-                ui.weak(&self.status);
-            }
-            if !self.models.is_empty() {
-                egui::ScrollArea::vertical()
-                    .max_height(114.)
-                    .id_salt("models")
-                    .show(ui, |ui| {
-                        for model in &self.models {
-                            if ui.selectable_label(self.model == *model, model).clicked() {
-                                self.model.clone_from(model);
-                            }
-                        }
-                    });
-            }
-            let label = ui.label("Local model");
-            ui.add(
-                egui::TextEdit::singleline(&mut self.model)
-                    .hint_text("name:tag or llamacpp:alias")
-                    .char_limit(180),
-            )
-            .labelled_by(label.id);
-            let locale = ui.label("Response language");
-            ui.add(
-                egui::TextEdit::singleline(&mut self.locale)
-                    .hint_text("en")
-                    .char_limit(32),
-            )
-            .labelled_by(locale.id);
-            ui.checkbox(&mut self.read_docs, "Check docs and a reference online");
-            if self.read_docs {
-                ui.weak("Fetch up to two stack pages, a comparison and an available platform version table. Sites receive no pitch or model data.");
-                if let Some(card) = card {
-                    for url in card
-                        .route
-                        .sources
-                        .iter()
-                        .take(2)
-                        .map(String::as_str)
-                        .chain(ideate::local::reference(&card.family))
-                        .chain(ideate::local::platform_source(card))
+        }
+
+        fn inputs(&mut self, ui: &mut Ui, card: Option<&Card>) {
+            if !self.automatic {
+                ui.horizontal(|ui| {
+                    ui.label("Text server port");
+                    if ui
+                        .add(egui::DragValue::new(&mut self.port).range(1..=65535))
+                        .changed()
                     {
-                        ui.weak(url);
+                        self.models.clear();
+                        self.status.clear();
+                    }
+                });
+                if ui.button("Discover installed models").clicked() {
+                    let port = self.port;
+                    self.status = "Checking local tools...".into();
+                    self.start(ui.ctx(), move || {
+                        Reply::Models(
+                            ideate::local::detect(port),
+                            ideate::local::installed_runtimes(),
+                        )
+                    });
+                }
+                if !self.status.is_empty() {
+                    ui.weak(&self.status);
+                }
+                if !self.models.is_empty() {
+                    egui::ScrollArea::vertical()
+                        .max_height(114.)
+                        .id_salt("models")
+                        .show(ui, |ui| {
+                            for model in &self.models {
+                                if ui.selectable_label(self.model == *model, model).clicked() {
+                                    self.model.clone_from(model);
+                                }
+                            }
+                        });
+                }
+                let label = ui.label("Local model");
+                ui.add(
+                    egui::TextEdit::singleline(&mut self.model)
+                        .hint_text("name:tag or llamacpp:alias")
+                        .char_limit(180),
+                )
+                .labelled_by(label.id);
+                let locale = ui.label("Response language");
+                ui.add(
+                    egui::TextEdit::singleline(&mut self.locale)
+                        .hint_text("en")
+                        .char_limit(32),
+                )
+                .labelled_by(locale.id);
+                ui.checkbox(&mut self.read_docs, "Check docs and a reference online");
+                if self.read_docs {
+                    ui.weak("Fetch up to two stack pages, a comparison and an available platform version table. Sites receive no pitch or model data.");
+                    if let Some(card) = card {
+                        for url in card
+                            .route
+                            .sources
+                            .iter()
+                            .take(2)
+                            .map(String::as_str)
+                            .chain(ideate::local::reference(&card.family))
+                            .chain(ideate::local::platform_source(card))
+                        {
+                            ui.weak(url);
+                        }
                     }
                 }
-            }
-            let ready =
-                card.is_some() && !self.model.trim().is_empty() && !self.locale.trim().is_empty();
-            if ui
-                .add_enabled(ready, Button::new("Critique and refine"))
-                .clicked()
-                && let Some(card) = card.cloned()
-            {
-                let model = self.model.trim().to_owned();
-                let locale = self.locale.trim().to_owned();
-                let port = self.port;
-                let read_docs = self.read_docs;
-                let writer = self.writer.clone();
-                self.status = "Waiting for local model...".into();
-                self.suggestion = None;
-                self.suggested_scene = None;
-                let (tx, rx) = mpsc::channel();
-                self.focus = Some((card.id.clone(), "Preparing the original idea", Some(rx)));
-                self.start(ui.ctx(), move || {
-                    let result = ideate::local::refine_with_progress(
-                        &card,
-                        &model,
-                        port,
-                        &locale,
-                        read_docs,
-                        &writer,
-                        |stage| {
-                            let _ = tx.send(stage);
-                        },
-                    );
-                    Reply::Suggestion(card.id, model, result)
-                });
-                ui.close();
+                let ready = card.is_some()
+                    && !self.model.trim().is_empty()
+                    && !self.locale.trim().is_empty();
+                ui.weak("AI on refines this idea and new Discover rolls until you switch it off or quit. Images stay manual.");
+                if self.read_docs {
+                    ui.weak("Online checks will run for each refinement.");
+                }
+                let automatic = ui.add_enabled(ready, Button::new("Turn AI on")).clicked();
+                let once = ui
+                    .add_enabled(ready, quiet("Refine just this idea"))
+                    .clicked();
+                if (automatic || once)
+                    && let Some(card) = card.cloned()
+                {
+                    self.automatic = automatic;
+                    self.refine(ui.ctx(), card);
+                    ui.close();
+                }
             }
             ui.separator();
             ui.strong("Concept mockup");
@@ -1479,6 +1557,10 @@ mod local_panel {
                 .filter(|(parent, _, _)| parent == id)
                 .map(|(_, model, text)| (model.as_str(), text))
         }
+        pub(super) fn proposal(&self, id: &str) -> Option<&str> {
+            self.matching(id)?.1.as_ref().ok().map(String::as_str)
+        }
+
         pub(super) fn show(&self, ui: &mut Ui, id: &str) {
             match self.image_notice(id) {
                 Some(Mockup::Working) => {
@@ -1499,7 +1581,23 @@ mod local_panel {
                 match result {
                     Ok(text) => {
                         ui.strong(format!("Local proposal · {model} · Unverified"));
-                        ui.label(text);
+                        if let Some((idea, contract)) =
+                            text.rsplit_once("\n\nOriginal acceptance test · ")
+                        {
+                            let (test, evidence) =
+                                contract.split_once('\n').unwrap_or((contract, ""));
+                            ui.strong("Keep this original test");
+                            ui.label(test);
+                            ui.add_space(6.);
+                            ui.label(idea);
+                            if !evidence.is_empty()
+                                && show_more(ui, ("evidence", id), "Research notes")
+                            {
+                                ui.label(evidence.trim());
+                            }
+                        } else {
+                            ui.label(text);
+                        }
                     }
                     Err(error) => {
                         ui.strong("Refinement did not complete");
@@ -1670,6 +1768,96 @@ mod local_panel {
         }
 
         #[test]
+        fn automation_only_follows_the_latest_roll_and_stops_on_failure() {
+            let ctx = egui::Context::default();
+            let card = Session::new(1234, Filter::default()).unwrap().current;
+            let mut panel = Panel::default();
+            panel.roll(&card.id);
+            assert!(panel.queued.is_none());
+            panel.automatic = true;
+            assert_eq!(panel.label(Some(&card.id), false), "AI on");
+            let (tx, rx) = mpsc::channel();
+            panel.pending = Some(rx);
+            panel.roll("skipped");
+            panel.roll(&card.id);
+            panel.advance(&ctx, &card);
+            assert_eq!(panel.queued.as_deref(), Some(card.id.as_str()));
+            tx.send(Reply::Suggestion(
+                "skipped".into(),
+                "local".into(),
+                Err("offline".into()),
+            ))
+            .unwrap();
+            panel.poll(&ctx);
+            assert!(!panel.automatic && panel.queued.is_none());
+            assert!(panel.status.contains("offline"));
+            assert!(panel.matching(&card.id).is_none());
+            panel.automatic = true;
+            panel.roll("skipped");
+            panel.advance(&ctx, &card);
+            assert!(!panel.working());
+            panel.roll(&card.id);
+            panel.turn_off();
+            panel.advance(&ctx, &card);
+            assert!(!panel.working());
+        }
+
+        #[test]
+        fn opt_in_two_live_desktop_rolls() {
+            let Ok(model) = std::env::var("IDEATE_TEST_LOCAL_MODEL") else {
+                return;
+            };
+            let port = std::env::var("IDEATE_TEST_LOCAL_PORT")
+                .unwrap()
+                .parse()
+                .unwrap();
+            assert!(ideate::local::detect(port).contains(&model));
+            let mut app = Desktop::new(
+                Session::new(
+                    14,
+                    Filter {
+                        platform: "macos".into(),
+                        stack: "mac-appkit".into(),
+                        ..Default::default()
+                    },
+                )
+                .unwrap(),
+            );
+            let ctx = egui::Context::default();
+            app.local.port = port;
+            app.local.model = model;
+            app.local.automatic = true;
+            app.local.writer = "glitch".into();
+            app.local.refine(&ctx, app.session.current.clone());
+            for n in 0..2 {
+                if n == 1 {
+                    app.act(Action::Delete);
+                    ctx.run_ui(egui::RawInput::default(), |ui| app.draw(ui))
+                        .textures_delta
+                        .clear();
+                }
+                let card = app.session.current.clone();
+                assert!(app.local.working());
+                let deadline = std::time::Instant::now() + std::time::Duration::from_secs(600);
+                while app.local.working() && std::time::Instant::now() < deadline {
+                    std::thread::sleep(std::time::Duration::from_millis(100));
+                    app.local.poll(&ctx);
+                }
+                let text = app.local.matching(&card.id).unwrap().1.as_ref().unwrap();
+                println!("{}\n{text}", card.title);
+                assert!(text.contains(&card.test));
+                assert_eq!(app.local.suggested_scene.as_ref().unwrap().0, card.id);
+                assert_eq!(app.session.current, card);
+            }
+            app.local.turn_off();
+            app.act(Action::Delete);
+            ctx.run_ui(egui::RawInput::default(), |ui| app.draw(ui))
+                .textures_delta
+                .clear();
+            assert!(!app.local.working());
+        }
+
+        #[test]
         fn worker_accepts_only_one_job_at_a_time() {
             let ctx = egui::Context::default();
             let mut panel = Panel::default();
@@ -1754,7 +1942,11 @@ impl BriefClipboard {
     }
 
     fn copy(&mut self, card: &Card) -> String {
-        match self.write(card.markdown()) {
+        self.copy_text(card.markdown())
+    }
+
+    fn copy_text(&mut self, text: String) -> String {
+        match self.write(text) {
             Ok(()) => "Brief copied as Markdown".into(),
             Err(error) => {
                 self.native = None;
@@ -1772,6 +1964,7 @@ enum SettingsPage {
 }
 
 struct Desktop {
+    other_writers: BTreeMap<String, WriterMix>,
     welcome: bool,
     customize: bool,
     category_error: bool,
@@ -1810,6 +2003,7 @@ struct Desktop {
 impl Desktop {
     fn new(session: Session) -> Self {
         Self {
+            other_writers: BTreeMap::new(),
             welcome: false,
             customize: false,
             category_error: false,
@@ -1848,6 +2042,7 @@ impl Desktop {
 
     fn appearance(&self) -> Appearance {
         Appearance {
+            other_writers: self.other_writers.clone(),
             favorites: self.favorites.clone(),
             exclude: self.exclude.clone(),
             wide: self.wide,
@@ -1876,7 +2071,16 @@ impl Desktop {
             return Ok(());
         }
         let state: Appearance =
-            serde_json::from_slice(&read_bounded(path, 4096)?).map_err(|e| e.to_string())?;
+            serde_json::from_slice(&read_bounded(path, 16384)?).map_err(|e| e.to_string())?;
+        for mix in state.other_writers.values() {
+            Filter {
+                favorites: mix.favorites.clone(),
+                exclude: mix.exclude.clone(),
+                ..Default::default()
+            }
+            .check()?;
+        }
+        self.other_writers = state.other_writers;
         self.mode = MODES
             .into_iter()
             .find(|(_, name)| *name == state.mode)
@@ -1904,6 +2108,35 @@ impl Desktop {
         self.mode = self.palette.effective_mode(self.mode);
         ctx.set_theme(self.mode);
         Ok(())
+    }
+
+    // The active mix keeps the original flat settings fields for migration.
+    // Only built-in writers and Off get slots. External packs share one slot.
+    fn switch_mix(&mut self, previous: String) {
+        fn slot(id: &str) -> &str {
+            match id {
+                "glitch" | "sterling" | "morse" | "riff" | "" => id,
+                _ => "external",
+            }
+        }
+        let selected = slot(&self.cast.selected);
+        if slot(&previous) == selected {
+            return;
+        }
+        let mix = self.other_writers.remove(selected).unwrap_or(WriterMix {
+            wide: self.wide,
+            ..Default::default()
+        });
+        self.other_writers.insert(
+            slot(&previous).to_owned(),
+            WriterMix {
+                wide: self.wide,
+                favorites: std::mem::replace(&mut self.favorites, mix.favorites),
+                exclude: std::mem::replace(&mut self.exclude, mix.exclude),
+            },
+        );
+        self.wide = mix.wide;
+        self.category_error = false;
     }
 
     fn personalized(&self, mut filter: Filter) -> Filter {
@@ -1960,6 +2193,16 @@ impl Desktop {
                 }
             }
         };
+        #[cfg(feature = "local-ai")]
+        if self.batch.is_none()
+            && result.is_ok()
+            && matches!(
+                action,
+                Action::Keep | Action::Delete | Action::More | Action::Apply
+            )
+        {
+            self.local.roll(&self.session.current.id);
+        }
         if self.welcome
             && result.is_ok()
             && matches!(
@@ -2025,8 +2268,11 @@ impl Desktop {
             .show(ui, |ui| match self.settings_page {
                 SettingsPage::Look => self.look(ui),
                 SettingsPage::Writer => {
+                    let old = self.cast.selected.clone();
                     self.cast
-                        .controls(ui, &mut self.influence, self.reduced_motion)
+                        .controls(ui, &mut self.influence, self.reduced_motion);
+                    self.switch_mix(old);
+                    ui.weak("Each writer remembers their own die and categories under Rolls.");
                 }
                 SettingsPage::Rolls => {
                     self.roll_style(ui);
@@ -2050,7 +2296,7 @@ impl Desktop {
     }
 
     fn categories(&mut self, ui: &mut Ui) {
-        ui.strong("My mix");
+        ui.strong(format!("My mix · {}", self.mix_name()));
         ui.weak("Favor a category to see it sooner. Click again to return to neutral.");
         let options = [
             ("utility", "Everyday tools"),
@@ -2111,13 +2357,23 @@ impl Desktop {
         }
     }
 
+    fn mix_name(&self) -> String {
+        if self.cast.selected.is_empty() {
+            "No writer".into()
+        } else {
+            display_name(&self.cast.selected)
+        }
+    }
+
     fn first_run(&mut self, ui: &mut Ui) {
         let before = self.appearance();
         panel(ui).show(ui, |ui| {
-            ui.strong("How wild should the next idea be?");
-            self.roll_style(ui);
+            ui.strong("Want to personalize your ideas?");
+            let old = self.cast.selected.clone();
             self.cast.choose(ui);
+            self.switch_mix(old);
             ui.weak(self.cast.focus_label());
+            self.roll_style(ui);
             ui.horizontal_wrapped(|ui| {
                 if ui.button("Done").clicked() {
                     self.welcome = false;
@@ -2131,8 +2387,11 @@ impl Desktop {
                     .clicked()
                 {
                     self.customize = !self.customize;
+                    if self.customize {
+                        self.cast.react(Some(Pose::Focus));
+                    }
                 }
-                ui.weak("Change anytime in Settings");
+                ui.weak("Saved per writer");
             });
             if self.customize {
                 self.categories(ui);
@@ -2219,6 +2478,11 @@ impl Desktop {
             } else {
                 String::new()
             };
+            if self.batch.is_none()
+                && let Some(card) = card
+            {
+                self.local.advance(ui.ctx(), card);
+            }
             let label = self.local.label(
                 card.map(|c| c.id.as_str()),
                 card.is_some() && (self.preview.text.is_some() || self.preview.image.is_some()),
@@ -2545,8 +2809,17 @@ impl Desktop {
                 {
                     *action = Some(Action::More);
                 }
-                if ui.add(quiet("Copy brief")).clicked() {
-                    self.notice = self.clipboard.copy(card);
+                let copy = ui.add(quiet("Copy brief")).clicked().then(|| card.markdown());
+                #[cfg(feature = "local-ai")]
+                let mut copy = copy;
+                #[cfg(feature = "local-ai")]
+                if let Some(proposal) = self.local.proposal(&card.id)
+                    && ui.add(quiet("Copy with AI notes")).clicked()
+                {
+                    copy = Some(format!("{}\n\n## Unverified local proposal\n\nKeep the original requirements above. Review these suggestions before use.\n\n{proposal}",card.markdown()));
+                }
+                if let Some(text) = copy {
+                    self.notice = self.clipboard.copy_text(text);
                     self.cast
                         .react(Some(if self.notice.starts_with("Brief copied") {
                             Pose::Proud
@@ -2993,6 +3266,46 @@ mod tests {
         app.act(Action::Delete);
         assert!(app.session.current.filter.prefer.is_empty());
         assert_eq!(app.session.current.filter.die, "d6");
+    }
+
+    #[test]
+    fn independent_writer_mixes_survive_restart() {
+        let mut app = Desktop::new(Session::new(42, Filter::default()).unwrap());
+        let change = |app: &mut Desktop, writer: &str| {
+            let previous = std::mem::replace(&mut app.cast.selected, writer.to_owned());
+            app.switch_mix(previous);
+        };
+        let original = app.session.current.clone();
+        let mixes = [
+            ("glitch", "device", "service"),
+            ("morse", "grid", "arcade"),
+            ("riff", "sketch", "audio"),
+            ("sterling", "utility", "spatial"),
+        ];
+        for (i, (writer, favorite, excluded)) in mixes.iter().enumerate() {
+            change(&mut app, writer);
+            assert!(app.favorites.is_empty() && app.exclude.is_empty());
+            app.favorites = favorite.to_string();
+            app.exclude = excluded.to_string();
+            app.wide = i % 2 == 0;
+        }
+        let dir = std::env::temp_dir().join(format!("ideate-mixes-{}", std::process::id()));
+        let path = dir.join("appearance.json");
+        app.appearance().store(&path).unwrap();
+        let mut reopened = Desktop::new(app.session);
+        reopened.settings = Some(path);
+        reopened
+            .restore_appearance(&egui::Context::default())
+            .unwrap();
+        for (i, (writer, favorite, excluded)) in mixes.iter().enumerate() {
+            change(&mut reopened, writer);
+            assert_eq!(&reopened.favorites, favorite);
+            assert_eq!(&reopened.exclude, excluded);
+            assert_eq!(reopened.wide, i % 2 == 0);
+        }
+        assert_eq!(original, reopened.session.current);
+        std::fs::remove_file(dir.join("appearance.json")).unwrap();
+        std::fs::remove_dir(dir).unwrap();
     }
 
     #[test]

@@ -49,7 +49,13 @@ Use the exact model name reported by detection. Locale is a generation request, 
 
 ## Refine a selected idea
 
-Choose **Critique and refine** or use `ideate assist`. The local model gets the core concept, optional twist, audience and route constraints. Ask it to point out what could fail and propose a small experiment. Treat its answer as a proposal. It cannot verify a current release on its own.
+In Discover, open the AI button, check the port, request discovery and choose a trusted local model. Select **Turn AI on** to refine the current idea and subsequent new Discover rolls. Choose **Refine just this idea** or use `ideate assist` for one card.
+
+Only one job runs at once. If you return to the pitch and roll ahead, only the latest pending Discover card can start next. Collection browsing, Undo and moving between batch entries do not initiate automatic requests. **Turn AI off** clears queued work. An active request can finish. An error stops automatic refinement. Restarting the app always starts offline.
+
+Online checks default to off. If selected before turning AI on, they run for each refinement. To change models or research settings, turn AI off first. Images still require a separate request. **Copy with AI notes** preserves the original and appends a clearly labeled proposal. Copy before moving on if you want to keep the proposal. Likes store the original receipt.
+
+The local model gets the core concept, optional twist, audience and route constraints. Ask it to point out what could fail and propose a small experiment. Treat its answer as a proposal. It cannot verify a current release on its own.
 
 For a quick source check in the current source build, select **Check docs and a reference online** before refining or add `--research docs` to `ideate assist`. This option defaults to off. The Rust adapter validates the card, requests up to two stack pages, a curated comparison and, for Apple platforms, the Xcode compatibility table. It passes short extracts to the local model. Sites see the page requests and your network address. They do not receive the pitch, local notes or model output. No search service, remote model or automatic redirect is involved. If no stack or platform evidence is readable, refinement stops and offers an offline retry. The links list pages fetched. They do not certify the model's interpretation.
 
