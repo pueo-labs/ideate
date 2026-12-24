@@ -14,6 +14,27 @@ use std::{
 fn err(e: impl std::fmt::Display) -> String {
     format!("Local adapter: {e}")
 }
+/// Accept an explicit local port only. The HTTP transport always uses 127.0.0.1.
+pub fn text_port() -> u16 {
+    env::var("OLLAMA_HOST")
+        .ok()
+        .as_deref()
+        .and_then(loopback_port)
+        .unwrap_or(11434)
+}
+
+fn loopback_port(host: &str) -> Option<u16> {
+    let host = host
+        .strip_prefix("http://")
+        .unwrap_or(host)
+        .trim_end_matches('/');
+    let (address, port) = host.split_once(':')?;
+    if !matches!(address, "127.0.0.1" | "localhost") || !port.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    port.parse().ok().filter(|&n| n != 0)
+}
+
 fn request(port: u16, path: &str, body: Option<Value>) -> Result<Value, String> {
     let agent: ureq::Agent = ureq::Agent::config_builder()
         .proxy(None)
@@ -976,6 +997,24 @@ mod tests {
         assert!(version_table("<p>Xcode 200</p>").is_none());
         assert!(reference("missing").is_none());
     }
+    #[test]
+    fn custom_port_never_changes_the_destination() {
+        assert_eq!(loopback_port("http://127.0.0.1:18426/"), Some(18426));
+        assert_eq!(loopback_port("localhost:8080"), Some(8080));
+        for host in [
+            "http://remote.example:1234",
+            "https://localhost:12",
+            "127.0.0.1:0",
+            "localhost:65536",
+            "localhost:8/path",
+            "localhost:8@elsewhere",
+            "0.0.0.0:9999",
+            "localhost:",
+        ] {
+            assert_eq!(loopback_port(host), None);
+        }
+    }
+
     #[test]
     fn local_boundaries_and_model_discovery() {
         assert_eq!(

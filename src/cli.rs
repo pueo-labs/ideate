@@ -108,7 +108,9 @@ pub fn dispatch(args: &[String]) -> Result<String, String> {
     if cmd == "models" {
         #[cfg(feature = "local-ai")]
         {
-            let port = number("port", 11434)?.try_into().map_err(err)?;
+            let port = number("port", u64::from(crate::local::text_port()))?
+                .try_into()
+                .map_err(err)?;
             let tools = crate::local::installed_runtimes();
             let models = crate::local::detect(port);
             if fmt == "json" {
@@ -190,7 +192,9 @@ pub fn dispatch(args: &[String]) -> Result<String, String> {
         return crate::local::curate(
             Path::new(get("path")),
             get("model"),
-            number("port", 11434)?.try_into().map_err(err)?,
+            number("port", u64::from(crate::local::text_port()))?
+                .try_into()
+                .map_err(err)?,
             number("image-port", 7860)?.try_into().map_err(err)?,
             number("take", 3)?,
             number("images", 0)?,
@@ -237,9 +241,16 @@ pub fn dispatch(args: &[String]) -> Result<String, String> {
         if matches!(cmd, "assist" | "preview") {
             #[cfg(feature = "local-ai")]
             {
-                let port = number("port", if cmd == "assist" { 11434 } else { 7860 })?
-                    .try_into()
-                    .map_err(err)?;
+                let port = number(
+                    "port",
+                    if cmd == "assist" {
+                        u64::from(crate::local::text_port())
+                    } else {
+                        7860
+                    },
+                )?
+                .try_into()
+                .map_err(err)?;
                 if cmd == "assist" {
                     return crate::local::refine_with_progress(
                         &card,

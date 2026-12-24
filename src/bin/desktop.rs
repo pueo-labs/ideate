@@ -1174,7 +1174,7 @@ mod local_panel {
             Self {
                 automatic: false,
                 queued: None,
-                port: 11434,
+                port: ideate::local::text_port(),
                 read_docs: false,
                 writer: String::new(),
                 image_port: 7860,
