@@ -2,15 +2,20 @@
 
 **Wild ideas. Sensible ways to build them.**
 
-Ideate deals you ideas for games, apps, tools and gadgets, one card at a time. Each card has something odd worth doing, a first version small enough to build and a test that tells you whether it works. It is a Rust app that runs offline, with no account and no model.
+Ideate deals you ideas for games, apps, tools and gadgets, one card at a time. Each card joins two things that don't usually meet and adds one rule that makes them worth building. It is a Rust app that runs offline, with no account.
 
-> **The Quiet Set · The Veto** · A drummer lives in an apartment and would like to keep living there. Nobody votes for anything. Each person crosses out one of the practice times they can't live with, and you do whatever is left.
+> **Dungeon crawler × a war between Monday and Tuesday**
+> Where doing nothing is often the best move. Nobody ever dies.
 
-> **Light Duty · Both Hands** · Climb a lighthouse in a storm to relight the lamp before the fishing boats turn in. With the oil can you can only go straight. Put it down to turn a corner, and it has to stay put while you find a better angle.
+> **Bulk renamer × mushrooms talking underground**
+> Where it leaves a note for the next person. It never touches the original file.
 
-> **Tea and Biscuits · Off by One** · A choir treasurer is out by four pounds twenty and will not sleep until it's found. The totals don't match. It looks for one payment, or a pair, that would explain the exact difference.
+> **Demolition game × a dragon with hay fever**
+> Where you're tied to something heavier than you.
 
-![Native Ideate showing Meeting Tax, thumb controls, the die and Glitch](docs/screenshots/native-writers.png)
+A card is a spark, not a plan. It stays short on purpose. If you have a local model, one switch lets it take the idea further, underneath the original.
+
+![Ideate showing an exploration game set in an elevator to 1904, with a local model taking the idea further underneath](docs/screenshots/native-writers.png)
 
 ## Install the latest release
 
@@ -28,16 +33,16 @@ irm https://github.com/pueo-labs/ideate/releases/latest/download/install.ps1 | i
 
 These commands run the release's [shell](install.sh) or [PowerShell](install.ps1) script. Review the scripts first if you prefer. They check both binary downloads against SHA-256 files and install under `~/.local/bin` or `%LOCALAPPDATA%\Ideate\bin`. Close Ideate before updating. The Windows installer adds its default directory to your user PATH. On Unix add the directory to PATH if necessary. Run `ideate-desktop` or `ideate review`. The binaries are unsigned. If there is no release for your system, build from source below.
 
-The [latest release](https://github.com/pueo-labs/ideate/releases/latest) is older than this page. **Only on main for now:** the larger idea decks shown above, the four writers, the retro picker, favorites and exclusions, backups, `ideate audit` and the AI notes. Build from source to try them.
+The [latest release](https://github.com/pueo-labs/ideate/releases/latest) is older than this page. **Only on main for now:** the short cards shown above, topic filters, the four writers, the retro picker, favorites and exclusions, backups, `ideate audit` and AI that connects by itself. Build from source to try them.
 
 ## Use it
 
 Vote on the first card. Nothing needs setting up.
 
 - **Thumbs up** (K) saves to your Collection. **Thumbs down** (D) passes. **Undo** (U) takes back the last ten decisions, even after a restart.
-- **More like this** (M) finds the same activity somewhere else, or the same setting with something new to do.
-- The **die** decides how often a card comes with an extra rule. A d6 is steadier, a d20 is stranger.
-- **Filters** (F) pin a platform, language, stack, tone or size. Or pick a preset such as Games, Native apps, Cloud services or Retro games.
+- **More like this** (M) keeps the rule and changes the theme, or the other way around.
+- The **die** decides how often a card comes with an extra limit. A d6 is steadier, a d20 is stranger.
+- **Filters** (F) narrow things down. Choose a kind, then what it's for, such as puzzle, story, productivity or music, and whether it runs on your own machine or in the cloud. You can also pin a platform, language, stack, tone or size, or pick a preset such as Games, Native apps, Cloud services or Retro games.
 - [Four writers](docs/writers.md) lean toward different ideas. Each remembers its own die, favorites and exclusions.
 
 Everything stays on your computer, in Documents/Ideate for new profiles. Set `IDEATE_HOME` to move it. [How the controls work](docs/discovery.md) · [Themes](docs/themes.md)
@@ -46,29 +51,33 @@ The same deck works from a terminal.
 
 ```sh
 ideate review
-ideate roll --platform ios,android --kind game --seed 42 --count 5
+ideate roll --platform android --kind game --topic puzzle --count 5
+ideate roll --platform windows --topic productivity --runs local
 ideate roll --start language --language fortran --tone wild
 ideate roll --platform nes --die d20
 ideate batch --path overnight --seed 42 --count 1000 --top 12
 ideate audit --platform nes
 ```
 
-`audit` deals long sessions and reports when activities start to repeat. A seed always gives the same cards, and cards you saved earlier keep opening after the decks change.
+`audit` deals long sessions and reports when things start to repeat. A seed always gives the same cards, and cards you saved earlier keep opening after the decks change.
 
 ## What is in the deck
 
-- 150 settings, 193 activities and 50 extra rules, written by hand and matched so that an activity only appears where it makes sense, plus 100 complete ideas. [Catalog](catalog/README.md)
+- 211 things to build, 228 themes, 320 rules and 50 extra limits, all plain text written in advance, then cut down by reading what they produced.
+- 14 core subjects, such as trust, luck, memory and scarcity. A theme and a rule only meet when they share one, which is what keeps a strange card from being a random one. [How cards are put together](catalog/README.md) · [The research behind it](docs/research/generators.md)
 - 116 documented ways to build them, from iOS and Android to Godot, web, cloud services, small boards, the NES, C64 and Amiga. Each lists its requirements, limits, sources and a platform test. Documented does not mean we have built it. [Validation](docs/validation.md) lists what has actually run.
 - By default, three grounded, five twisted and two wild cards in every ten.
 - One roll in 12,000 is shiny. It means nothing and you will want one anyway.
 
 The interface and decks are in English. [Languages](docs/research/languages.md) · [Culture and perspectives](docs/research/perspectives.md)
 
-## Optional AI notes
+## Turn AI on
 
-If you already run [Ollama](https://ollama.com) or llama.cpp, a local model can add four short notes under a card: a moment of somebody using it, the test worked through with real values, the biggest risk and one thing to try next. **Your card never changes.** A rule check looks for dropped conditions, missing numbers and filler, asks the model to fix them, and removes any note that still fails. It cannot catch everything, so the notes stay marked as unverified.
+Click **Turn AI on**. Ideate finds [Ollama](https://ollama.com) or llama.cpp on whatever port it is using, starts Ollama if it is installed but not running, and picks a model you already have. It remembers the choice next time. If something is missing, it says what, offers to download a starter model, and can copy a request for an AI assistant to sort it out with you.
 
-In Discover, click **AI off**, choose an installed model, then **Refine just this idea** or **Turn AI on** for the session. Liking a card keeps its notes. Ideate only talks to your own computer unless you ask it to check documentation, and it never falls back to a paid service. [Models, setup and image previews](docs/models.md)
+The card always comes first. Under it, the model adds what the idea becomes, how it plays or works, the biggest risk and what to build first. **Your card never changes.** Plain rules catch filler and notes that lose the idea, ask for a rewrite, and remove any note that still fails. They cannot catch everything, so read the notes as suggestions.
+
+Everything runs on your own computer unless you ask it to check documentation online, and it never falls back to a paid service. [Models, setup and image previews](docs/models.md)
 
 ## Build the one you like
 

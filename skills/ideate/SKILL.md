@@ -27,15 +27,17 @@ When asked for a mockup, use a configured local image server and pass `ideate pr
 
 When the user wants your take on a card, write notes that appear under it in the desktop app. The card itself never changes. Write a JSON file with exactly these five strings, each about 45 words, and up to 90 for `example`.
 
-- `moment`: one specific time somebody uses it, with a name, an odd ordinary detail, a choice and what it causes.
-- `example`: the card's test worked through with real values. Restate each sentence of the test in its own key words, keep every number and condition, then give the exact result.
+- `moment`: what this becomes. Find the version where the form, the theme and the rule need each other, and say what somebody does in it.
+- `example`: how it plays or works, step by step, with one real choice and what it causes. The rule has to matter.
 - `risk`: what is most likely to make this dull or useless, and the cheapest way to find out this week.
-- `next`: one rule to try after the first build works, growing out of the rule the card already has.
+- `next`: the smallest version to build first that already shows the rule.
 - `scene`: what a still picture of the moment shows.
 
 ```sh
 ideate annotate --idea card.json --notes notes.json --author "your name and model"
 ```
+
+Cards from engine 0.1.3 and earlier are longer and carry a specific test. For those, `example` works the test through with real values, keeping every number and condition, and `next` is one rule to try after the first build.
 
 If a rule is broken, nothing is saved and the reasons are listed. Fix those notes and run it again. The check cannot tell whether your example is right, so work the test through yourself first. Notes that already exist are left alone. This writes to the user's Ideate folder, so do it only when asked.
 
@@ -46,6 +48,7 @@ Use the available CLI or discover the local MCP tools. Check exit status and par
 ```sh
 ideate routes --format json
 ideate roll --count 10 --seed 42 --format json
+ideate roll --seed 42 --platform windows --topic productivity --runs local --format json
 ideate roll --seed 42 --kind game --platform ios,android --language rust --tone wild --start language --stack rust-bevy --format json
 ideate hunt --max-attempts 12000 --format json
 ideate collection --format json

@@ -4,8 +4,8 @@ use std::{collections::BTreeMap, fs, path::Path, process::Command};
 const HELP:&str="ideate roll | review | projects | routes | hunt | brief | collection | validate | init | mcp
 batch --path DIR --seed N --count 1000 --top 12    --era mixed|modern|retro --family grid
 curate --path DIR --model NAME:TAG --take 3 [--images N] [--locale TAG]
-With local-ai: assist --idea CARD.json --model NAME:TAG [--locale TAG] [--research docs] [--writer glitch|sterling|morse|riff] or preview --idea CARD.json --output NEW.png [--scene TEXT]
---kind game|app|tool|service|firmware --platform ios,android --language rust,swift
+With local-ai: assist --idea CARD.json [--model NAME:TAG] [--port N] [--locale TAG] [--research docs] [--writer glitch|sterling|morse|riff] or preview --idea CARD.json --output NEW.png [--scene TEXT]
+--kind game|app|tool|service|firmware --topic puzzle|story|productivity|money|... --runs local|cloud --platform ios,android --language rust,swift
 --scope quick|complex --die d6|d20 --prefer FAMILY --favorites LIST --exclude LIST --tone grounded|twisted|wild --stack ID --capability TAG --start language|platform|stack|name|constraint
 --seed N --index N --count 1..100 --format text|markdown|json|jsonl
 audit [filters] --seed N --count 200 checks for repeats and broken sentences
@@ -29,6 +29,23 @@ fn render(cards: &[Card], fmt: &str) -> Result<String, String> {
             .collect::<Vec<_>>()
             .join("\n")),
     }
+}
+/// Fill in whichever of the port and the model was left out.
+#[cfg(feature = "local-ai")]
+fn find_model(port: &str, model: &str) -> Result<(u16, String), String> {
+    let (port, models) = if port.is_empty() {
+        crate::connect::find()
+            .ok_or("No local model server is running. Start Ollama, or turn AI on in Ideate.")?
+    } else {
+        let port = port.parse().map_err(|_| "Invalid port")?;
+        (port, crate::local::detect(port))
+    };
+    if !model.is_empty() {
+        return Ok((port, model.into()));
+    }
+    crate::connect::choose(&models)
+        .map(|model| (port, model))
+        .ok_or_else(|| crate::connect::Trouble::NoModels { port }.to_string())
 }
 pub fn dispatch(args: &[String]) -> Result<String, String> {
     let cmd = args.first().map(String::as_str).unwrap_or("help");
@@ -55,8 +72,8 @@ pub fn dispatch(args: &[String]) -> Result<String, String> {
                 cmd,
                 "routes" | "roll" | "review" | "hunt" | "brief" | "batch" | "audit"
             ),
-            "scope" | "die" | "favorites" | "exclude" | "prefer" | "family" | "seed" | "tone"
-            | "start" => {
+            "topic" | "runs" | "scope" | "die" | "favorites" | "exclude" | "prefer" | "family"
+            | "seed" | "tone" | "start" => {
                 matches!(
                     cmd,
                     "roll" | "review" | "hunt" | "brief" | "batch" | "audit"
@@ -118,11 +135,13 @@ pub fn dispatch(args: &[String]) -> Result<String, String> {
     if cmd == "models" {
         #[cfg(feature = "local-ai")]
         {
-            let port = number("port", u64::from(crate::local::text_port()))?
-                .try_into()
-                .map_err(err)?;
             let tools = crate::local::installed_runtimes();
-            let models = crate::local::detect(port);
+            let (port, models) = if opts.contains_key("port") {
+                let port = number("port", 0)?.try_into().map_err(err)?;
+                (port, crate::local::detect(port))
+            } else {
+                crate::connect::find().unwrap_or((crate::local::text_port(), vec![]))
+            };
             if fmt == "json" {
                 return json(&json!({"runtimes":tools,"models":models,"port":port}));
             }
@@ -130,7 +149,7 @@ pub fn dispatch(args: &[String]) -> Result<String, String> {
                 "Installed tools and files\n{}\n\nOllama on 127.0.0.1:{port}\n{}",
                 tools.join("\n"),
                 if models.is_empty() {
-                    "No local model reported. Offline generation is ready.".into()
+                    "No local model answered. Offline generation is ready. Open Ideate and turn AI on, or start Ollama yourself.".into()
                 } else {
                     models.join("\n")
                 }
@@ -141,6 +160,8 @@ pub fn dispatch(args: &[String]) -> Result<String, String> {
     }
     let filter = Filter {
         family: get("family").into(),
+        topic: get("topic").into(),
+        runs: get("runs").into(),
         scope: get("scope").into(),
         die: get("die").into(),
         prefer: get("prefer").into(),
@@ -279,21 +300,21 @@ pub fn dispatch(args: &[String]) -> Result<String, String> {
         if matches!(cmd, "assist" | "preview") {
             #[cfg(feature = "local-ai")]
             {
-                let port = number(
-                    "port",
-                    if cmd == "assist" {
-                        u64::from(crate::local::text_port())
-                    } else {
-                        7860
-                    },
-                )?
-                .try_into()
-                .map_err(err)?;
+                let link = if cmd == "assist" && (get("port").is_empty() || get("model").is_empty())
+                {
+                    find_model(get("port"), get("model"))?
+                } else {
+                    (
+                        number("port", 7860)?.try_into().map_err(err)?,
+                        get("model").into(),
+                    )
+                };
+                let (port, model): (u16, String) = link;
                 if cmd == "assist" {
                     return crate::local::refine(
                         &card,
                         crate::local::Refinement {
-                            model: get("model"),
+                            model: &model,
                             port,
                             locale: opts.get("locale").copied().unwrap_or("en"),
                             read_docs: opts.contains_key("research"),

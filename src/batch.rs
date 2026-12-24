@@ -224,12 +224,16 @@ pub fn finalists(dir: &Path) -> Result<Vec<Card>, String> {
 }
 
 // Rules can change the stakes while leaving the underlying experience identical.
-// Compare the setting and the complete product outline.
+// Compare the setting and the complete product outline. A short card has no outline, so its
+// rule stands in for one.
 fn dimensions(c: &Card) -> [&str; 7] {
     [
         &c.family,
         c.setting(),
-        &c.product,
+        match c.blocks() {
+            Some(parts) => parts.rule,
+            None => &c.product,
+        },
         &c.title,
         &c.tone,
         &c.platform,

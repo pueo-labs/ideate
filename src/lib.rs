@@ -16,4 +16,6 @@ pub use engine::*;
 pub use session::{Session, home, relation};
 
 #[cfg(feature = "local-ai")]
+pub mod connect;
+#[cfg(feature = "local-ai")]
 pub mod local;

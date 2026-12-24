@@ -4,37 +4,36 @@
 
 The work goes in waves, and each one repeats the same loop: deal a lot of cards, read them, fix the rules, measure again. A wave is finished when its check passes, not when its code is written.
 
-## 1. Every card makes sense · on main
+## 1. Cards worth a second look · on main
 
-Settings and activities now carry tags, so a pairing only happens where it fits. Every card has its own reason and its own test.
+A card is now one short sentence: something to build, a theme you would not expect and a rule. The earlier decks were detailed to the point of telling you what to think, and it was not always clear what kind of thing a card was. The theme and the rule have to share a core subject, so strange pairings still have a point. [What the research says](docs/research/generators.md)
 
-- **Done when** a 200-card read finds under 5% poor fits, and no card repeats its pitch as its reason.
-- **So far** the last read of 100 fresh cards found four clear misfits and about three borderline ones. The four are fixed. That was the author reading their own work, so a reader who has not seen the rules still needs to try it. [Method and results](docs/research/quality.md)
+- **Done when** a person who did not write the lists reads 50 cards and wants to try at least five.
+- **So far** nobody outside the work on the lists has read them. [Method and results](docs/research/quality.md)
 
-## 2. Long sessions stay fresh · partly on main
+## 2. Long sessions stay fresh, and filters make sense · on main
 
-- **Done:** every main filter gives at least 30 cards before an activity repeats. `ideate audit` measures it and CI fails if it drops. Before this, services repeated at card 7.
-- **Done:** the app remembers the last 30 cards and skips their activities when you change filters. **More like this** looks for the same activity somewhere else, then the same setting with something else to do.
-- **Next:** more activities for services, firmware and retro games, which are the thinnest. Search by action, audience or payoff.
+- **Done:** every main filter gives at least 40 cards before a rule repeats. `ideate audit` measures it and CI fails below 30.
+- **Done:** filters for what an idea is for, and for whether it runs locally or in the cloud. Each one narrows the lists to things that suit it.
+- **Next:** more rules for services, firmware and retro games, which still repeat first.
 
-## 3. AI notes you can trust · partly on main
+## 3. AI takes it further · partly on main
 
-- **Done:** one short pass replaces the old four. A rule check, up to two repairs, and removal of anything that still fails. Notes are saved with a like. Twelve fixed cards for comparing models in [evals](evals/notes.py).
-- **Next:** a blind comparison by a person who did not write the prompts. Catch reversed cause and effect, which the rules cannot see today.
-- **Done when** no known kind of broken rule gets through on the fixed cards, and readers prefer a card with notes to one without.
+- **Done:** one switch finds a local server on any port, starts Ollama if it has to, picks an installed model and reconnects next time.
+- **Done:** the card shows first and the model's version appears below it. A rule check, up to two repairs, and removal of anything that still fails.
+- **Next:** a blind comparison by a person who did not write the prompts, and a check on macOS and Linux.
+- **Done when** readers prefer a card with notes to one without.
 
 ## 4. AI helps write the offline deck
 
-A model drafts new settings, activities and rules. The audit and a person decide what goes in. What ships is still plain text that works offline.
+A model drafts new forms, themes and rules in small batches. The audit and a person decide what goes in, and most drafts should be thrown away. What ships is still plain text that works offline.
 
-- **Done when** a drafted batch passes the audit, reads as well as the hand-written deck in a blind mix, and ships as a new edition without changing saved cards.
+- **Done when** a drafted batch passes the audit, reads as well as the current deck in a blind mix, and ships as a new edition without changing saved cards.
 
 ## 5. Your coding agent joins in [#6](https://github.com/pueo-labs/ideate/issues/6)
 
 - **Done:** an agent can deal cards, and `ideate annotate` lets it leave notes under one. They go through the same rule check as a local model's and show up in the app.
 - **Next:** send back a variation of a card for you to accept or refuse. Run the round trip in Claude Code and Codex, then Pi, Hermes, Antigravity and Grok Build.
-
-
 - **Done when** each one has completed the round trip on a real install.
 
 ## 6. Prove it and release [#2](https://github.com/pueo-labs/ideate/issues/2)

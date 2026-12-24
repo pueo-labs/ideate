@@ -47,12 +47,12 @@
       "minLength": 1
     },
     "user": {
-      "type": "string",
-      "minLength": 1
+      "description": "Empty on short cards, from engine 0.1.4 on.",
+      "type": "string"
     },
     "why": {
-      "type": "string",
-      "minLength": 1
+      "description": "Empty on short cards, from engine 0.1.4 on.",
+      "type": "string"
     },
     "slice": {
       "type": "string",
@@ -137,6 +137,8 @@
         "prefer": {"type": "string"},
         "favorites": {"type": "string"},
         "exclude": {"type": "string"},
+        "topic": {"type": "string"},
+        "runs": {"enum": ["local", "cloud"]},
         "family": {
           "type": "string"
         },

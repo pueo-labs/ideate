@@ -1,0 +1,332 @@
+# The rule that makes it worth building. It finishes the sentence and works for any theme.
+# family | name | rule | what it is really about, then any +trait the form needs
+
+arcade | Slow Wins | where going slowly scores the most | time control
+arcade | Old Rival | where your last run is the enemy | memory rivalry
+arcade | Thick Skin | where every hit makes you faster | decay change burden
+arcade | Follow the Beat | where the obstacles move to the music | attention control
+arcade | Near Miss | where you score by almost losing | luck attention
+arcade | One-Way Turn | where you can only turn left | control scarcity journey +race
+arcade | Hand-Me-Down | where every power-up you use goes to your rival next | rivalry trust
+arcade | Closing Walls | where the screen shrinks every time you score | scarcity growth
+arcade | Other Side | where you play the obstacle | change rivalry
+arcade | Crossed Wires | where the controls swap every time you score | change control
+arcade | Standstill | where standing still is the strongest move | time attention control
+arcade | Everybody Home | where nobody counts unless everybody makes it | trust journey burden
+arcade | Heavy Pockets | where you have to carry your points to the end | burden scarcity journey
+arcade | Crowd Vote | where the crowd picks the next rule | luck control trust
+arcade | Stunt Double | where your shadow takes the damage | secrets change
+arcade | Painted In | where you only see what you've already touched | attention memory journey
+arcade | Shy Danger | where the danger is scared of you | attention secrets
+arcade | Good Miss | where missing on purpose is a skill | luck rivalry
+arcade | Your Mess | where every restart keeps the mess from last time | memory decay
+arcade | Shared Hands | where two people share one set of controls | trust control
+arcade | False Friend | where the game helps you until you get good | trust secrets
+arcade | Spend Your Score | where your score is also your health | scarcity burden
+arcade | Rude Route | where the best way through is the rudest one | rivalry journey
+arcade | It Comes Back | where everything you dodge comes back later | memory burden time
+arcade | Lights Out | where the lights go out when you speed up | attention time scarcity
+arcade | Move the World | where you move the world and not yourself | control change
+arcade | Too Big | where winning makes you too big to fit | growth burden
+arcade | Show-Off | where showing off buys you time | rivalry time attention
+arcade | Runaway Finish | where the finish line is trying to escape | journey luck +race
+arcade | Let Go | where you have to lose something to go faster | burden scarcity decay +move
+
+grid | Your Move, Theirs | where the enemies only move when you do | time control +foes
+grid | Costly Undo | where every undo costs you something | scarcity memory
+grid | Walled In | where your own trail becomes a wall | burden journey +place
+grid | One Pocket | where you can only carry one thing | burden scarcity
+grid | Long Memory | where every room remembers what you did | memory decay +place
+grid | Blind Plan | where you plan the whole turn before you see any of it | luck control +turns
+grid | Talk First | where every enemy can be bargained with | trust rivalry secrets +foes
+grid | Bad Map | where the map is wrong on purpose | secrets journey +place
+grid | Once Each | where everything works exactly once | scarcity decay
+grid | Banned | where whatever you win with is banned next round | rivalry change
+grid | Both Sides | where you have to play both sides | rivalry change
+grid | Shy Exit | where the exit moves when you look at it | attention journey +place
+grid | Pass | where doing nothing is often the best move | time control
+grid | Be Nice | where helping the enemy is always an option | trust rivalry +foes
+grid | Weakest Link | where only your weakest piece can win it | growth rivalry trust
+grid | Drip Feed | where the rules arrive one at a time | secrets time control
+grid | Backfire | where everything you make gets used against you | growth decay rivalry
+grid | Folded Board | where the board folds in half every few turns | change luck +turns
+grid | Candlelight | where light is the only thing you can run out of | scarcity attention +place
+grid | Loud Feet | where noise travels further than you do | attention secrets +place
+grid | Hand-Me-Downs | where you inherit the last player's mistakes | memory burden decay
+grid | Joined Up | where two pieces always move together | trust burden
+grid | Gifts | where every turn you have to give something away | scarcity trust +turns
+grid | Opinions | where everyone has opinions about your plan | control trust
+grid | Tired Floor | where each square only holds so many steps | decay scarcity time +place
+grid | Buy a Clue | where you can trade a turn for a hint | scarcity time secrets +turns
+grid | One Liar | where one square is always lying | secrets trust
+grid | Downhill | where you start with everything and lose it piece by piece | decay scarcity
+grid | Be Seen | where being seen is the whole point | attention rivalry +foes
+grid | Walls for Sale | where the walls are for sale | scarcity rivalry control +place
+grid | Pay Up Front | where you pay for all your moves in advance | scarcity time burden
+grid | Common Fear | where you and your enemies fear the same thing | trust change +foes
+grid | Elsewhere | where time only passes in the places you've left | time growth decay +place
+grid | Leave It | where the treasure wants to be left alone | scarcity control secrets +place
+grid | In the Way | where your friends are the obstacles | trust burden
+grid | Paid Back | where every shortcut has to be paid back | burden journey
+grid | Backward | where you start at the solution and work back | time memory
+grid | No Repeats | where you can't make the same move twice | memory change
+grid | Health Map | where the board is also your health | decay scarcity
+grid | Borrowed Turn | where you can borrow a turn from your future self | time burden +turns
+
+spatial | Eye Level | where gravity follows your gaze | attention control
+spatial | You Broke It | where everything you break has to be put back | decay burden
+spatial | Borrowed Eyes | where the camera belongs to somebody else | trust attention
+spatial | Nearer Is Bigger | where things really are the size they look | attention change
+spatial | Solid Shadows | where shadows are solid | secrets change attention
+spatial | Second Use | where you can only build with what you knock down | scarcity decay growth +things
+spatial | Room Service | where the room turns and you don't | control change
+spatial | Hear the Shape | where sound shows you the shape of things | attention secrets
+spatial | Moody Cargo | where the thing you're holding has moods | burden trust +things
+spatial | Everything Opens | where every object is also a key | secrets luck change
+spatial | Rented Floor | where you only have the floor for a minute at a time | time scarcity
+spatial | Next Tenant | where you leave the place ready for the next player to suffer | rivalry decay burden
+spatial | One Touch | where you may only touch each thing once | scarcity control
+spatial | Honest Mirrors | where only the mirrors tell the truth | secrets trust
+spatial | Look Away | where it only moves when you look away | attention secrets
+spatial | Ticklish | where the building is alive and ticklish | control luck attention
+spatial | Tied Together | where you're tied to something heavier than you | burden trust
+spatial | One Way In | where the way back is never the way in | journey change
+spatial | Off the Ground | where nothing may touch the ground | burden control
+spatial | Smallest Piece | where the smallest piece holds everything up | trust decay +things
+spatial | Eyes and Hands | where one player sees and the other one moves | trust attention
+spatial | Paper Walls | where you can fold the room like paper | change journey
+spatial | Slow Is Light | where moving slowly makes you lighter | time burden
+spatial | Leftovers | where whatever you leave out becomes the next level | memory growth decay
+spatial | Upstairs Noise | where everything you do is heard downstairs | attention secrets
+spatial | Rubber Rules | where one thing is always secretly bouncy | luck secrets
+
+narrative | Say Nothing | where silence counts as an answer | attention secrets
+narrative | All True | where everybody is telling the truth | secrets trust
+narrative | Left Out | where you choose what gets left out | memory control
+narrative | Spoiler | where you know the ending and they don't | time secrets
+narrative | Keep It Up | where every lie has to be kept up | secrets burden
+narrative | Under the Lamp | where you're the one being questioned | control attention
+narrative | Half Heard | where you only hear half the conversation | attention secrets luck
+narrative | Good Manners | where the villain is the politest person there | secrets rivalry
+narrative | Hostile Narrator | where the narrator is trying to get rid of you | control rivalry
+narrative | One Sorry | where you can only apologize once | scarcity trust
+narrative | Open Secret | where everyone is hiding the same thing | secrets trust
+narrative | Kindness Hurts | where being kind makes it worse | trust burden
+narrative | Three Tellings | where the same evening gets told three times | memory change
+narrative | Your Rumor | where you start a rumor and then meet it | secrets change growth
+narrative | Between the Lines | where nobody says what they want | secrets attention
+narrative | Overheard | where someone always overhears your choice | attention secrets luck
+narrative | All at Once | where every promise comes due on the same night | time burden trust
+narrative | Rewind | where the story runs backward | time memory
+narrative | Extra | where you play the least important person in the room | attention change
+narrative | Bad Translator | where the translator is lying | trust secrets
+narrative | Small Talk | where small talk is your only weapon | rivalry attention
+narrative | Friendly Evidence | where the evidence wants to help you | trust memory +case
+narrative | Over Your Shoulder | where somebody is reading along | attention memory
+narrative | Cut In | where you can interrupt at any word | time control
+narrative | Already Knows | where they already know your secret | secrets memory
+narrative | Lose the Argument | where losing the argument wins the day | rivalry change
+narrative | Main Character | where every character thinks it's their story | rivalry attention
+narrative | Last Word | where the last word matters more than the truth | rivalry memory
+narrative | Wrong Person | where they've mistaken you for somebody else | change luck
+narrative | One Honest Minute | where everyone is honest for exactly one minute | time trust
+
+utility | Use By | where everything has an expiry date | time decay +items
+utility | Seven Slots | where there's only ever room for seven things | scarcity control +items
+utility | One In, One Out | where adding something means dropping something | scarcity change +items
+utility | Once a Day | where it only speaks once a day | time attention
+utility | No Means No | where ignoring it counts as an answer | control attention
+utility | Oldest Loudest | where the oldest thing is the loudest | time memory +items
+utility | Start with Why | where everything starts as a question | growth attention journey +items
+utility | Past You | where last week's you gets a say | memory rivalry
+utility | Hand It Over | where one thing a day goes to somebody else | trust burden +items
+utility | Pen, No Eraser | where nothing can be edited, only answered | memory control +items
+utility | Verdict | where every day ends in a one-word verdict | control time
+utility | Heavy Things | where everything has a weight and it can tip over | burden decay +items
+utility | Blind Pick | where it picks for you and you get one refusal | luck control +items
+utility | Good News First | where it shows what went right before anything else | growth attention
+utility | Tiny Version | where there's always a two-minute version | time scarcity
+utility | Slow Fade | where whatever you neglect slowly fades | decay attention +items
+utility | Before You Ask | where it guesses, and you only correct it | luck memory secrets
+utility | Two Keys | where two people have to agree | trust control +people
+utility | Secret Ballot | where nobody sees the answers until everyone's in | secrets trust +people
+utility | Whoever Asked | where whoever complains gets to fix it | burden rivalry +people
+utility | Sealed Until | where some of it stays sealed until later | secrets time +items
+utility | Bad Day Mode | where bad days have their own rules | change burden
+utility | Quit While Ahead | where stopping early is a win | scarcity control time
+utility | Chain Letter | where finishing one thing wakes up another | growth journey +items
+utility | Fair Weather | where it changes with the weather | change luck
+utility | Empty Is Good | where the goal is an empty screen | scarcity control burden
+utility | Bets | where you bet on yourself before you start | luck rivalry
+utility | One Question | where it asks one question and does the rest | control secrets attention
+utility | By Feel | where there are no numbers, only colors | attention change
+utility | Souvenirs | where everything you finish leaves a souvenir | memory growth journey
+utility | Traded | where skipping today makes tomorrow worth more | time scarcity change
+utility | Worst First | where the thing you're avoiding goes on top | burden control +items
+utility | Quiet Hours | where it knows when to leave you alone | attention trust time
+utility | Lucky Dip | where the order is a surprise every time | luck journey +items
+utility | The Reason | where it remembers why, not just what | memory secrets +items
+utility | Handwritten | where nothing is ever typed | memory attention
+utility | Two Truths | where you log what happened and what you'll tell people | secrets change memory
+utility | Rust | where it gets rusty if you stop using it | decay burden
+utility | Second Chance | where everything you drop comes back exactly once | luck time journey +items
+utility | Ten Words | where nothing is longer than ten words | scarcity attention +items
+
+data | Only Surprises | where only the surprises get shown | luck attention
+data | Prove It | where every line has to earn its place | control scarcity rivalry
+data | What's Missing | where it starts with what isn't there | scarcity secrets
+data | Point to It | where every answer points to the line it came from | memory trust journey
+data | Look First | where nothing changes until you've seen before and after | attention change +changes
+data | Seniority | where the oldest record gets the last word | time memory control
+data | Two Witnesses | where two sources have to agree | trust rivalry
+data | One Question | where it asks one yes-or-no question at a time | control secrets
+data | Embarrassing First | where mistakes are sorted by how embarrassing they are | rivalry attention
+data | Rule Once | where you decide once and it remembers | control memory +changes
+data | Odd Pile | where everything odd goes in one pile | change luck
+data | Kept Mistakes | where wrong guesses are kept as evidence | memory burden +match
+data | One Sentence | where the answer has to fit in one sentence | scarcity attention
+data | Good Example | where it learns what's normal from one good example | trust growth
+data | Veto | where you can refuse any single change | control scarcity trust +changes
+data | Fold It Away | where the boring parts fold away | scarcity attention secrets
+data | Answer First | where it starts from the answer and works back | journey time
+data | Whose Was It | where every change has a name on it | burden trust memory +history
+data | Too Quiet | where silence is treated as a warning | attention secrets
+data | Smallest Proof | where it finds the smallest example that still breaks | scarcity decay
+data | Yesterday Beside | where yesterday is always shown beside today | time change memory +history
+data | Loud and Rare | where rare things are loud and common things whisper | attention rivalry luck
+data | Not Sure | where it says what it isn't sure about | trust luck secrets +match
+data | First Blame | where only the first thing to go wrong gets blamed | time burden decay
+data | Plead Your Case | where near matches have to plead their case | rivalry trust +match
+data | Replay | where you can play it back in the order it happened | time memory journey +history
+data | Place Your Bet | where you guess the answer before you see it | luck rivalry
+data | Leave a Trail | where it leaves a note for the next person | journey trust burden
+data | Read Aloud | where the result makes sense read out loud | attention trust
+data | Three Things | where it's only allowed to show you three things | scarcity control
+
+service | Quiet First | where the quietest person goes first | attention control +people
+service | No, But | where every no comes with a different yes | luck change trust
+service | Small Favor | where you pay with a small favor | burden trust scarcity +people
+service | Ten Minutes | where nothing is final for ten minutes | time change
+service | One a Day | where you only ever get one message a day | attention scarcity time
+service | Beginner's Luck | where newcomers get the best spot | luck growth +turns
+service | Straight Swap | where people trade without an organizer | trust change scarcity +turns
+service | Faceless Queue | where you see the queue but never the names | secrets rivalry +turns
+service | Note on the Door | where the last person out leaves a note for the next | trust memory journey +turns
+service | One Answer | where every request gets exactly one answer | control scarcity
+service | Longest Wait | where whoever waited longest breaks the tie | time rivalry
+service | Runs Itself | where it still works if nobody logs in | trust control
+service | Gap in the Wall | where empty spaces advertise themselves | attention scarcity +turns
+service | One Veto | where everyone gets one veto a month | control scarcity +people
+service | Back, Not Out | where being late moves you back, never out | time journey +turns
+service | Vouched For | where somebody has to vouch for you | trust burden +people
+service | New Season | where the rules are voted on every season | change control time
+service | Pass It On | where whatever you don't use goes to someone else | scarcity trust growth +turns
+service | Forgetful | where it forgets everything after a month | memory decay
+service | Two Maybes | where two maybes make a yes | luck trust
+service | Ask Three | where you can only ask three people | scarcity attention trust +people
+service | Always Why | where it always tells you why | control trust attention
+service | By Text | where the whole thing works by text message | scarcity attention
+service | Bring a Friend | where regulars have to bring someone new | growth trust +people
+service | Off-Peak | where quiet hours are worth double | time scarcity +turns
+service | Domino | where one cancellation sets off a chain of swaps | luck journey change +turns
+service | Rule Breaker | where one person a week gets to break a rule | control rivalry luck +people
+service | All One Problem | where ten complaints become one problem | growth attention control +reports
+service | Hidden Hands | where the group decides and nobody knows who said what | secrets control +people
+service | A Host for Everything | where everything has a host | trust burden +people
+service | Ask Twice | where it asks twice and then lets it go | attention time
+service | Mood, Not Time | where you ask for a mood and get a time | change luck +turns
+service | Ripening | where old requests get stronger | time growth rivalry
+service | One Interruption | where you choose the one thing it may interrupt you for | attention control
+service | Witness | where every handover needs a witness | trust memory +people
+service | Plan B First | where plan B is agreed before plan A | luck trust decay
+service | Paper Works | where it prints a page that works without it | decay memory
+service | Public Promise | where promises are public and excuses are private | burden attention rivalry +people
+service | Give to Get | where giving something up earns you first pick | scarcity rivalry +turns
+service | Small Groups Win | where the smallest group wins the tie | rivalry luck +people
+
+device | Gently | where it only answers gentle presses | attention control
+device | Patience | where waiting longer earns a better light | time growth
+device | Three Lies | where it's allowed to lie three times | secrets trust luck
+device | One Long Press | where holding the button is the whole conversation | control attention
+device | Boredom | where it gets bored if you press too often | attention change
+device | Secret Knock | where it learns your knock | secrets memory
+device | Not Pressing | where it counts the times you didn't press | control time scarcity
+device | Pretty and Wrong | where the wrong answer has the prettier light | luck secrets rivalry
+device | Uphill | where it gets harder the better you do | growth rivalry
+device | Together | where two people have to press at once | trust time
+device | Release | where letting go is the hard part | control burden
+device | Secrets | where it keeps a secret until you earn it | secrets time
+device | Happy Silence | where it goes quiet when it's happy | attention growth
+device | Ten Lives | where every press uses up one of ten lives | scarcity decay
+device | Bad Copy | where it copies you with one mistake | change memory
+device | It Asks | where it only answers with another question | attention control journey
+device | Grudge | where it holds a grudge for an hour | memory rivalry time
+device | Slow Light | where the light answers late on purpose | time luck
+device | Only Rhythm | where it only speaks in rhythm | attention secrets
+device | No Reasons | where it picks someone and won't say why | luck control
+device | Do Nothing | where doing nothing wins | time scarcity
+device | Stranger Again | where it forgets you if you stay away | memory trust decay
+device | Every Tenth | where every tenth press is special | luck growth
+device | House Rule | where the winner sets the next rule | rivalry control
+device | One Warning | where it warns you once and only once | scarcity attention
+device | Bluff | where it bluffs | secrets rivalry
+device | Last Touch | where the last person to touch it loses | rivalry burden
+device | Badly on Purpose | where it's wrong on purpose and you have to notice | attention secrets change
+device | Too Fast | where being quick gives you away | time attention secrets
+device | Breathe | where it breathes and you have to match it | attention trust growth
+device | Only When Wrong | where it only lights up when you're wrong | burden control attention
+device | Tiny Party | where it celebrates very small things | growth luck
+device | Playing Dead | where it pretends to be switched off | secrets change
+device | Take It Back | where a long press undoes a short one | change burden memory
+device | Shy | where it gets shy when you hurry | secrets time
+device | One More Beat | where the pattern grows by one beat each round | memory growth
+device | No Clock | where you have to guess when it will end | luck time
+device | Dare | where it dares you to wait one second longer | time rivalry
+device | Sulk | where it sulks if you're late | burden trust
+device | Pass the Blame | where you can pass your turn to somebody else | burden rivalry trust
+
+sketch | Ink Runs Out | where you have a fixed amount of ink | scarcity control
+sketch | One Line | where you never lift the pen | journey control
+sketch | Blind | where you can't see the line until you finish it | luck attention
+sketch | Mirror | where it flips the picture every few strokes | attention change
+sketch | Faster | where you make it three times, faster each time | time scarcity
+sketch | Pass It On | where the next person only sees the edge of yours | trust secrets
+sketch | From Memory | where the picture you're copying disappears | memory attention
+sketch | Wobble | where every line comes out slightly wrong | decay control luck
+sketch | Worst First | where you start with the worst version you can make | growth change
+sketch | Take Away | where you start with a full page and remove things | scarcity change
+sketch | Growing Old | where the drawing ages while you're away | time decay
+sketch | Two Hands | where two people draw at the same time | trust rivalry
+sketch | Fingernail | where you only ever see it tiny | attention scarcity
+sketch | One New Color | where you earn a new color each day | growth time
+sketch | Accidents | where every slip becomes part of it | luck change
+sketch | Squint | where the details are hidden until the end | secrets attention
+sketch | Forbidden Shape | where one shape is forbidden each day | scarcity control
+sketch | Copy of a Copy | where every copy is a little different | decay change memory
+sketch | Left Behind | where you can only use what the last drawing left behind | scarcity memory burden
+sketch | Name It First | where you get the title before you draw anything | secrets luck journey
+sketch | Sound of a Line | where every line makes a sound | attention change
+sketch | Borrowed Style | where yesterday's drawing sets today's style | memory rivalry burden
+
+audio | Last Minute | where it only keeps the minute that just happened | time memory
+audio | Blind Test | where you choose before you know which is which | secrets rivalry +play
+audio | One Beat More | where it gets a beat longer every time you're right | growth rivalry +play
+audio | Fill the Gap | where it leaves a gap for you to fill | trust attention
+audio | Backward | where you hear it backward first | time change
+audio | Found Sounds | where every sound comes from the room you're in | attention journey luck
+audio | Fading Copy | where each repeat loses a little of the original | decay memory
+audio | Silence Counts | where silence is one of the instruments | attention scarcity
+audio | One Knob | where a single knob does everything | control scarcity
+audio | Yesterday's Take | where you play along with yesterday | memory rivalry trust +play
+audio | By Mood | where you pick a mood and never a name | change luck +items
+audio | Slow Change | where it changes so slowly you miss it | time change growth
+audio | Only Hands | where you control it by clapping | control journey
+audio | Mistake Button | where mistakes get repeated until they sound right | decay growth luck +play
+audio | Farthest Apart | where it pairs the two sounds least alike | luck change rivalry +items
+audio | Hum It | where you find things by humming them | memory attention +items
+audio | Three Times Only | where everything can only be played three times | scarcity time
+audio | Pass the Loop | where each person adds one sound and passes it on | trust journey growth +play
+audio | Next Door | where you hear how it sounds through a wall | attention secrets
+audio | Steady Hand | where it speeds up when you lose the beat | time control burden +play
+audio | Weather Inside | where the time of day changes the sound | change time luck
+audio | Talk Back | where it answers everything you play | attention trust rivalry +play

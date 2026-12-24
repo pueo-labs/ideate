@@ -24,7 +24,7 @@ fn briefs_include_the_labels_shown_on_cards() {
     card.platform = "ios".into();
     card.language = "swift".into();
     assert_eq!(
-        card.markdown().lines().nth(2),
+        card.markdown().lines().find(|l| l.contains(" · ")),
         Some("Twisted · App · iOS · Swift")
     );
 }
@@ -226,7 +226,7 @@ fn cli_formats_and_new_repository() {
     assert!(
         cli("roll --format markdown")
             .unwrap()
-            .contains("First build")
+            .contains("## Start here")
     );
     let dir = Sandbox::new("repo");
     let file = dir.0.join("receipt.json");
@@ -287,32 +287,58 @@ fn model_test_cards_still_replay() {
 }
 
 #[test]
+fn published_schema_lists_every_card_and_filter_field() {
+    let schema: serde_json::Value =
+        serde_json::from_str(include_str!("../schema/card-v1.json")).unwrap();
+    let fields = &schema["properties"];
+    let card = cli(
+        "brief --format json --seed 4 --kind game --platform android --topic action --runs local \
+         --die d20 --scope quick --prefer arcade --favorites arcade --exclude device",
+    )
+    .unwrap();
+    let card: serde_json::Value = serde_json::from_str(&card).unwrap();
+    for (name, value) in card.as_object().unwrap() {
+        assert!(fields[name].is_object(), "{name} is missing");
+        if value == "" {
+            assert!(fields[name]["minLength"].is_null(), "{name} can be empty");
+        }
+    }
+    for name in card["filter"].as_object().unwrap().keys() {
+        let known = &fields["filter"]["properties"][name];
+        assert!(known.is_object(), "filter {name} is missing");
+    }
+    for name in ["topic", "runs", "die", "scope", "favorites", "exclude"] {
+        assert!(card["filter"][name].is_string(), "{name} was not used");
+    }
+}
+
+#[test]
 fn stable_receipts_on_every_host() {
     use sha2::{Digest, Sha256};
     for (args, expected) in [
         (
             "--seed 731 --index 400",
-            "7762a3a4232284a796de80ba41be0bb7a86f471eb7759d45d851fab334a6d8ee",
+            "5fbc873798493d6447e662a5080fe838e163e1119ec96329f5273fa5009a8a41",
         ),
         (
             "--seed 18 --platform nes --index 1",
-            "13ffde2b6233c6c43f28265cf73d899a4b11046b34ac2d0d938b30c8cae30e3a",
+            "f62dd99be3297d5c60d8d99a72dc776c24935d6ee0977fdfb7ac08cd88b9ce63",
         ),
         (
             "--seed 30 --platform ios,android --scope complex --prefer arcade --die d20",
-            "6a9516dc9861fe1d8e4223f085522ca989abecbbff422a1e8dd0817a60eeb63c",
+            "7075d6c4c9dd9d25f93012c273a2a40cedae342c90698179dd5d51f3c2d13f3a",
         ),
         (
             "--seed 1 --platform amiga --index 87",
-            "c4f18667ad45ca2cc92151a81f5554a4b4c46ab34a04a1dd537e9a52c6829dd8",
+            "5653195700a920e7e81556d33a4d20a38c2daa90291842eebfb64e2ca57cc1b6",
         ),
         (
             "--seed 19 --language fortran",
-            "b7078874c78921b4fa5f1e8885ed3a5f6d424b7f6d0e2ddd7ca192abe766d771",
+            "a9f01b9a8ed08ab7e375b1ae73163d517bf636b50613f4eb3b962cc64a6e7e2f",
         ),
         (
             "--seed 91 --platform switch",
-            "23c6c66ea1d620c5fb90240b7d54d2875012524b8f68d248cd218bb404f087aa",
+            "900516398939a845ae086529e82196d3c0876e3f39a732cb2ec069fea4a9b484",
         ),
     ] {
         let card = cli(&format!("brief --format json {args}")).unwrap();
@@ -415,15 +441,23 @@ fn category_preferences_shape_the_first_hand_but_never_bypass_targets() {
 #[test]
 fn cards_from_earlier_editions_still_replay() {
     let mut count = 0;
-    for line in include_str!("fixtures/receipts-0.1.2.jsonl").lines() {
+    let decks = [
+        ("0.1.2", include_str!("fixtures/receipts-0.1.2.jsonl")),
+        ("0.1.3", include_str!("fixtures/receipts-0.1.3.jsonl")),
+    ];
+    for (engine, line) in decks
+        .iter()
+        .flat_map(|(engine, cards)| cards.lines().map(move |line| (engine, line)))
+    {
         let card: Card = serde_json::from_str(line).unwrap();
-        assert_eq!(card.engine, "0.1.2");
+        assert_eq!(card.engine, *engine);
+        assert!(card.blocks().is_none());
         card.validate()
             .unwrap_or_else(|e| panic!("{}: {e}", card.id));
         assert!(!card.activity().is_empty() && !card.setting().starts_with("mix-"));
         count += 1;
     }
-    assert_eq!(count, 36);
+    assert_eq!(count, 36 + 27);
 }
 
 #[test]

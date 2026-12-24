@@ -54,18 +54,33 @@ impl Notes {
         } = value;
     }
     /// Everything except the scene, which only feeds the mockup.
-    pub fn text(&self) -> String {
-        [
-            ("A moment", &self.moment),
-            ("Worked example", &self.example),
-            ("Biggest risk", &self.risk),
-            ("Try next", &self.next),
-        ]
-        .into_iter()
-        .filter(|(_, text)| !text.is_empty())
-        .map(|(label, text)| format!("{label} · {text}"))
-        .collect::<Vec<_>>()
-        .join("\n\n")
+    /// A short card has its idea filled out. A longer one already explains itself, so the same
+    /// notes show it in use instead.
+    pub fn text(&self, card: &Card) -> String {
+        let labels = if card.blocks().is_none() {
+            ["A moment", "Worked example", "Biggest risk", "Try next"]
+        } else if card.kind == "game" {
+            [
+                "The idea",
+                "How it plays",
+                "Biggest risk",
+                "Build this first",
+            ]
+        } else {
+            [
+                "The idea",
+                "How it works",
+                "Biggest risk",
+                "Build this first",
+            ]
+        };
+        labels
+            .into_iter()
+            .zip([&self.moment, &self.example, &self.risk, &self.next])
+            .filter(|(_, text)| !text.is_empty())
+            .map(|(label, text)| format!("{label} · {text}"))
+            .collect::<Vec<_>>()
+            .join("\n\n")
     }
 }
 
@@ -212,7 +227,11 @@ fn refuses(text: &str) -> bool {
 
 const JARGON: &str = "api apis backend frontend framework sdk runtime codebase refactor middleware endpoint endpoints json yaml sqlite postgres schema serialization boilerplate repo repository compiler binary async callback component components appkit uikit swiftui winui gtk electron tauri flutter dart react svelte javafx avalonia maui xaml kotlin compose godot unity bevy phaser haxe renpy lambda dynamodb kubernetes docker serverless ui ux mvp";
 
-const PUFF: [&str; 19] = [
+const MACHINES: &str = "windows linux macos ios android azure aws cloudflare software application interface database server deadlock algorithm node nodes user users";
+
+const PUFF: [&str; 21] = [
+    "high-stakes",
+    "stakes feel",
     "seamless",
     "effortless",
     "game-changer",
@@ -340,12 +359,33 @@ pub fn review(card: &Card, notes: &Notes, locale: &str) -> Vec<Problem> {
             format!("\"{word}\" is developer talk. Say what the person sees or does."),
         );
     }
-    let scene = words(&notes.moment);
+    // A short card is all premise. Talk of machines there means the idea got lost.
+    if card.blocks().is_some() {
+        for field in ["moment", "example"] {
+            if let Some(word) = words(notes.get(field))
+                .into_iter()
+                .find(|w| MACHINES.split(' ').any(|m| m == w) && !spoken.contains(w))
+            {
+                add(
+                    field,
+                    format!(
+                        "\"{word}\" is about the computer. Say what the person does and why it matters to them."
+                    ),
+                );
+            }
+        }
+    }
+    // One line leaves a short card few words to echo, so its first two notes count together.
+    let (needed, scene) = if card.blocks().is_some() {
+        (2, words(&format!("{} {}", notes.moment, notes.example)))
+    } else {
+        (3, words(&notes.moment))
+    };
     let shared = content(&source)
         .iter()
         .filter(|a| scene.iter().any(|b| same(a, b)))
         .count();
-    if shared < 3 && !notes.moment.is_empty() {
+    if shared < needed && !notes.moment.is_empty() {
         add(
             "moment",
             format!(
@@ -353,6 +393,11 @@ pub fn review(card: &Card, notes: &Notes, locale: &str) -> Vec<Problem> {
                 card.premise
             ),
         );
+    }
+    // The rest compares a worked example with the card's own test. Short cards leave the
+    // details open, so there is nothing to contradict.
+    if card.blocks().is_some() {
+        return found;
     }
     let missing: Vec<_> = numbers(&card.test)
         .into_iter()
@@ -452,7 +497,7 @@ pub fn annotate(
             list.join("\n")
         ));
     }
-    let text = format!("Written by {author}\n\n{}", notes.text());
+    let text = format!("Written by {author}\n\n{}", notes.text(card));
     if save(dir, &card.id, author, &text)? {
         Ok(())
     } else {
@@ -546,6 +591,35 @@ mod tests {
     }
 
     #[test]
+    fn a_short_card_only_asks_its_first_two_notes_to_stay_on_topic() {
+        let card = crate::Deck::new(
+            crate::Filter {
+                kind: "game".into(),
+                die: "d6".into(),
+                ..Default::default()
+            },
+            7,
+        )
+        .unwrap()
+        .at(0);
+        let parts = card.blocks().unwrap();
+        let note = |text: &str| Notes {
+            moment: "You are the smallest one there and want the scraps.".into(),
+            example: text.into(),
+            risk: "Nobody may care. Ask a friend to try it on paper.".into(),
+            next: "One place, three rivals and a way to win.".into(),
+            scene: "Two figures face each other across a table.".into(),
+        };
+        let found = reasons(
+            &card,
+            &note(&format!("{} and {}.", parts.theme, parts.rule)),
+        );
+        assert!(!found.contains("about anything"), "{found}");
+        let found = reasons(&card, &note("Bo sits down. Then Bo smiles."));
+        assert!(found.contains("about anything"), "{found}");
+    }
+
+    #[test]
     fn a_test_keeps_its_numbers() {
         let card = card("meeting-tax");
         let (_, mut notes) = cable();
@@ -570,8 +644,8 @@ mod tests {
         notes.risk = "Effortless.".into();
         let problems = review(&card, &notes, "en");
         assert_eq!(settle(&mut notes, &problems), Some(vec!["risk"]));
-        assert!(!notes.text().contains("Biggest risk"));
-        assert!(notes.text().contains("Worked example"));
+        assert!(!notes.text(&card).contains("Biggest risk"));
+        assert!(notes.text(&card).contains("Worked example"));
         notes.moment.clear();
         notes.next.clear();
         let problems = review(&card, &notes, "en");

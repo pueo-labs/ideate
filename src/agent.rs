@@ -24,6 +24,8 @@ const TOOLS: &[(&str, &str, &[&str])] = &[
             "tone",
             "era",
             "family",
+            "topic",
+            "runs",
             "scope",
             "die",
             "prefer",
@@ -46,6 +48,8 @@ const TOOLS: &[(&str, &str, &[&str])] = &[
             "tone",
             "era",
             "family",
+            "topic",
+            "runs",
             "scope",
             "die",
             "prefer",
@@ -74,6 +78,8 @@ const TOOLS: &[(&str, &str, &[&str])] = &[
             "tone",
             "era",
             "family",
+            "topic",
+            "runs",
             "scope",
             "die",
             "prefer",
@@ -105,6 +111,11 @@ fn tools() -> Value {
                 json!({"type":"integer","minimum":min,"maximum":max})
             } else if field == "start" {
                 json!({"type":"string","enum":START_OPTIONS})
+            } else if field == "runs" {
+                json!({"type":"string","enum":["local","cloud"]})
+            } else if field == "topic" {
+                let topics: Vec<_> = crate::engine::topics().into_iter().collect();
+                json!({"type":"string","enum":topics,"description":"What it is for"})
             } else {
                 json!({"type":"string","maxLength":128,"pattern":"^[a-z0-9][a-z0-9-]*(,[a-z0-9][a-z0-9-]*)*$"})
             };

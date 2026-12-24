@@ -2,6 +2,14 @@
 
 [Overview](../README.md) | [Roadmap](../ROADMAP.md) | [Hosted runs](https://github.com/pueo-labs/ideate/actions/workflows/ci.yml)
 
+## Short cards and one-switch AI on 2026-12-24
+
+- `ideate audit` with 100 cards and three seeds per filter found no writing problems. The earliest repeat was at card 41.
+- 140 new cards and 27 saved from the build before the change all validate against the [card schema](../schema/card-v1.json). The 27 still open unchanged.
+- On Windows, Ideate found an Ollama server on a non-standard port in about a second, and in a separate opt-in test started a second one itself and stopped it again. Finding a server on macOS and Linux is covered only by unit tests.
+- The model download is tested against a stand-in server. Nobody has run the real 9.5 GB download from the app.
+- Windows, all features: 102 tests. Without default features: 56. Formatting and lint are clean. Line coverage was 86.6% shortly before the last small edits.
+
 ## Matched deck and AI notes on 2026-12-24
 
 - Windows, all features: 85 tests. Without default features: 46. Formatting and lint are clean. Line coverage is 88.8%.

@@ -43,7 +43,9 @@ pub fn proofread(card: &Card) -> Vec<String> {
         ("first build", &card.slice),
         ("test", &card.test),
     ] {
-        if text.trim().is_empty() {
+        // Short cards leave the session and the reason to whoever fleshes them out.
+        let optional = matches!(name, "session" | "why") && card.blocks().is_some();
+        if text.trim().is_empty() && !optional {
             found.push(format!("{name} is empty"));
         }
         if text.contains(['{', '}']) {
@@ -75,7 +77,8 @@ pub fn proofread(card: &Card) -> Vec<String> {
         }
     }
     let length = card.premise.split_whitespace().count();
-    if length > 75 {
+    let most = if card.blocks().is_some() { 38 } else { 75 };
+    if length > most {
         found.push(format!("pitch runs to {length} words"));
     }
     found
@@ -242,6 +245,7 @@ mod tests {
         card.why = "Take a apple to the the {goal}.".into();
         card.slice = card.why.clone();
         card.product.clear();
+        card.engine = "0.1.3".into();
         let found = proofread(&card).join("\n");
         for clue in [
             "a apple",

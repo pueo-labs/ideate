@@ -10,10 +10,13 @@ use std::{
 const ORIGINAL_VERSION: &str = "0.1.0";
 const PREVIOUS_VERSION: &str = "0.1.1";
 const MIX_VERSION: &str = "0.1.2";
-const ENGINE_VERSION: &str = "0.1.3";
+const WOVEN_VERSION: &str = "0.1.3";
+const ENGINE_VERSION: &str = "0.1.4";
 mod deal;
+mod mash;
 mod mix;
 mod weave;
+pub use mash::{Blocks, topics, topics_for};
 pub use mix::face;
 
 const PRODUCTS: &str = include_str!("../catalog/products.json");
@@ -182,8 +185,34 @@ fn is_woven(catalog: &Catalog) -> bool {
     std::ptr::eq(catalog, &*WOVEN) || std::ptr::eq(catalog, &*WOVEN_CONSOLES)
 }
 
+/// The current deck. Its lists replace the authored ideas instead of adding to them.
+fn mashed() -> Catalog {
+    let base = woven();
+    let mut hash = Sha256::new();
+    hash.update(&base.digest);
+    for (name, source) in mash::SOURCES {
+        hash.update(name);
+        hash.update(source.replace("\r\n", "\n").trim_end().as_bytes());
+        hash.update([0]);
+    }
+    Catalog {
+        ideas: mash::places(),
+        rules: vec![],
+        by_id: BTreeMap::new(),
+        digest: format!("{:x}", hash.finalize()),
+    }
+}
+static MASHED: LazyLock<Catalog> = LazyLock::new(mashed);
+static MASHED_CONSOLES: LazyLock<Catalog> = LazyLock::new(|| with_consoles(mashed()));
+fn is_mashed(catalog: &Catalog) -> bool {
+    std::ptr::eq(catalog, &*MASHED) || std::ptr::eq(catalog, &*MASHED_CONSOLES)
+}
+
 fn expanded(catalog: &Catalog) -> bool {
-    is_woven(catalog) || std::ptr::eq(catalog, &*CURRENT) || std::ptr::eq(catalog, &*WITH_CONSOLES)
+    is_mashed(catalog)
+        || is_woven(catalog)
+        || std::ptr::eq(catalog, &*CURRENT)
+        || std::ptr::eq(catalog, &*WITH_CONSOLES)
 }
 
 fn has_products(catalog: &Catalog) -> bool {
@@ -217,9 +246,13 @@ fn previous() -> Catalog {
 static PREVIOUS: LazyLock<Catalog> = LazyLock::new(previous);
 static PREVIOUS_CONSOLES: LazyLock<Catalog> = LazyLock::new(|| with_consoles(previous()));
 fn edition(console: bool, digest: &str) -> Option<(&'static Catalog, &'static str)> {
+    let mashed = if console { &*MASHED_CONSOLES } else { &*MASHED };
+    if mashed.digest == digest {
+        return Some((mashed, ENGINE_VERSION));
+    }
     let woven = if console { &*WOVEN_CONSOLES } else { &*WOVEN };
     if woven.digest == digest {
-        return Some((woven, ENGINE_VERSION));
+        return Some((woven, WOVEN_VERSION));
     }
     let current = if console { &*WITH_CONSOLES } else { &*CURRENT };
     if current.digest == digest {
@@ -265,6 +298,12 @@ static ORIGINAL: LazyLock<Catalog> = LazyLock::new(|| {
 #[derive(Clone, Default, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(default, deny_unknown_fields)]
 pub struct Filter {
+    /// What it is for, such as `productivity` or `puzzle`.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub topic: String,
+    /// `local` keeps everything on the person's own machines. `cloud` asks for hosting.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub runs: String,
     #[serde(skip_serializing_if = "String::is_empty")]
     pub scope: String,
     #[serde(skip_serializing_if = "String::is_empty")]
@@ -330,6 +369,15 @@ impl Filter {
         if !matches!(self.scope.as_str(), "" | "quick" | "complex") {
             return Err("Choose quick or complex scope".into());
         }
+        if !matches!(self.runs.as_str(), "" | "local" | "cloud") {
+            return Err("Choose local or cloud".into());
+        }
+        if let Some(unknown) = values(&self.topic).find(|t| !topics().contains(t)) {
+            return Err(format!(
+                "Unknown topic {unknown}. Choose from {}",
+                topics().into_iter().collect::<Vec<_>>().join(", ")
+            ));
+        }
         if values(&self.prefer)
             .chain(values(&self.favorites))
             .chain(values(&self.exclude))
@@ -344,6 +392,7 @@ impl Filter {
             return Err("Choose d6 or d20".into());
         }
         for s in [
+            &self.topic,
             &self.prefer,
             &self.favorites,
             &self.exclude,
@@ -375,6 +424,8 @@ impl Filter {
     pub fn matches(&self, r: &Route) -> bool {
         (matches!(self.era.as_str(), "" | "mixed") || r.legacy() == (self.era == "retro"))
             && allows(&self.stack, &r.id)
+            && (self.runs.is_empty()
+                || (self.runs == "cloud") == r.capabilities.iter().any(|c| c == "managed"))
             && r.kinds.iter().any(|k| allows(&self.kind, k))
             && r.languages.iter().any(|l| allows(&self.language, l))
             && values(&self.platform).all(|p| r.targets.iter().any(|t| p == t))
@@ -548,7 +599,7 @@ impl Card {
         let Some((catalog, _)) = edition(self.filter.requests_consoles(), &self.catalog) else {
             return (&self.premise, None);
         };
-        if let Some(parts) = mix::split(self).or_else(|| weave::split(self)) {
+        if let Some(parts) = self.parts() {
             return parts;
         }
         if !self.variation.is_empty()
@@ -562,6 +613,20 @@ impl Card {
         } else {
             (&self.premise, None)
         }
+    }
+
+    fn parts(&self) -> Option<(&str, Option<&str>)> {
+        if self.engine == ENGINE_VERSION {
+            return mash::split(self);
+        }
+        mix::split(self).or_else(|| weave::split(self))
+    }
+
+    /// Form, theme, rule and limit, for cards dealt from the current lists.
+    pub fn blocks(&self) -> Option<Blocks> {
+        (self.engine == ENGINE_VERSION)
+            .then(|| mash::blocks(self))
+            .flatten()
     }
 
     /// What someone does, whatever the setting. Two cards that share this feel alike.
@@ -592,6 +657,9 @@ impl Card {
 
     pub fn markdown(&self) -> String {
         let (concept, twist) = self.concept();
+        if self.engine == ENGINE_VERSION {
+            return self.brief(concept, twist);
+        }
         let mut pitch = concept.to_owned();
         if !self.product.is_empty() {
             pitch.push_str(&format!("\n\n## Full experience\n\n{}", self.product));
@@ -624,6 +692,34 @@ impl Card {
             self.route.limits.join(" "),
             self.route.test,
             self.route.sources.join("\n\n"),
+            self.seed,
+            self.index,
+            self.id
+        )
+    }
+    /// A short card gets a short brief. Working out the details is the reader's job.
+    fn brief(&self, concept: &str, limit: Option<&str>) -> String {
+        let limit = limit.map_or_else(String::new, |l| format!("\n\nLimit: {l}"));
+        format!(
+            "# {}{}\n\n{concept}{limit}\n\nAt its core: {}\n\n{} · {} · {} · {}\n\n## Start here\n\n{}\n\nYou'll know it works when: {}\n\n## Stack\n\n{} on {} using {}. {}\n\nRequirements: {}\n\nLimits: {}\n\nPlatform test: {}\n\n## Sources to recheck before building\n\n{}\n\n{}\n\nSeed {} / index {} / {}\n",
+            self.title,
+            if self.shiny { " [Shiny]" } else { "" },
+            self.lens,
+            display_name(&self.tone),
+            display_name(&self.kind),
+            display_name(&self.platform),
+            display_name(&self.language),
+            self.slice,
+            self.test,
+            display_name(&self.language),
+            display_name(&self.platform),
+            self.route.id,
+            self.route.capabilities.join(", "),
+            self.route.requires.join(" "),
+            self.route.limits.join(" "),
+            self.route.test,
+            self.route.sources.join("\n\n"),
+            self.start,
             self.seed,
             self.index,
             self.id
@@ -673,6 +769,7 @@ pub struct Deck {
     key: u64,
     composed: bool,
     weave: Option<weave::Schedule>,
+    mash: Option<mash::Schedule>,
     receipt: u64,
     engine: &'static str,
     catalog: &'static Catalog,
@@ -680,9 +777,9 @@ pub struct Deck {
 impl Deck {
     pub fn new(filter: Filter, seed: u64) -> Result<Self, String> {
         let digest = if filter.requests_consoles() {
-            &WOVEN_CONSOLES.digest
+            &MASHED_CONSOLES.digest
         } else {
-            &WOVEN.digest
+            &MASHED.digest
         };
         Self::for_catalog(filter, seed, digest)
     }
@@ -696,6 +793,10 @@ impl Deck {
         }
         if !expanded(catalog) && (!filter.favorites.is_empty() || !filter.exclude.is_empty()) {
             return Err("Category preferences require the new catalog".into());
+        }
+        let mashed = is_mashed(catalog);
+        if !mashed && !(filter.topic.is_empty() && filter.runs.is_empty()) {
+            return Err("Topics require the current catalog".into());
         }
         let current_routes = has_products(catalog);
         let mut pool = vec![];
@@ -715,9 +816,11 @@ impl Deck {
                 allows(&filter.tone, &i.tone)
                     && allows(&filter.family, &i.family)
                     && !values(&filter.exclude).any(|e| e == i.family)
-                    && (filter.scope.is_empty()
+                    && (mashed
+                        || filter.scope.is_empty()
                         || (filter.scope == "complex") == COMPLEX.contains(i.id.as_str()))
                     && i.fits(r)
+                    && (!mashed || mash::serves(i, &r.targets, &filter))
             }) {
                 if i.kinds()
                     .iter()
@@ -757,7 +860,7 @@ impl Deck {
             ..filter.clone()
         };
         let key = make_key(&ORIGINAL.digest, ORIGINAL_VERSION, &base);
-        let order = if matches!(engine, ENGINE_VERSION | MIX_VERSION) {
+        let order = if matches!(engine, ENGINE_VERSION | WOVEN_VERSION | MIX_VERSION) {
             let mut plan = deal::plan(&pool, key);
             if !filter.favorites.is_empty() {
                 deal::prioritize(&mut plan, &pool, &filter.favorites);
@@ -780,7 +883,9 @@ impl Deck {
             )
         };
         let weave = is_woven(catalog).then(|| weave::Schedule::new(&order, key));
+        let mash = mashed.then(|| mash::Schedule::new(&order, &pool, &filter, key));
         Ok(Self {
+            mash,
             catalog,
             weave,
             order,
@@ -1065,15 +1170,19 @@ impl Deck {
                 start: format!("Started with {start} · {first}"),
                 shiny: self.shiny(index),
             };
+            // A short deck repeats places within one hand of ten.
+            let len = self.order.len().max(1) as u64;
+            let visit = if len < 10 {
+                index / 10 * 10u64.div_ceil(len) + visits[i.id.as_str()] - 1
+            } else {
+                index / len
+            };
+            let extra = start == "constraint" || face(self.seed, index, f.die == "d20") > 4;
+            if let Some(schedule) = &self.mash {
+                schedule.compose(&mut card, f, visit, start, extra);
+                return card;
+            }
             if let Some(schedule) = &self.weave {
-                // A short deck repeats settings within one hand of ten.
-                let len = self.order.len() as u64;
-                let visit = if len < 10 {
-                    index / 10 * 10u64.div_ceil(len) + visits[i.id.as_str()] - 1
-                } else {
-                    index / len
-                };
-                let extra = start == "constraint" || face(self.seed, index, f.die == "d20") > 4;
                 schedule.compose(&mut card, visit, start, extra);
             } else if self.composed {
                 mix::compose(
@@ -1163,7 +1272,7 @@ mod tests {
                 "{kind}"
             );
             if kind.is_empty() {
-                assert_eq!(n, 150);
+                assert_eq!(n, 100);
                 for ten in cards.chunks(10) {
                     assert_eq!(ten.iter().filter(|c| c.route.legacy()).count(), 1);
                     for (tone, count) in [("grounded", 3), ("twisted", 5), ("wild", 2)] {
@@ -1213,7 +1322,7 @@ mod tests {
             assert_eq!(card.route.id, "unity-console");
             assert_eq!(card.kind, "game");
             assert!(card.markdown().contains("platform-holder approval"));
-            assert_ne!(card.catalog, WOVEN.digest.as_str());
+            assert_ne!(card.catalog, MASHED.digest.as_str());
             card.validate().unwrap();
         }
     }
@@ -1297,7 +1406,7 @@ mod tests {
             }
             assert!(!rule.ideas.is_empty() && !rule.rule.is_empty() && !rule.test.is_empty());
         }
-        let d = Deck::new(Filter::default(), 42).unwrap();
+        let d = Deck::for_catalog(Filter::default(), 42, &WOVEN.digest).unwrap();
         assert_eq!(ids, d.pool.iter().map(|(i, _)| i.id.as_str()).collect());
         let mut count = 0;
         for (i, r) in d.pool {

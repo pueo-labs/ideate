@@ -1,0 +1,224 @@
+# What gets built. A reader should know what kind of thing it is from the name alone.
+# family | name | topics and +traits | devices | size | first build
+# Devices are any, or a list from phone, desktop, web, console, retro, tv and watch. !tv means anything but a TV.
+
+arcade | racing game | action,sports +move +race | any | quick | One track, one rival and the rule.
+arcade | endless runner | action +move +race | any | quick | One lane, two obstacles and the rule.
+arcade | bullet hell shooter | action +move | any | big | One enemy pattern and a ship to dodge it.
+arcade | pinball table | action,sports +score | any | quick | One table, two flippers and three targets.
+arcade | rhythm game | action,music +score | any | quick | One short song with taps on the beat.
+arcade | fishing game | cozy,sports +move | any | quick | One pond, one line and four things to catch.
+arcade | skateboarding game | action,sports +move +race | any | big | One ramp, one trick and a way to fall.
+arcade | brick breaker | action,puzzle +score | any | quick | One paddle, one ball and a single wall.
+arcade | space shooter | action +move | any | quick | One ship, one wave and one weapon.
+arcade | downhill skiing game | sports,action +move +race | any | quick | One slope, a few trees and a finish.
+arcade | catching game | cozy,action +score | any | quick | One catcher and three things that fall.
+arcade | platformer | action +move +race | any | big | One screen, five ledges and an exit.
+arcade | beat 'em up | action +move | any | big | One street, one opponent and two moves.
+arcade | lunar lander | action,puzzle +move | any | quick | One ship, one landing pad and limited fuel.
+arcade | juggling game | action,sports +score | any | quick | Three objects and two hands.
+arcade | delivery game | action,cozy +move +race | any | quick | Three stops and one very fragile parcel.
+arcade | tilt game | action,puzzle +move +race | phone | quick | One tray to tilt and one thing to keep on it.
+arcade | swipe fighter | action +move | phone | quick | One opponent and three swipes.
+arcade | one-thumb game | action +score | phone,watch | quick | One tap, one hold and one obstacle.
+arcade | couch party game | social,action +score | console,desktop,tv | big | One round for two people on one screen.
+arcade | twin-stick shooter | action +move | console,desktop | big | One arena, one enemy and two sticks.
+arcade | dodgeball game | sports,action +move | !watch | big | One court, two players and three balls.
+arcade | dance game | music,action +score | !watch | quick | Four moves set to one loop.
+arcade | hide-and-seek chase | action,cozy +move +race | any | quick | One yard, one seeker and six hiding places.
+
+grid | dungeon crawler | strategy,action +place +foes +turns | any | big | Three rooms, one monster and one door.
+grid | roguelike | strategy,action +place +foes +turns | any | big | One floor that is different every time.
+grid | tile-matching game | puzzle,cozy | any | quick | A six by six board and three kinds of tile.
+grid | block-pushing puzzle | puzzle +place +turns | any | quick | One room, two blocks and two marks.
+grid | tactics game | strategy +foes +turns | any | big | An eight by eight board with two pieces a side.
+grid | stealth game | strategy,puzzle +place +foes +turns | any | quick | One corridor, one guard and one exit.
+grid | snake game | action,puzzle +place | any | quick | One snake, one board and one thing to eat.
+grid | maze game | puzzle +place | any | quick | One maze that fits on a single screen.
+grid | tower defense game | strategy +foes +place | any | big | One path, one tower and one kind of visitor.
+grid | minefield game | puzzle +place +turns | any | quick | An eight by eight field with six surprises.
+grid | card battler | strategy +foes +turns | any | big | Ten cards, one opponent and no shop.
+grid | farming sim | cozy,simulation +place +turns | any | big | Nine plots, two crops and one season.
+grid | city builder | strategy,simulation +place +turns | any | big | Sixteen lots and three buildings.
+grid | board game | strategy,social +foes +turns | any | quick | One board, two players and one kind of move.
+grid | sliding puzzle | puzzle | any | quick | Nine tiles and one empty space.
+grid | falling-block game | puzzle,action | any | quick | Three shapes and a narrow well.
+grid | exploration game | cozy +place +turns | any | big | Twelve squares and one thing worth finding.
+grid | treasure hunt | puzzle,cozy +place +turns | any | quick | One map, one clue and somewhere to dig.
+grid | shopkeeping game | cozy,simulation | any | big | One counter, three goods and two customers.
+grid | escape game | puzzle +place +turns | any | quick | One room, one locked door and four objects.
+grid | word game | puzzle,learning | phone,desktop,web | quick | One board and fifty words.
+grid | daily puzzle | puzzle,cozy | phone,desktop,web | quick | One puzzle a day, with seven made by hand.
+grid | solitaire | puzzle,cozy +turns | any | quick | One deck, one layout and one way to win.
+grid | pet sim | cozy,simulation | any | big | One creature with two needs and a mood.
+
+spatial | marble maze | puzzle,action | any | quick | One board, one marble and three holes.
+spatial | stacking game | puzzle,cozy +things | any | quick | Six odd shapes and a small table.
+spatial | mini golf course | sports,cozy | any | quick | One hole with one good trick in it.
+spatial | 3D platformer | action | any | big | One room with five ledges.
+spatial | walking sim | cozy,story | any | big | One place you can cross in two minutes.
+spatial | climbing game | action,sports | any | big | One wall, eight holds and two hands.
+spatial | demolition game | action,puzzle +things | any | quick | One wall, one tool and one thing to spare.
+spatial | bridge builder | puzzle,simulation +things | any | quick | One gap, ten planks and something heavy.
+spatial | packing puzzle | puzzle,cozy +things | any | quick | One box and seven things that nearly fit.
+spatial | flying game | action,cozy | any | big | One small sky with four things to pass.
+spatial | first-person puzzle | puzzle | any | big | Two rooms and one idea.
+spatial | furniture-moving game | puzzle,cozy +things | any | quick | One sofa, one doorway and two people.
+spatial | hide-and-seek game | social,cozy | any | quick | One room and ten places to hide.
+spatial | escape room | puzzle +things | any | big | One room, three locks and no keys in sight.
+spatial | model railway | cozy,simulation +things | any | quick | Ten pieces of track and one train.
+spatial | photography game | cozy | any | quick | One scene and three pictures worth taking.
+spatial | crane game | action,puzzle +things | any | quick | One claw and a pile of prizes.
+spatial | building toy | cozy,creative +things | any | quick | Four kinds of brick and no instructions.
+
+narrative | visual novel | story | any | big | One scene, two characters and three choices.
+narrative | text adventure | story,puzzle | any | quick | Three rooms and one stubborn object.
+narrative | dating sim | story,social | any | big | One date, two moods and an awkward pause.
+narrative | detective game | story,puzzle +case | any | big | One crime, three suspects and one bad alibi.
+narrative | courtroom drama | story,strategy +case | any | big | One charge, one witness and one chance to object.
+narrative | radio play | story | any | quick | One scene you could follow with your eyes shut.
+narrative | group chat mystery | story,puzzle +case | any | quick | One chat, four people and a missing message.
+narrative | letter-writing game | story,cozy | any | quick | Three letters and two very different replies.
+narrative | interview game | story +case | any | quick | One guest, six questions and time for three.
+narrative | bedtime story | story,cozy | any | quick | One story that changes in two places.
+narrative | negotiation game | story,strategy | any | quick | Two sides, one table and one thing they both want.
+narrative | soap opera | story,social | any | big | One episode with a secret in it.
+narrative | story RPG | story,action | any | big | One companion, one road and one hard choice.
+narrative | ghost story | story | any | quick | One house, one night and two ways out.
+narrative | choose-your-path comedy | story,cozy | any | quick | One bad day with six turns.
+narrative | life sim | story,simulation | any | big | One week and nowhere near enough evenings.
+
+utility | to-do list | productivity +items | !tv | quick | Add one thing, finish it, and see the rule happen.
+utility | daily planner | productivity +items | any | quick | One day with five things in it.
+utility | focus timer | productivity | any | quick | One timer, one finish and what comes after.
+utility | meeting planner | productivity,social +items +people | !tv | big | One meeting, four people and one clash.
+utility | project board | productivity +items | !tv | big | One project with six cards.
+utility | note keeper | productivity,learning +items | !tv | quick | Write three notes, then find one again.
+utility | reminder app | productivity,home +items | !tv | quick | One reminder, kept or missed.
+utility | journal | health,hobby +items | !tv | quick | Three entries and a way back to the first.
+utility | habit tracker | health,productivity +items | any | quick | One habit over seven days.
+utility | sleep log | health +items | !tv | quick | One week of nights.
+utility | mood diary | health +items | !tv | quick | Seven days, one tap each.
+utility | workout planner | health,hobby +items | any | big | One workout with five exercises.
+utility | shopping list | home +items | !tv | quick | Ten things and one shop.
+utility | meal planner | home,health +items | any | quick | Three dinners and what they share.
+utility | recipe box | home,hobby +items | any | big | Three recipes you already cook.
+utility | chore chart | home,social +items +people | any | quick | Two people and four chores.
+utility | home inventory | home +items | !tv | big | One drawer, fully listed.
+utility | plant care app | home,hobby +items | any | quick | Two plants with different needs.
+utility | budget tracker | money +items | any | quick | One week of spending typed in by hand.
+utility | bill splitter | money,social +items +people | !tv | quick | One dinner and three people.
+utility | savings jar | money | !tv | quick | One goal and one way to add to it.
+utility | subscription tracker | money +items | !tv | quick | Five subscriptions with real dates.
+utility | flashcard deck | learning +items | any | quick | Ten cards and one round.
+utility | language phrasebook | learning,travel +items | !tv | quick | Twelve phrases you would really say.
+utility | reading list | learning,hobby +items | any | quick | Six things you honestly mean to read.
+utility | practice log | learning,hobby +items | !tv | quick | Five short sessions of one skill.
+utility | packing list | travel +items | !tv | quick | One trip, one bag and fifteen things.
+utility | trip planner | travel,social +items | any | big | One weekend with three stops.
+utility | travel diary | travel,hobby +items | !tv | quick | One day away with four stops.
+utility | gift tracker | social,money +items | !tv | quick | Three people and one birthday soon.
+utility | birthday calendar | social +items | any | quick | Five birthdays and what happens on one.
+utility | group decision maker | social +items +people | any | quick | Three people and four options.
+utility | collection catalog | hobby +items | any | big | Ten things from a collection you have.
+utility | lock screen widget | productivity,health | phone | quick | One widget with one number or word on it.
+utility | camera notebook | productivity,learning +items | phone | quick | Take a photo, add a line, find it later.
+utility | walking companion | health,travel | phone | quick | One walk around the block.
+utility | menu bar app | productivity | desktop | quick | One icon, one menu and one useful line.
+utility | clipboard manager | productivity +items | desktop | quick | The last ten things you copied.
+utility | quick launcher | productivity +items | desktop | quick | Open three things without the mouse.
+utility | screenshot organizer | productivity +items | desktop | quick | One messy folder of twenty screenshots.
+utility | desktop companion | productivity,hobby | desktop | quick | One small character with two moods.
+utility | new tab page | productivity | web | quick | One page that is worth opening.
+utility | dashboard | productivity,home +items | desktop,web,tv | big | Three numbers you would check anyway.
+
+data | log viewer | developer +items +history | any | quick | One real log and the first thing worth seeing.
+data | file comparer | developer,files +items +history | any | quick | Two versions of one file.
+data | duplicate finder | files +items +match +changes | any | quick | One folder with three known duplicates.
+data | spreadsheet checker | data +items +match +changes | any | quick | One CSV with four planted mistakes.
+data | name matcher | data +items +match +changes | any | quick | Twenty names spelled several ways.
+data | folder tidier | files +items +match +changes | any | quick | One messy folder, with nothing moved until you agree.
+data | bulk renamer | files +items +changes | any | quick | Ten files and one pattern.
+data | backup checker | files +items +history | any | big | One folder, one backup and one missing file.
+data | timeline builder | data,learning +items +history | any | quick | Ten dated lines in one text file.
+data | report writer | data +items | any | quick | One CSV turned into half a page.
+data | code search tool | developer +items +match | any | big | One small repository and one question.
+data | commit history reader | developer +items +history | any | quick | The last thirty commits of one project.
+data | dependency map | developer +items | any | big | One project and everything it leans on.
+data | config checker | developer +items +changes +history | any | quick | One settings file with two errors in it.
+data | test failure sorter | developer +items +history | any | quick | One failing run with ten failures.
+data | data cleaner | data +items +match +changes | any | big | One untidy column.
+data | personal archive search | files,learning +items +match | any | big | One folder of notes and one half-remembered line.
+data | disk space explorer | files +items | any | quick | One drive and its five biggest surprises.
+
+service | booking system | community,business +turns +people | any | big | One room and three people who want it.
+service | waitlist | community,business +turns +people | any | quick | One free place and five people waiting.
+service | lending library | community +turns +people | any | big | Four things to borrow and two members.
+service | volunteer schedule | community +turns +people | any | big | Three shifts and four volunteers.
+service | sign-up sheet | community +turns +people | any | quick | One event with six places.
+service | lost and found | community +people | any | quick | Two lost things and one that turned up.
+service | group reminder | community +people | any | quick | One reminder sent to three people.
+service | voting service | community,business +people | any | quick | One question and five voters.
+service | shared inbox | business +people +reports | any | big | Three messages and two people answering.
+service | help desk | business +people +reports | any | big | One question, from asked to answered.
+service | skill swap | community +turns +people | any | quick | Four people with something to teach.
+service | meetup matchmaker | community +people | any | quick | Six people and two good pairs.
+service | alert router | developer +people +reports | any | quick | Two alerts and one person who can sleep.
+service | job queue | developer,business +turns | any | big | Three jobs, one of which fails.
+service | status page | developer,business | any | quick | One thing that works and one that doesn't.
+service | event calendar | community +turns +people | any | quick | One month with four events.
+service | feedback box | business,community +people +reports | any | quick | Three messages and one reply.
+service | approval system | business +people | any | quick | One request that needs two people.
+service | tool shed tracker | community +turns +people | any | quick | Five tools and one that is late.
+service | carpool organizer | community +turns +people | any | big | Two cars, five people and one route.
+
+device | desk light | desk | any | quick | One light, one button and the rule.
+device | kitchen timer | home | any | quick | One button and one length of time.
+device | one-button game | toy | any | quick | One round that takes ten seconds.
+device | pocket buzzer | toy | any | quick | One button and one buzz.
+device | bedside box | home | any | quick | One light that changes once a night.
+device | reaction tester | toy | any | quick | One light and one press.
+device | shelf ornament | home,toy | any | quick | One light that does something now and then.
+device | party game box | toy | any | big | One box passed between three people.
+device | pocket metronome | desk | any | quick | One steady blink you can change.
+device | desk pet | desk,toy | any | big | One creature made of two lights and a button.
+device | decision box | desk,toy | any | quick | One press and one answer.
+device | break reminder | desk | any | quick | One long wait and one gentle nudge.
+device | puzzle box | toy | any | big | One pattern that opens it.
+device | night light | home | any | quick | One slow light and one button.
+device | meeting timer | desk | any | quick | Five minutes and an ending nobody can miss.
+device | kids' chore box | home | any | quick | One job, one button and one reward light.
+
+sketch | drawing app | creative | any | quick | One canvas, one pen and the rule.
+sketch | pixel editor | creative | any | quick | A sixteen by sixteen canvas and four colors.
+sketch | pattern maker | creative | any | quick | One tile that repeats.
+sketch | flipbook | creative | any | quick | Eight frames and a play button.
+sketch | comic maker | creative,story | any | big | Three panels and one speech bubble.
+sketch | stamp maker | creative,hobby | any | quick | One stamp in one color.
+sketch | poster maker | creative | any | big | One poster with six words on it.
+sketch | map maker | creative,story | any | big | One island with four places.
+sketch | palette finder | creative | any | quick | Five colors from one starting color.
+sketch | coloring book | creative,cozy | any | quick | One page and six colors.
+sketch | handwriting trainer | creative,learning | any | quick | Four letters, traced and then not.
+sketch | logo sketcher | creative,business | any | quick | One shape shown at three sizes.
+sketch | doodle diary | creative,hobby | any | quick | One small box to fill each day.
+sketch | collage maker | creative,hobby | any | big | Five scraps you can move and tear.
+sketch | sticker maker | creative,social | any | quick | One drawing with a cut line round it.
+sketch | storyboard tool | creative,story | any | big | Six frames and one line under each.
+
+audio | drum machine | music +play | any | quick | Four sounds and eight steps.
+audio | synth | music +play | any | big | One voice and three knobs.
+audio | loop recorder | music +play | any | quick | Record one loop and hear it come round.
+audio | voice memo app | productivity,hobby +items | any | quick | Record one memo and find it again.
+audio | metronome | music,learning +play | any | quick | One beat you can speed up.
+audio | soundboard | hobby,social +items | any | quick | Six buttons and six sounds.
+audio | ear trainer | music,learning +play | any | quick | Two notes and one question.
+audio | sampler | music +items +play | any | big | One recorded sound on eight keys.
+audio | practice recorder | music,learning +play | any | quick | Two takes of the same eight bars.
+audio | field recorder | hobby,travel +items | any | quick | One minute from outside your door.
+audio | mixtape maker | music,social +items | any | quick | Four clips in an order that matters.
+audio | white noise machine | health,home | any | quick | Two sounds and a balance between them.
+audio | podcast editor | creative | any | big | Two minutes of talk with one cut.
+audio | song sketchbook | music +items +play | any | quick | Hum one idea and name it.
+audio | tuner | music | any | quick | One string and one clear answer.
+audio | audio diary | hobby,health +items | any | quick | Thirty seconds a day for a week.

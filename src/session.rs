@@ -46,14 +46,23 @@ const SEARCH: u64 = 400;
 
 /// How a card relates to the one before it, for the notice after "More like this".
 pub fn relation(before: &Card, after: &Card) -> &'static str {
+    let short = before.blocks().is_some() && after.blocks().is_some();
     if before.activity() == after.activity() {
-        "The same activity, somewhere else"
+        if short {
+            "The same rule, with a different theme"
+        } else {
+            "The same activity, somewhere else"
+        }
     } else if before.family == after.family
         && before.idea.contains('+')
         && after.idea.contains('+')
         && before.setting() == after.setting()
     {
-        "The same setting, something else to do"
+        if short {
+            "The same theme, with a different rule"
+        } else {
+            "The same setting, something else to do"
+        }
     } else {
         "Another from the same family"
     }
@@ -468,6 +477,6 @@ mod tests {
                 }
             }
         }
-        assert!(followed.contains("The same setting, something else to do"));
+        assert!(followed.contains("The same theme, with a different rule"));
     }
 }

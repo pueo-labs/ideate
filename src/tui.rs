@@ -193,8 +193,16 @@ impl View {
             for (index, block) in [
                 format!("{mark}{}  /  {}", c.title, c.tone),
                 c.concept().0.to_owned(),
-                format!("For   {}", c.user),
-                format!("Why   {}", c.why),
+                if c.user.is_empty() {
+                    String::new()
+                } else {
+                    format!("For   {}", c.user)
+                },
+                if c.why.is_empty() {
+                    c.lens.clone()
+                } else {
+                    format!("Why   {}", c.why)
+                },
                 c.concept()
                     .1
                     .map(|twist| format!("Twist   {twist}"))
@@ -206,7 +214,11 @@ impl View {
                     c.language, c.platform, c.route.id
                 ),
                 c.start.clone(),
-                c.lens.clone(),
+                if c.why.is_empty() {
+                    String::new()
+                } else {
+                    c.lens.clone()
+                },
                 format!("Requires   {}", c.route.requires.join(" ")),
                 format!("Limits   {}", c.route.limits.join(" ")),
                 format!("Verify   {}", c.route.test),

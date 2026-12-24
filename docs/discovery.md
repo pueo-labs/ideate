@@ -9,10 +9,10 @@ Product design and experiments. See [implemented behavior](architecture.md) for 
 | What you want | Where to start |
 | --- | --- |
 | Browse for fun | Read the pitch, then vote. First-run setup closes on a vote or Done. |
-| Find a project you can build | Pin a platform and scope in Advanced. Pick a specific machine in Retro games. |
+| Find a project you can build | Open Advanced. Choose a kind, what it's for, a platform and whether it runs locally. Pick a specific machine in Retro games. |
 | See more of a subject | Choose Settings > Rolls. Favorite moves a category forward. Exclude removes it from future rolls. Neither changes a card already on screen. |
 | Keep a collection | Save a backup under Collection > Backups. To merge one, drop its file or paste its path and select Import likes. |
-| Explore an idea locally | The AI button opens model and image controls. Documentation lookup is a separate online choice. |
+| Take an idea further | Turn AI on. It connects to a local model by itself and writes below the card. Documentation lookup is a separate online choice. |
 
 ![First-run controls above a live pitch](screenshots/first-run.png)
 

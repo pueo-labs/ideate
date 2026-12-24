@@ -2,11 +2,27 @@
 
 December 23, 2026. [Generator](../../src/engine.rs) | [Catalog](../../catalog/README.md) | [Model setup](../models.md)
 
+## Short cards, 2026-12-24
+
+The matched deck below fixed poor pairings and left a bigger problem. Cards were long, very specific and sometimes unclear about what they were. One reader answered a game card with "how is that a game?"
+
+The new deck joins a form, a theme and a rule in one sentence. [Why it is built this way](generators.md). It was corrected by dealing and reading several hundred cards, with the last two rounds covering about 260.
+
+| Last problems found | Fix |
+| --- | --- |
+| Voice memo apps filled half of a productivity deal | Families get room in proportion to what fits |
+| A metronome you search by humming, turns in a snake game | Rules now name what a form has to have |
+| A group vote for the last person on Earth | The last four people on Earth |
+| "The controls swap every time you score. There is no score." | The score is never shown |
+| "The whole thing works by text message. It still makes sense printed on paper." | It still makes sense read out loud |
+
+This was one reader who also worked on the lists, so it shows that known faults were removed. It does not show that people like the cards.
+
 ## Matched deck, 2026-12-24
 
 The previous generator could pair any setting in a family with any activity. Reading its cards turned up the same complaint again and again: each half was fine, and they had nothing to do with each other. It also copied the pitch into the reason on every mixed card in a sample of 2,700.
 
-The new deck tags both halves and was corrected over several rounds of dealing and reading.
+That deck tagged both halves and was corrected over several rounds of dealing and reading.
 
 | Round | Cards read | Poor fits |
 | --- | ---: | ---: |

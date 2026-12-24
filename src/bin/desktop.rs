@@ -314,7 +314,7 @@ fn main() -> eframe::Result {
             .with_min_inner_size([420., 380.]),
         ..Default::default()
     };
-    eframe::run_native(
+    let result = eframe::run_native(
         "Ideate",
         options,
         Box::new(move |cc| {
@@ -362,9 +362,17 @@ fn main() -> eframe::Result {
             if let Err(error) = app.restore_appearance(&cc.egui_ctx) {
                 app.notice = format!("Could not restore appearance. {error}");
             }
+            #[cfg(feature = "local-ai")]
+            if app.local.wanted {
+                let card = app.session.current.id.clone();
+                app.local.connect(&cc.egui_ctx, Some(card));
+            }
             Ok(Box::new(app))
         }),
-    )
+    );
+    #[cfg(feature = "local-ai")]
+    ideate::connect::stop();
+    result
 }
 
 #[derive(Default, Clone, Copy, PartialEq)]
@@ -421,6 +429,9 @@ struct Appearance {
     wide: bool,
     #[serde(default)]
     influence: bool,
+    /// AI was on when the app closed, so connect again next time.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    ai: bool,
     // Read old profiles without keeping the retired switch.
     #[serde(default, skip_serializing, rename = "smoke")]
     legacy_smoke: bool,
@@ -745,17 +756,21 @@ fn shiny(ui: &mut Ui) {
 }
 
 fn details(ui: &mut Ui, card: &Card) {
-    if !card.lens.trim().is_empty() {
+    let short = card.blocks().is_some();
+    if !short && !card.lens.trim().is_empty() {
         ui.strong("Creative lens");
         ui.label(&card.lens);
     }
     for (heading, text) in [
         ("Who it's for", &card.user),
         ("Why it works", &card.why),
-        ("First build", &card.slice),
-        ("Try it", &card.test),
+        ("Start here", &card.slice),
+        ("You'll know it works when", &card.test),
         ("Platform check", &card.route.test),
     ] {
+        if text.trim().is_empty() {
+            continue;
+        }
         ui.strong(heading);
         ui.label(text);
     }
@@ -802,8 +817,28 @@ fn pitch(ui: &mut Ui, card: &Card, compact: bool) {
     });
     let large = !compact && ui.available_width() > 480.;
     ui.label(headline(ui, &card.title, if large { 40. } else { 24. }));
+    let size = if compact { 15. } else { 20. };
+    // The title already says what it is and where. The rule is the news.
+    if let Some(parts) = card.blocks() {
+        let mut rule = parts.rule.to_owned();
+        rule[..1].make_ascii_uppercase();
+        ui.label(RichText::new(format!("{rule}.")).size(size));
+        ui.add_space(6.);
+        ui.weak(&card.lens)
+            .on_hover_text("What the setting and the rule have in common");
+        if let Some(limit) = parts.limit {
+            ui.add_space(6.);
+            ui.label(RichText::new(format!("Limit · {limit}")).italics());
+        }
+        if !compact {
+            ui.add_space(20.);
+        } else if show_more(ui, ("build", &card.id), "Build details and sources") {
+            details(ui, card);
+        }
+        return;
+    }
     let (concept, twist) = card.concept();
-    ui.label(RichText::new(concept).size(if compact { 15. } else { 20. }));
+    ui.label(RichText::new(concept).size(size));
     if !card.product.is_empty() {
         ui.add_space(6.);
         ui.label(RichText::new(&card.product).size(if compact { 14. } else { 16. }));
@@ -964,6 +999,28 @@ fn filters(ui: &mut Ui, draft: &mut Filter) -> bool {
             let catalog = routes();
             picker(
                 ui,
+                "Kind",
+                &mut draft.kind,
+                catalog.iter().flat_map(|r| &r.kinds).map(String::as_str),
+                false,
+            );
+            picker(
+                ui,
+                "What it's for (any)",
+                &mut draft.topic,
+                ideate::topics_for(&draft.kind),
+                true,
+            );
+            picker(
+                ui,
+                "Platforms (all)",
+                &mut draft.platform,
+                catalog.iter().flat_map(|r| &r.targets).map(String::as_str),
+                true,
+            );
+            picker(ui, "Runs", &mut draft.runs, ["local", "cloud"], false);
+            picker(
+                ui,
                 "Start with",
                 &mut draft.start,
                 ["name", "stack", "platform", "language", "constraint"],
@@ -1001,20 +1058,6 @@ fn filters(ui: &mut Ui, draft: &mut Filter) -> bool {
                     "sketch",
                 ],
                 false,
-            );
-            picker(
-                ui,
-                "Kind",
-                &mut draft.kind,
-                catalog.iter().flat_map(|r| &r.kinds).map(String::as_str),
-                false,
-            );
-            picker(
-                ui,
-                "Platforms (all)",
-                &mut draft.platform,
-                catalog.iter().flat_map(|r| &r.targets).map(String::as_str),
-                true,
             );
             picker(
                 ui,
@@ -1106,7 +1149,11 @@ mod local_panel {
     use super::*;
     use std::sync::mpsc::{self, Receiver, TryRecvError};
 
+    use ideate::connect::{Link, STARTER, STARTER_SIZE, Trouble};
+
     enum Reply {
+        Connected(Result<Link, Trouble>),
+        Downloaded(Result<(), String>),
         Models(Vec<String>, Vec<String>),
         Suggestion(String, String, Result<String, String>),
         Mockup(String, Result<PathBuf, String>),
@@ -1151,6 +1198,16 @@ mod local_panel {
     }
 
     pub(super) struct Panel {
+        /// The person asked for AI. It stays set while a connection is being repaired.
+        pub(super) wanted: bool,
+        connector: fn(&str) -> Result<Link, Trouble>,
+        trouble: Option<Trouble>,
+        /// A dropped connection gets one more try before anyone hears about it.
+        retried: bool,
+        /// Notes arrive under the card, so the card stays on screen while they are written.
+        inline: bool,
+        fetching: Option<Receiver<String>>,
+        copied: bool,
         automatic: bool,
         queued: Option<String>,
         port: u16,
@@ -1172,6 +1229,13 @@ mod local_panel {
     impl Default for Panel {
         fn default() -> Self {
             Self {
+                wanted: false,
+                connector: ideate::connect::connect,
+                trouble: None,
+                retried: false,
+                inline: false,
+                fetching: None,
+                copied: false,
                 automatic: false,
                 queued: None,
                 port: ideate::local::text_port(),
@@ -1229,7 +1293,34 @@ mod local_panel {
                 Err(error) => self.worker_error(error.to_string()),
             }
         }
+        /// Find a server, start one if it is only installed, pick a model and switch AI on.
+        pub(super) fn connect(&mut self, ctx: &egui::Context, card: Option<String>) {
+            self.wanted = true;
+            self.trouble = None;
+            self.queued = card;
+            self.status = "Looking for a local model...".into();
+            let (connector, model) = (self.connector, self.model.trim().to_owned());
+            self.start(ctx, move || Reply::Connected(connector(&model)));
+        }
+        fn fetch(&mut self, ctx: &egui::Context, port: u16) {
+            let (tx, rx) = mpsc::channel();
+            self.fetching = Some(rx);
+            self.status = "Downloading · Getting ready".into();
+            let wake = ctx.clone();
+            self.start(ctx, move || {
+                Reply::Downloaded(ideate::connect::download(port, STARTER, |line| {
+                    let _ = tx.send(line);
+                    wake.request_repaint();
+                }))
+            });
+        }
         pub(super) fn poll(&mut self, ctx: &egui::Context) {
+            if let Some(lines) = &self.fetching
+                && let Some(line) = lines.try_iter().last()
+            {
+                self.status = line;
+            }
+            let mut reconnect = false;
             if let Some((_, label, Some(progress))) = &mut self.focus {
                 while let Ok(next) = progress.try_recv() {
                     *label = next;
@@ -1256,6 +1347,25 @@ mod local_panel {
                     }
                     self.models = tags;
                 }
+                Ok(Reply::Connected(Ok(link))) => {
+                    self.port = link.port;
+                    self.models = link.models;
+                    self.status = format!("Connected to {}", link.model);
+                    self.model = link.model;
+                    self.automatic = self.wanted;
+                }
+                Ok(Reply::Connected(Err(trouble))) => {
+                    self.turn_off();
+                    self.status.clear();
+                    self.trouble = Some(trouble);
+                }
+                Ok(Reply::Downloaded(result)) => {
+                    self.fetching = None;
+                    match result {
+                        Ok(()) => reconnect = true,
+                        Err(error) => self.status = error,
+                    }
+                }
                 Ok(Reply::Suggestion(id, model, result)) => {
                     let result = result.and_then(|response| {
                         let text = critique(response.as_bytes(), &id)
@@ -1266,11 +1376,21 @@ mod local_panel {
                         Ok(text)
                     });
                     self.status.clear();
+                    // One poor set of notes is no reason to switch off. A lost server is.
                     if self.automatic
                         && let Err(message) = &result
+                        && (message.starts_with("Local adapter") || message.contains("unavailable"))
                     {
-                        self.turn_off();
-                        self.status = format!("AI turned off. {message}");
+                        if self.retried {
+                            self.turn_off();
+                            self.status = format!("AI turned off. {message}");
+                        } else {
+                            self.retried = true;
+                            self.queued.get_or_insert_with(|| id.clone());
+                            reconnect = true;
+                        }
+                    } else if result.is_ok() {
+                        self.retried = false;
                     }
                     self.suggestion = Some((id, model, result));
                 }
@@ -1293,8 +1413,16 @@ mod local_panel {
             }
             self.pending = None;
             self.focus = None;
+            if reconnect && self.wanted {
+                let card = self.queued.take();
+                self.connect(ctx, card);
+            }
         }
+        /// Only a mockup takes over the screen.
         pub(super) fn focused(&self, id: &str) -> Option<&'static str> {
+            (!self.inline).then(|| self.stage(id)).flatten()
+        }
+        fn stage(&self, id: &str) -> Option<&'static str> {
             self.focus
                 .as_ref()
                 .filter(|(parent, _, _)| parent == id && self.working())
@@ -1310,7 +1438,9 @@ mod local_panel {
             if self.pending.is_some()
                 && !matches!(&self.mockup, Some((parent, Mockup::Working)) if id != Some(parent.as_str()))
             {
-                if self.automatic {
+                if self.wanted && !self.automatic {
+                    "AI connecting..."
+                } else if self.automatic {
                     "AI on · working"
                 } else {
                     "AI working..."
@@ -1340,14 +1470,17 @@ mod local_panel {
                     "Local refinement only. Online checks are off."
                 });
                 if ui.button("Turn AI off").clicked() {
+                    self.wanted = false;
                     self.turn_off();
                     self.minimize();
+                    ideate::connect::stop();
                 }
                 if self.working() {
                     ui.weak("The current request will finish.");
                 }
             } else {
-                ui.weak("Adds a moment of use, a worked example, the biggest risk and one thing to try next. Your card never changes.");
+                ui.weak("Takes each idea further. What it could become, how it plays or works, the biggest risk and what to build first. It runs on this computer and your card never changes.");
+                self.switch(ui, card);
             }
             if !self.writer.is_empty() {
                 ui.weak(format!(
@@ -1356,6 +1489,46 @@ mod local_panel {
                 ));
             }
             ui.add_enabled_ui(self.pending.is_none(), |ui| self.inputs(ui, card));
+        }
+        /// One button. Everything it needs, it finds, and when it can't it says what to do.
+        fn switch(&mut self, ui: &mut Ui, card: Option<&Card>) {
+            if ui
+                .add_enabled(self.pending.is_none(), Button::new("Turn AI on"))
+                .clicked()
+            {
+                self.connect(ui.ctx(), card.map(|c| c.id.clone()));
+            }
+            if !self.status.is_empty() {
+                ui.weak(&self.status);
+            }
+            let Some(trouble) = self.trouble.clone() else {
+                return;
+            };
+            ui.label(trouble.next_step());
+            if let Trouble::NoModels { port } = trouble
+                && ui
+                    .add_enabled(
+                        self.pending.is_none(),
+                        Button::new(format!("Download {STARTER}, {STARTER_SIZE}")),
+                    )
+                    .clicked()
+            {
+                self.wanted = true;
+                self.queued = card.map(|c| c.id.clone());
+                self.fetch(ui.ctx(), port);
+            }
+            if ui
+                .add(quiet(if self.copied {
+                    "Copied. Paste it into your assistant"
+                } else {
+                    "Copy a request for an AI assistant"
+                }))
+                .on_hover_text("Claude, Codex or another assistant that can run commands can set this up for you")
+                .clicked()
+            {
+                ui.ctx().copy_text(trouble.help_prompt());
+                self.copied = true;
+            }
         }
         fn turn_off(&mut self) {
             self.automatic = false;
@@ -1388,7 +1561,8 @@ mod local_panel {
             self.suggestion = None;
             self.suggested_scene = None;
             let (tx, rx) = mpsc::channel();
-            self.focus = Some((card.id.clone(), "Preparing the original idea", Some(rx)));
+            self.inline = true;
+            self.focus = Some((card.id.clone(), "Reading the idea", Some(rx)));
             self.start(ctx, move || {
                 let result = ideate::local::refine(
                     &card,
@@ -1408,7 +1582,7 @@ mod local_panel {
         }
 
         fn inputs(&mut self, ui: &mut Ui, card: Option<&Card>) {
-            if !self.automatic {
+            if !self.automatic && show_more(ui, "ai-settings", "AI settings") {
                 ui.horizontal(|ui| {
                     ui.label("Text server port");
                     if ui
@@ -1428,9 +1602,6 @@ mod local_panel {
                             ideate::local::installed_runtimes(),
                         )
                     });
-                }
-                if !self.status.is_empty() {
-                    ui.weak(&self.status);
                 }
                 if !self.models.is_empty() {
                     egui::ScrollArea::vertical()
@@ -1478,23 +1649,22 @@ mod local_panel {
                 let ready = card.is_some()
                     && !self.model.trim().is_empty()
                     && !self.locale.trim().is_empty();
-                ui.weak("AI on refines this idea and new Discover rolls until you switch it off or quit. Images stay manual.");
+                ui.weak("AI stays on for new ideas, and next time you open Ideate, until you turn it off. Images stay manual.");
                 if self.read_docs {
                     ui.weak("Online checks will run for each refinement.");
                 }
-                let automatic = ui.add_enabled(ready, Button::new("Turn AI on")).clicked();
-                let once = ui
+                if ui
                     .add_enabled(ready, quiet("Refine just this idea"))
-                    .clicked();
-                if (automatic || once)
+                    .clicked()
                     && let Some(card) = card.cloned()
                 {
-                    self.automatic = automatic;
                     self.refine(ui.ctx(), card);
                     ui.close();
                 }
             }
-            ui.separator();
+            if self.directory.is_none() || !show_more(ui, "mockup", "Concept mockup") {
+                return;
+            }
             ui.strong("Concept mockup");
             ui.weak(
                 "Send this idea to a local image server on 127.0.0.1 and save a PNG with the card.",
@@ -1539,6 +1709,7 @@ mod local_panel {
                 let directory = directory.clone();
                 let port = self.image_port;
                 let scene = self.scene.1.clone();
+                self.inline = false;
                 self.focus = Some((
                     card.id.clone(),
                     "Drawing a concept with the local image server",
@@ -1586,9 +1757,36 @@ mod local_panel {
                 }
                 None => {}
             }
+            if self.inline
+                && let Some(stage) = self.stage(id)
+            {
+                ui.separator();
+                ui.horizontal(|ui| {
+                    ui.spinner();
+                    ui.strong("AI is taking this further");
+                });
+                ui.weak(stage);
+            }
             if let Some((model, result)) = self.matching(id) {
                 ui.separator();
                 match result {
+                    Ok(text) if !text.contains("Original acceptance test · ") => {
+                        ui.strong("AI took it further");
+                        ui.weak(format!("{model} · Unverified"));
+                        ui.add_space(6.);
+                        for part in text.split("\n\n") {
+                            match part.split_once(" · ") {
+                                Some((label, body)) if label.len() < 24 => {
+                                    ui.strong(label);
+                                    ui.label(body);
+                                }
+                                _ => {
+                                    ui.label(part);
+                                }
+                            }
+                            ui.add_space(6.);
+                        }
+                    }
                     Ok(text) => {
                         ui.strong(format!("AI notes · {model} · Unverified"));
                         if let Some((idea, contract)) =
@@ -1817,9 +2015,10 @@ mod local_panel {
             tx.send(Reply::Suggestion(
                 "skipped".into(),
                 "local".into(),
-                Err("offline".into()),
+                Err("Local adapter: offline".into()),
             ))
             .unwrap();
+            panel.retried = true;
             panel.poll(&ctx);
             assert!(!panel.automatic && panel.queued.is_none());
             assert!(panel.status.contains("offline"));
@@ -1832,6 +2031,69 @@ mod local_panel {
             panel.turn_off();
             panel.advance(&ctx, &card);
             assert!(!panel.working());
+        }
+
+        fn settle(panel: &mut Panel, ctx: &egui::Context) {
+            let until = std::time::Instant::now() + std::time::Duration::from_secs(3);
+            while panel.pending.is_some() && std::time::Instant::now() < until {
+                panel.poll(ctx);
+                std::thread::yield_now();
+            }
+            assert!(panel.pending.is_none());
+        }
+
+        #[test]
+        fn one_switch_connects_repairs_itself_and_explains_trouble() {
+            let ctx = egui::Context::default();
+            let mut panel = Panel {
+                connector: |kept| {
+                    Ok(Link {
+                        port: 18426,
+                        models: vec!["gemma4:26b".into()],
+                        model: if kept.is_empty() { "gemma4:26b" } else { kept }.into(),
+                        started: false,
+                    })
+                },
+                ..Default::default()
+            };
+            panel.connect(&ctx, Some("card".into()));
+            assert_eq!(panel.label(None, false), "AI connecting...");
+            settle(&mut panel, &ctx);
+            assert!(panel.automatic && panel.port == 18426);
+            assert_eq!(panel.queued.as_deref(), Some("card"));
+            assert_eq!(panel.model, "gemma4:26b");
+
+            // A bad answer is not a lost connection.
+            let fail = |panel: &mut Panel, why: &str| {
+                let (tx, rx) = mpsc::channel();
+                panel.pending = Some(rx);
+                tx.send(Reply::Suggestion(
+                    "card".into(),
+                    "m".into(),
+                    Err(why.into()),
+                ))
+                .unwrap();
+                panel.poll(&ctx);
+            };
+            fail(&mut panel, "The model kept getting the idea wrong");
+            assert!(panel.automatic && panel.pending.is_none());
+            // A lost one is found again once, quietly.
+            fail(&mut panel, "Local adapter: refused");
+            assert!(panel.retried && panel.wanted);
+            settle(&mut panel, &ctx);
+            assert!(panel.automatic);
+            assert_eq!(panel.queued.as_deref(), Some("card"));
+
+            panel.connector = |_| Err(Trouble::NoModels { port: 9 });
+            fail(&mut panel, "Exact local model tag unavailable.");
+            assert!(!panel.automatic && panel.status.contains("AI turned off"));
+            panel.connect(&ctx, None);
+            settle(&mut panel, &ctx);
+            assert_eq!(panel.trouble, Some(Trouble::NoModels { port: 9 }));
+            ctx.run_ui(egui::RawInput::default(), |ui| panel.controls(ui, None))
+                .textures_delta
+                .clear();
+            assert!(panel.pending.is_none(), "nothing downloads by itself");
         }
 
         #[test]
@@ -1877,7 +2139,7 @@ mod local_panel {
                 }
                 let text = app.local.matching(&card.id).unwrap().1.as_ref().unwrap();
                 println!("{}\n{text}", card.title);
-                assert!(text.contains(&card.test));
+                assert!(text.contains("The idea") || text.contains("Biggest risk"));
                 assert_eq!(app.local.suggested_scene.as_ref().unwrap().0, card.id);
                 assert_eq!(app.session.current, card);
             }
@@ -2079,6 +2341,10 @@ impl Desktop {
             exclude: self.exclude.clone(),
             wide: self.wide,
             influence: self.influence,
+            #[cfg(feature = "local-ai")]
+            ai: self.local.wanted,
+            #[cfg(not(feature = "local-ai"))]
+            ai: false,
             writer: self.cast.selected.clone(),
             legacy_smoke: false,
             mode: MODES
@@ -2137,6 +2403,10 @@ impl Desktop {
         self.cast.selected = state.writer;
         self.wide = state.wide;
         self.influence = state.influence;
+        #[cfg(feature = "local-ai")]
+        {
+            self.local.wanted = state.ai;
+        }
         self.mode = self.palette.effective_mode(self.mode);
         ctx.set_theme(self.mode);
         Ok(())
@@ -2500,6 +2770,7 @@ impl Desktop {
 
     fn toolbar(&mut self, ui: &mut Ui, action: &mut Option<Action>) {
         let gear = settings_button(ui);
+        let before = self.appearance();
         let card = active_card(
             &self.session,
             self.batch.as_ref(),
@@ -2566,7 +2837,6 @@ impl Desktop {
         if ui.add(quiet("Undo")).on_hover_text("Undo (U)").clicked() {
             *action = Some(Action::Undo);
         }
-        let before = self.appearance();
         egui::Popup::from_toggle_button_response(&gear)
             .align(egui::RectAlign::BOTTOM_END)
             .layout(egui::Layout::top_down(egui::Align::Min))
@@ -2822,7 +3092,11 @@ impl Desktop {
                 }
             }
         } else {
-            ui.add_space(if self.welcome {
+            #[cfg(feature = "local-ai")]
+            let crowded = self.local.wanted;
+            #[cfg(not(feature = "local-ai"))]
+            let crowded = false;
+            ui.add_space(if self.welcome || crowded {
                 12.
             } else {
                 ((ui.available_height() - 320.) * 0.42).clamp(8., 180.)
@@ -2837,9 +3111,6 @@ impl Desktop {
                     "Console export requires platform approval and a qualifying Unity license.",
                 );
             }
-            self.preview.show(ui);
-            #[cfg(feature = "local-ai")]
-            self.local.show(ui, &card.id);
             ui.horizontal_wrapped(|ui| {
                 if vote(ui, true) {
                     *action = Some(Action::Keep);
@@ -2875,6 +3146,10 @@ impl Desktop {
                     ui.ctx().request_repaint();
                 }
             });
+            // Below the buttons, so they stay put when notes arrive.
+            self.preview.show(ui);
+            #[cfg(feature = "local-ai")]
+            self.local.show(ui, &card.id);
             ui.add_space(14.);
             if show_more(ui, ("build", &card.id), "Build details and sources") {
                 details(ui, card);
@@ -3757,10 +4032,13 @@ mod tests {
         click(&mut app, "Advanced");
         click(&mut app, "Reset");
         click(&mut app, "Any");
-        click(&mut app, "language");
+        click(&mut app, "service");
+        click(&mut app, "Any");
+        click(&mut app, "community");
         click(&mut app, "Apply filters");
         assert!(app.draft.is_none());
-        assert_eq!(app.session.filter.start, "language");
+        assert_eq!(app.session.filter.kind, "service");
+        assert_eq!(app.session.filter.topic, "community");
         click(&mut app, "Copy brief");
         assert!(app.notice.contains("copied"), "{}", app.notice);
         assert_eq!(copied(&mut app.clipboard), app.session.current.markdown());

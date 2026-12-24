@@ -6,10 +6,19 @@
 
 No model is needed for generation, recommendations, variations, review, export or the offline shortlist. Prebuilt binaries include the optional adapters. In a source build, enable `--features desktop,local-ai`.
 
-Open the AI status button, set the port and choose **Discover installed models**, or run `ideate models --port 11434`. Detection looks for tools on PATH and checks the local Ollama model list. If that request fails, it checks the same loopback port for llama.cpp aliases. They do not start servers, download weights or choose a paid route. A binary can be installed while its server is stopped.
+**Click Turn AI on.** In the desktop app that is normally all of it. Ideate:
+
+1. Looks for a server at `OLLAMA_HOST`, then on ports opened by `ollama` or `llama-server`, then on 11434. Any port works.
+2. Starts Ollama on a free port if it is installed and not running. It only stops a server it started itself, when you close Ideate.
+3. Picks an installed model it has been tried with, or the nearest thing that can write. Change it under **AI settings**.
+4. Remembers the choice and reconnects next time you open the app.
+
+If that fails, the panel says what is missing. With Ollama running and no suitable model, it offers `gemma4:e4b`, about 9.5 GB. Nothing is downloaded until you click. **Copy a request for an AI assistant** puts what Ideate found on your clipboard, so a coding agent can help fix it.
+
+In a terminal, `ideate models` shows the server it found and its models. `ideate assist --idea card.json` needs no port or model name.
 
 - Point `IDEATE_MODELS` to one directory containing GGUF files. For a split model, choose its shard directory. `IDEATE_LLAMA_CPP` accepts an executable or bin directory. Detection lists names only. Loading and managing weights remains the runtime's job.
-- For [Ollama](https://docs.ollama.com/api/tags), use an exact installed tag. Run a local-only instance with [cloud disabled](https://docs.ollama.com/faq). The desktop and CLI read a custom text port from a local `OLLAMA_HOST` such as `http://127.0.0.1:18426` or `localhost:18426`. They ignore remote addresses and still connect only to 127.0.0.1. The default is 11434. Override the port with `--port` or the desktop port control.
+- For [Ollama](https://docs.ollama.com/api/tags), use an exact installed tag. Run a local-only instance with [cloud disabled](https://docs.ollama.com/faq). Ideate reads a custom port from a local `OLLAMA_HOST` such as `http://127.0.0.1:18426`. It ignores remote addresses and only ever connects to 127.0.0.1. Override the port with `--port` or under AI settings.
 - For [llama.cpp](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md), serve a compatible GGUF with a short alias such as `studio` on 127.0.0.1. Supply `--model llamacpp:studio --port 8080`. The alias must appear in the server's model list. Verify support for chat and JSON output before curation.
 - For Pi, Hermes, Codex, Antigravity, Claude Code or Grok Build, use [the portable skill](harness-adapters.md) with your host. Host subscriptions, model APIs, web tools and image quotas may be billed separately. Ideate neither borrows credentials nor assumes remaining allowance.
 
@@ -49,13 +58,13 @@ Use the exact model name reported by detection. Locale is a generation request, 
 
 ## Refine a selected idea
 
-In Discover, open the AI button, check the port, request discovery and choose a trusted local model. Select **Turn AI on** to refine the current idea and subsequent new Discover rolls. Choose **Refine just this idea** or use `ideate assist` for one card.
+Turn AI on to have it take the current card and each new one in Discover further. The card appears first and the notes arrive below it. For one card at a time, leave it off and use **Refine just this idea** under AI settings, or `ideate assist`.
 
-Only one job runs at once. If you return to the pitch and roll ahead, only the latest pending Discover card can start next. Collection browsing, Undo and moving between batch entries do not initiate automatic requests. **Turn AI off** clears queued work. An active request can finish. An error stops automatic refinement. Restarting the app always starts offline.
+Only one job runs at once. If you roll ahead, only the latest card waits its turn. Browsing the Collection, Undo and moving through a batch start nothing. Turning AI off clears queued work, though a request already running can finish. A card whose notes fail the check stays as it was and the next one is still tried. If the server disappears, Ideate looks for it once more, then tells you.
 
-Online checks default to off. If selected before turning AI on, they run for each refinement. To change models or research settings, turn AI off first. Images still require a separate request. **Copy with AI notes** preserves the original and appends a clearly labeled proposal. The like itself stores only the original card.
+Online checks default to off. If selected before turning AI on, they run for each refinement. Images still require a separate request. **Copy with AI notes** preserves the original and appends a clearly labeled proposal. The like itself stores only the original card.
 
-The model sees the card, its platform limits and any notes you supply. It writes four short notes and a scene for the optional mockup. Liking the card saves the notes beside it in the previews folder. Notes that already exist are never replaced.
+The model sees the card, its question and any notes you supply. It writes four short notes and a scene for the optional mockup. Liking the card saves the notes beside it in the previews folder. Notes that already exist are never replaced.
 
 For a quick source check in the current source build, select **Check docs and a reference online** before refining or add `--research docs` to `ideate assist`. This option defaults to off. The Rust adapter validates the card, requests up to two stack pages, a curated comparison and, for Apple platforms, the Xcode compatibility table. It passes short extracts to the local model. Sites see the page requests and your network address. They do not receive the pitch, local notes or model output. No search service, remote model or automatic redirect is involved. If no stack or platform evidence is readable, refinement stops and offers an offline retry. The links list pages fetched. They do not certify the model's interpretation.
 
@@ -81,16 +90,18 @@ ideate brief --seed 14 --index 2 --platform macos --stack mac-appkit --format js
 ideate assist --idea card.json --model gemma4:26b --writer sterling
 ```
 
-1. **Write.** One request. The model works through the card's test in scratch space first, which keeps its arithmetic straighter, then writes a moment, a worked example, the biggest risk and one thing to try next. The writer you choose changes what kind of moment it looks for.
-2. **Check.** Plain rules in [fidelity.rs](../src/fidelity.rs), with no model involved. The example has to keep every number and condition in the card's test. Notes cannot repeat the card or each other, claim something was tested, or use developer talk in the moment. These rules read English. For other languages only length, links and repeats are checked.
+1. **Write.** One request. The model first works out in scratch space why these parts belong together, then writes what the idea becomes, how it plays or works, the biggest risk and what to build first. The writer you choose changes what kind of moment it looks for.
+2. **Check.** Plain rules in [fidelity.rs](../src/fidelity.rs), with no model involved. Older, longer cards also have a test, and the example has to keep every number and condition in it. Notes cannot repeat the card or each other, claim something was tested, or use developer talk in the moment. These rules read English. For other languages only length, links and repeats are checked.
 3. **Repair.** If something broke, the model gets the list and rewrites only those notes, at most twice.
 4. **Remove.** A note that still fails is left out. If fewer than two survive, nothing is shown and the card stays as it was.
 
 The JSON output includes the first draft, every problem found and what was removed.
 
-**The rules cannot understand the idea.** They will miss a note that keeps every word of a test and gets the result backward. Compare the example with the original test, which is always shown beside it.
+**The rules cannot understand the idea.** They will miss a note that sounds right and takes a joke literally. In one trial a voice memo app that "works like a wishing well" became an actual well. The original is always shown above the notes.
 
 ### Which model
+
+With the short cards, gemma4:26b produced notes for 6 of 6 on 2026-12-24, in 11 to 14 seconds each on an RTX 4090. Later trials found it putting tools into costume, such as a file renamer on a pirate ship. The prompt now says the comparison is only a comparison, which fixed most of them. A backup checker for sore losers still became a gambling den every time. Read by whoever wrote the prompt. The comparison below used the earlier, longer cards.
 
 Tried on 2026-12-24 with six of the twelve [test cards](../evals/cards.jsonl), on an RTX 4090. One run each, read by one person.
 
