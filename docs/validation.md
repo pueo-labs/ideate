@@ -4,10 +4,12 @@
 
 ## Model files, a hard-to-please reader and tastes on 2026-12-25
 
-- Windows, all features: 120 tests. Without default features: 63. Formatting and lint are clean. Line coverage is 82.8%.
+- Windows, all features: 121 tests. Without default features: 63. Formatting and lint are clean. Line coverage is 82.8%.
 - On one Windows computer with three llama.cpp builds and several model folders, Ideate found the Qwen4 files, chose the newest build, loaded the model in 25 seconds and wrote finished ideas in 55 to 73 seconds each. Nothing was configured. File discovery on macOS and Linux has only been tested with made-up folders.
 - The reader let through none of 12 planted gimmicks and pieces of nonsense it had not seen, twice, and kept 7 of 8 whole products. [How it was measured](research/workshop.md#culling-what-a-person-would-cull)
-- Sorting by a typed taste was checked for what it tells the model. Whether it brings people ideas they like better has not been measured.
+- With "Rust, retro games, tools for small shops and repair people. No social networks and nothing about health", the reader kept the retro games and shop tools among 16 whole ideas, dropped a medicine planner and a supper club, and let through none of 26 gimmicks and pieces of nonsense. One run. Whether people like the results better has not been measured.
+- An unattended run finished 16 ideas with pictures in 18 minutes. Four more were dropped at the second reading. The writing model made room for the artist and was back in 14 seconds.
+- The model's built-in drafting was slower for this kind of writing, 227 tokens a second against 283 with four requests at once, so it is not used.
 
 ## Twenty ideas and a fair judge on 2026-12-25
 

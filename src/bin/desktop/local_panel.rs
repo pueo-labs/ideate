@@ -1076,6 +1076,42 @@ mod tests {
     }
 
     #[test]
+    fn the_panel_asks_what_you_are_into_and_points_out_a_better_model() {
+        let (ctx, dir) = (egui::Context::default(), folder());
+        let mut panel = panel(&dir);
+        panel.connect(&ctx);
+        settle(&mut panel, &ctx);
+        let words = |panel: &mut Panel| {
+            let mut drawn = ctx.run_ui(egui::RawInput::default(), |ui| panel.controls(ui, None));
+            drawn.textures_delta.clear();
+            let text = drawn.shapes.iter().filter_map(|s| match &s.shape {
+                egui::Shape::Text(t) => Some(t.galley.text().to_owned()),
+                _ => None,
+            });
+            text.collect::<Vec<_>>().join("\n")
+        };
+        let shown = words(&mut panel);
+        assert!(shown.contains("What are you into?") && shown.contains("a bit of everything"));
+        assert!(!shown.contains("Switch to"), "{shown}");
+        panel.likes = "Rust and retro games".into();
+        let file = "llamacpp:Qwen4-35B-A3B-UD-IQ4_XS";
+        panel.models.push(file.into());
+        let shown = words(&mut panel);
+        assert!(shown.contains("Rust and retro games") && shown.contains("are dropped"));
+        assert!(
+            shown.contains("Switch to Qwen4-35B-A3B-UD-IQ4_XS"),
+            "{shown}"
+        );
+        // Picking another model connects again, since it may live somewhere else.
+        (panel.model, panel.swap) = (file.into(), true);
+        panel.advance(&ctx, &session(), &Filter::default(), None, false);
+        assert!(!panel.swap && panel.pending.is_some());
+        settle(&mut panel, &ctx);
+        assert!(panel.on() && panel.model == file);
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
     fn one_switch_connects_repairs_itself_and_explains_trouble() {
         let (ctx, dir) = (egui::Context::default(), folder());
         let mut panel = panel(&dir);
