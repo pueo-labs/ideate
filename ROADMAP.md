@@ -53,7 +53,7 @@ Take three cards to working prototypes and write down what the card got wrong. T
 
 | Area | What is left |
 | --- | --- |
-| Build routes [#3](https://github.com/pueo-labs/ideate/issues/3) | Try real target builds for more routes |
+| Build routes [#3](https://github.com/pueo-labs/ideate/issues/3) | Try the rest. [About 40 of 116 have been built](docs/research/routes.md) |
 | Creative quality [#7](https://github.com/pueo-labs/ideate/issues/7) | Enough people answering "still want it?" after two days, which the app now asks |
 | Review and Collection [#4](https://github.com/pueo-labs/ideate/issues/4) | Watch people use it |
 | Shiny cards [#8](https://github.com/pueo-labs/ideate/issues/8) | Listen to it with a real screen reader |

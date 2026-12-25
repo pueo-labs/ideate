@@ -23,7 +23,7 @@ Reviewed December 23, 2026. Built into the binary with no runtime lookup.
 
 Use `ideate routes --platform ios,android --kind game --language rust --format json` to see documented routes. Catalog rows can describe components. The [engine](../src/engine.rs) checks pitch compatibility before any roll and excludes shared cores that lack a full host. Languages and stacks are alternatives. Platform and capability lists require every entry. Treat target names as specific catalog identifiers. A web browser target does not imply an installable iOS export.
 
-**Evidence level is documented.** The requirements and limits describe work a builder must do. Only explicit [validation records](../docs/validation.md) establish an executed check. Extending a catalog requires rebuilding. The card digest pins the full ordered snapshot. Unknown combinations fail instead of borrowing features from a different route.
+**Evidence level is documented.** The requirements and limits describe work a builder must do. [Some have been built](../docs/research/routes.md). Only that list and the [validation records](../docs/validation.md) establish an executed check. Extending a catalog requires rebuilding. The card digest pins the full ordered snapshot. Unknown combinations fail instead of borrowing features from a different route.
 
 ## Contribution review
 

@@ -11,6 +11,7 @@ Ideate pairs original pitches with implementation routes that have explicit cons
 - [Creative teams](research/creativity.md) compares independent work, critique and prototyping. It includes a 20-minute session and a proposed study of which ideas still matter two days later.
 - [Culture and perspectives](research/perspectives.md) explores historical and online humor, including a third direction for a familiar choice.
 - [The catalog](research/catalog.md) covers platform and language recommendations, constraints, evidence aging, diversity and quality control.
+- [Tried build routes](research/routes.md) lists which stacks were really built or run, and which were not.
 - [Legacy hardware](research/legacy.md) includes a C64 build experiment and current mobile checks.
 - [Native Rust](research/native.md) reports measured dependency counts and theme design.
 - [Languages](research/languages.md) separates interface language, translation, script and culture.
