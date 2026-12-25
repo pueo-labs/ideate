@@ -53,6 +53,8 @@ pub fn start(
         }
     }
     fs::write(dir.join("README.md"), readme).map_err(text)?;
+    let note = crate::handoff::handoff(card, saved, true);
+    fs::write(dir.join("HANDOFF.md"), note).map_err(text)?;
     fs::write(dir.join("RESEARCH.md"), research(card, saved)).map_err(text)?;
     let status = quietly("git")
         .current_dir(dir)

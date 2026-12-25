@@ -1,5 +1,5 @@
 //! The first screen. Four writers around a pot, working on the next idea.
-use super::{idea_card::NAMES, *};
+use super::*;
 
 /// Sprite pixels across the stage: four writers and the pot between them.
 const STAGE: f32 = 4. * 84. + 66.;
@@ -139,6 +139,15 @@ impl Desktop {
             vec![String::new(); 4],
             Vec::<String>::new(),
         );
+        #[cfg(feature = "local-ai")]
+        let team: Vec<_> = match self.table() {
+            Some(table) => (0..4)
+                .map(|n| ideate::team::chair(&table.team, n))
+                .collect(),
+            None => self.sitting(),
+        };
+        #[cfg(not(feature = "local-ai"))]
+        let team = self.sitting();
         let time = if self.reduced_motion {
             0.
         } else {
@@ -173,25 +182,29 @@ impl Desktop {
             );
         }
         let seconds = time as u64;
-        for (n, name) in NAMES.into_iter().enumerate() {
+        for (n, [id, name, _]) in team.into_iter().enumerate() {
             let x = SEAT * n as f32 + if n > 1 { STAGE - 4. * SEAT } else { 0. };
             let rect = egui::Rect::from_min_size(
                 egui::pos2(left + (x - 6.) * unit, floor),
                 vec2(96., 76.) * unit,
             );
             let pose = pose(stage, on, n, winner, seconds);
-            let response = self.cast.perform(
-                ui,
-                &name.to_lowercase(),
-                pose,
-                n as u64 * 700,
-                self.reduced_motion,
-                rect,
-            );
+            let response =
+                self.cast
+                    .perform(ui, &id, pose, n as u64 * 700, self.reduced_motion, rect);
+            #[cfg(feature = "local-ai")]
+            let chosen = self.casting.open && self.casting.seat == n;
+            #[cfg(not(feature = "local-ai"))]
+            let chosen = false;
             if response.clicked() {
-                self.kitchen.peek = !self.kitchen.peek;
+                #[cfg(feature = "local-ai")]
+                if self.casting.open {
+                    self.casting.seat = n;
+                } else {
+                    self.kitchen.peek = !self.kitchen.peek;
+                }
             }
-            let won = winner == Some(n);
+            let won = winner == Some(n) || chosen;
             let accent = ui.visuals().hyperlink_color;
             let (ink, faint) = (ui.visuals().text_color(), ui.visuals().weak_text_color());
             let under = rect.center_bottom();
@@ -202,6 +215,14 @@ impl Desktop {
                 egui::FontId::proportional(14.),
                 if won { accent } else { ink },
             );
+            if chosen {
+                let tip = under + vec2(0., 25.);
+                ui.painter().add(egui::Shape::convex_polygon(
+                    vec![tip, tip + vec2(7., 9.), tip + vec2(-7., 9.)],
+                    accent,
+                    egui::Stroke::NONE,
+                ));
+            }
             let title = ui.painter().layout(
                 titles[n].clone(),
                 egui::FontId::proportional(12.),
@@ -222,10 +243,32 @@ impl Desktop {
         }
     }
 
+    /// The team as it stands, in the form the workshop keeps.
+    fn sitting(&self) -> Vec<[String; 3]> {
+        let team = self.cast.team.iter();
+        team.map(|c| [c.id.clone(), c.name.clone(), c.manner.clone()])
+            .collect()
+    }
+
     pub(super) fn home(&mut self, ui: &mut Ui) {
         self.stage(ui);
         ui.vertical_centered(|ui| {
+            #[cfg(feature = "local-ai")]
+            if self.casting.open {
+                ui.set_max_width(ui.available_width().min(940.));
+                self.casting(ui);
+                return;
+            }
             ui.set_max_width(ui.available_width().min(620.));
+            #[cfg(feature = "local-ai")]
+            if ui
+                .add(quiet("Change the team"))
+                .on_hover_text("Pick who pitches, or make a character of your own")
+                .clicked()
+            {
+                self.casting.open = true;
+                self.kitchen.sorting = false;
+            }
             #[cfg(feature = "local-ai")]
             self.kitchen_work(ui);
             #[cfg(not(feature = "local-ai"))]
@@ -515,7 +558,7 @@ pub(super) fn on_table(ui: &mut Ui, table: &local_panel::Table) {
         ui.separator();
         ui.horizontal_wrapped(|ui| {
             ui.strong(text("title"));
-            ui.weak(NAMES[n]);
+            ui.weak(&ideate::team::chair(&table.team, n)[1]);
             if winner == Some(n) {
                 tag(ui, "Picked");
             }

@@ -13,7 +13,7 @@ Determine whether the user wants discovery, a plan, research or a working produc
 
 1. Preserve the selected receipt. Describe the person, the situation, the surprising decision and a complete session ending in a tangible outcome. Separate the full product from a test of its riskiest assumption.
 2. For authorized research, find two close alternatives and one unexpected precedent. Compare their actual workflows, one weakness and what this product should do differently. Record URLs and dates. Check the current stable language, SDK, deployment target, licensing and best practices against official sources. Flag version conflicts and absent evidence.
-3. Generate two competing designs. Use the selected writer for one lens only. Glitch exploits a limitation, Sterling looks for a reason to switch, Morse borrows a constraint and Riff changes the meaning of a familiar rule.
+3. Generate two competing designs. Take the methods of two different characters from `ideate team --format json`, one for each design.
 4. Independently challenge both against the required machines and inputs. Discard contradictions. Retain pinned constraints. If neither works, explain why and propose a smaller honest test.
 5. Deliver a coherent pitch, full workflow, return visit, native interaction, technical risks, first experiment and a concrete reason to stop. Put evidence in RESEARCH.md and keep model suggestions separate. Test whether the revised pitch is actually better than the original. Retain the original if it wins.
 
@@ -29,9 +29,16 @@ A card from engine 0.1.5 is raw material: a kind of project and two or three con
 
 1. **Research.** Read about each concept, starting from the articles in `ideate brief --format markdown`. Look for how it really works, what surprises people, and what they love or put up with. Follow the most interesting lead. Keep the links.
 2. **Pitch.** Make at least four different products. Each has to grow out of a specific fact, and at least one ingredient stays visible in it. Drop anything that could have been pitched without the ingredients.
-3. **Argue.** Check what already exists. Give the strongest reason each one fails. Throw out anything that needs magic to work.
+   `ideate team --format json` gives the four characters the user picked. Pitch as each of them in turn, with their `method` and `taste`, and do not let one see what another wrote. If the host can run separate agents, give each character their own. A character colors the pitch. It never changes what the card asks for.
+3. **Argue.** Judge the pitches one at a time, without saying who made them. Check what already exists. Give the strongest reason each one fails. Throw out anything that needs magic to work.
 4. **Choose and fix.** Take the one somebody would describe to a friend tonight and still use in six months. Change one rule if it needs it. Do not swap what is odd about it for a dashboard or a subscription.
 5. **Write it up** as a full game, app or service that a small team could finish. A few parts that affect each other beat a list of features.
+
+The user can also ask for one character, a different team or a new face. `ideate team --pick` changes the team, which is also what the app uses, so do it only when asked. The `ideate-character` skill makes new ones.
+
+## Hand it over
+
+`ideate handoff --idea card.json` writes the note that goes with an idea to whoever builds it, with `--notes` for a finished one. `ideate init` puts the same note into a new project folder as HANDOFF.md. If you are given such a note, take its order seriously: think and research first, show what you found, then build in waves. The idea in it is a starting point, and its facts have not been checked.
 
 ## Leave it under the card
 

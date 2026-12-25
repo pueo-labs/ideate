@@ -25,7 +25,25 @@ struct Ledger {
     wanted: Vec<Card>,
     /// Decided cards, oldest first.
     passed: VecDeque<String>,
+    /// What the reader said about finished ideas and what somebody then did with them.
+    #[serde(skip_serializing_if = "VecDeque::is_empty")]
+    decided: VecDeque<Decision>,
 }
+
+/// Kept after the idea itself is gone, so the reader can be compared with the person it works for.
+#[derive(Clone, Serialize, Deserialize)]
+struct Decision {
+    id: String,
+    liked: bool,
+    /// The reader's marks out of 40, before anybody had decided.
+    marks: u64,
+    model: String,
+    /// The character whose pitch it was.
+    who: String,
+}
+/// Fewer decisions than this say nothing about anybody.
+const ENOUGH: usize = 30;
+const EACH_WAY: usize = 8;
 
 pub struct Pantry {
     dir: PathBuf,
@@ -217,7 +235,7 @@ impl Pantry {
         let mut kept = json!({"card":card,"verified":false});
         for key in [
             "parent", "asked", "model", "text", "scene", "notes", "sources", "workshop", "chat",
-            "before", "build",
+            "before", "build", "review",
         ] {
             if !result[key].is_null() {
                 kept[key] = result[key].clone();
@@ -312,6 +330,7 @@ impl Pantry {
     pub fn pass(&mut self, id: &str, liked: &BTreeSet<&str>) -> Result<(), String> {
         if self.gone.insert(id.into()) {
             self.ledger.passed.push_back(id.into());
+            self.remember(id, liked.contains(id));
         }
         self.ledger.wanted.retain(|c| c.id != id);
         if let Some(at) = self.ledger.passed.len().checked_sub(GRACE + 1) {
@@ -326,6 +345,46 @@ impl Pantry {
             self.gone.remove(&old);
         }
         self.write()
+    }
+    fn remember(&mut self, id: &str, liked: bool) {
+        let Some(saved) = self.read(id).filter(|v| v["workshop"].is_object()) else {
+            return;
+        };
+        let [who, ..] = crate::team::pitcher(&saved, crate::team::winner(&saved));
+        self.ledger.decided.push_back(Decision {
+            id: id.into(),
+            liked,
+            marks: marks(&saved),
+            model: saved["model"].as_str().unwrap_or_default().into(),
+            who,
+        });
+        if self.ledger.decided.len() > REMEMBERED {
+            self.ledger.decided.pop_front();
+        }
+    }
+    /// How many of a character's ideas somebody kept.
+    pub fn kept_from(&self, who: &str) -> usize {
+        let kept = self.ledger.decided.iter().filter(|d| d.liked);
+        kept.filter(|d| d.who == who).count()
+    }
+    /// How often the reader gave an idea that was kept more than one that was not, out of 100.
+    /// 50 is a coin. Says nothing until there are enough of both.
+    pub fn agreement(&self) -> Option<(usize, usize)> {
+        let all = &self.ledger.decided;
+        let (kept, passed): (Vec<_>, Vec<_>) = all.iter().partition(|d| d.liked);
+        if all.len() < ENOUGH || kept.len() < EACH_WAY || passed.len() < EACH_WAY {
+            return None;
+        }
+        let halves: usize = kept
+            .iter()
+            .flat_map(|k| passed.iter().map(|p| k.marks.cmp(&p.marks)))
+            .map(|order| match order {
+                std::cmp::Ordering::Greater => 2,
+                std::cmp::Ordering::Equal => 1,
+                std::cmp::Ordering::Less => 0,
+            })
+            .sum();
+        Some((halves * 50 / (kept.len() * passed.len()), all.len()))
     }
     /// Only files the workshop made. Notes from an agent have no card in them and stay.
     fn discard(&mut self, id: &str) {
@@ -344,6 +403,7 @@ impl Pantry {
     pub fn back(&mut self, id: &str) -> Result<(), String> {
         if self.gone.remove(id) {
             self.ledger.passed.retain(|p| p != id);
+            self.ledger.decided.retain(|d| d.id != id);
             return self.write();
         }
         Ok(())
@@ -375,6 +435,33 @@ mod tests {
             pantry.taste(&cards[..3]),
             "Kept: Idea 0 (Line 0.); Idea 1 (Line 1.); Idea 2 (Line 2.)\nPassed on: Idea 3 (Line 3.)"
         );
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn the_reader_is_compared_with_what_people_really_kept() {
+        let dir = std::env::temp_dir().join(format!("ideate-judge-{}", crate::session::seed_now()));
+        let deck = Deck::new(Filter::default(), 5).unwrap();
+        let mut pantry = Pantry::open(&dir);
+        for n in 0..40u64 {
+            let card = deck.at(n);
+            // Bea pitched them all. Every third is kept, and those have the better marks.
+            let team = crate::team::minutes(&crate::team::cast()[4..8]);
+            let result = json!({"parent":card.id,"text":"A · b","model":"m","review":{"total":if n % 3 == 0 { 35 } else { 25 }},
+                "workshop":{"team":team,"verdict":{"pick":1}}});
+            pantry.put(&card, &result).unwrap();
+            let liked: BTreeSet<_> = (n % 3 == 0)
+                .then_some(card.id.as_str())
+                .into_iter()
+                .collect();
+            pantry.pass(&card.id, &liked).unwrap();
+            assert_eq!(pantry.agreement().is_some(), n >= 29, "{n}");
+        }
+        let mut pantry = Pantry::open(&dir);
+        assert_eq!(pantry.agreement(), Some((100, 40)));
+        assert_eq!((pantry.kept_from("bea"), pantry.kept_from("riff")), (14, 0));
+        pantry.back(&deck.at(39).id).unwrap();
+        assert_eq!(pantry.kept_from("bea"), 13);
         fs::remove_dir_all(dir).unwrap();
     }
 

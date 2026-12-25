@@ -1,15 +1,21 @@
-use crate::{Card, Deck, Filter, Session, routes, session::seed_now};
+use crate::{
+    Card, Deck, Filter, Session, routes,
+    session::seed_now,
+    team::{self, Character, Roster},
+};
 use serde_json::json;
 use std::{collections::BTreeMap, path::Path};
 const HELP:&str="ideate roll | review | projects | routes | hunt | brief | collection | validate | init | mcp
 batch --path DIR --seed N --count 1000 --top 12    --era mixed|modern|retro --family grid
 curate --path DIR --take 3 [--model NAME:TAG] [--images N] [--locale TAG] works up every finalist and ranks them. Run it again to go on
-With local-ai: assist --idea CARD.json [--model NAME:TAG] [--port N] [--locale TAG] [--research docs] [--writer glitch|sterling|morse|riff] or preview --idea CARD.json --output NEW.png [--scene TEXT]
+With local-ai: assist --idea CARD.json [--model NAME:TAG] [--port N] [--locale TAG] [--research docs] [--writer ID] or preview --idea CARD.json --output NEW.png [--scene TEXT]
 --kind game|app|tool|service|firmware --topic puzzle|story|productivity|money|... --runs local|cloud --platform ios,android --language rust,swift
 --scope quick|complex --die d6|d20 --prefer FAMILY --favorites LIST --exclude LIST --tone grounded|twisted|wild --stack ID --capability TAG --start language|platform|stack|name|constraint
 --seed N --index N --count 1..100 --format text|markdown|json|jsonl
 audit [filters] --seed N --count 200 checks for repeats and broken sentences
-hunt --max-attempts N [--path HUNT.json keeps your place]   brief|validate --idea CARD.json   init --idea CARD.json --path NEW_DIR [--notes RESULT.json]
+hunt --max-attempts N [--path HUNT.json keeps your place]   brief|validate --idea CARD.json   handoff --idea CARD.json [--notes RESULT.json] writes the note for whoever builds it   init --idea CARD.json --path NEW_DIR [--notes RESULT.json]
+team lists the characters and who is on your team. --pick a,b,c,d or --pick \"game night\" changes it. assist and curate take --team too
+character --name NAME --from ID --path NEW.json starts one of your own. --check FILE [--output NEW.png] looks it over, --add FILE moves it in
 assist --asking \"YOUR IDEA\" workshops your own idea    talk --idea CARD.json --notes RESULT.json --say TEXT asks for a change
 annotate --idea CARD.json --notes NOTES.json --author NAME adds checked notes to a card
 collection --format markdown | export --path NEW.json | import --path LIKES.json\nreview opens an interactive local session";
@@ -73,6 +79,132 @@ fn find_model(port: &str, model: &str) -> Result<(u16, String), String> {
         .map(|model| (port, model))
         .ok_or_else(|| crate::connect::Trouble::NoModels { port }.to_string())
 }
+/// The team for one job: the one that was named, or the one that was picked before.
+#[cfg(feature = "local-ai")]
+fn seated(ids: &str) -> Result<Vec<Character>, String> {
+    let roster = Roster::open(&crate::home()?);
+    if ids.is_empty() {
+        Ok(roster.team())
+    } else {
+        roster.pick(party(ids).as_deref().unwrap_or(ids))
+    }
+}
+/// The members of a ready-made team, by its name.
+fn party(name: &str) -> Option<String> {
+    let found = team::PARTIES
+        .iter()
+        .find(|(n, ..)| n.eq_ignore_ascii_case(name.trim()));
+    found.map(|(.., ids)| ids.join(","))
+}
+fn team(pick: &str, fmt: &str) -> Result<String, String> {
+    let roster = Roster::open(&crate::home()?);
+    let team = if pick.is_empty() {
+        roster.team()
+    } else {
+        let team = roster.pick(party(pick).as_deref().unwrap_or(pick))?;
+        roster.remember(&team)?;
+        team
+    };
+    let seated = |id: &str| team.iter().any(|c| c.id == id);
+    if matches!(fmt, "json" | "jsonl") {
+        // Drawings are long and nobody asking for a list wants to read them.
+        let bare = |c: &Character| Character {
+            art: None,
+            ..c.clone()
+        };
+        let characters: Vec<_> = roster.characters.iter().map(bare).collect();
+        return json(&json!({
+            "team": team.iter().map(bare).collect::<Vec<_>>(),
+            "characters": characters,
+            "parties": team::PARTIES.map(|(name, line, ids)| json!({"name":name,"line":line,"team":ids})),
+            "problems": roster.problems.iter()
+                .map(|(path, why)| json!({"file":path,"why":why})).collect::<Vec<_>>(),
+        }));
+    }
+    let mut out = String::from("Your team is marked with *\n");
+    for c in &roster.characters {
+        let mark = if seated(&c.id) { '*' } else { ' ' };
+        out.push_str(&format!("{mark} {:<10} {:<10} {}\n", c.id, c.role, c.focus));
+    }
+    out.push_str("\nReady-made teams\n");
+    for (name, line, ids) in team::PARTIES {
+        out.push_str(&format!("  {name}: {line} ({})\n", ids.join(", ")));
+    }
+    for (path, why) in &roster.problems {
+        out.push_str(&format!(
+            "\nCould not use {}\n{}\n",
+            path.display(),
+            why.join("\n")
+        ));
+    }
+    Ok(out.trim_end().into())
+}
+fn character(opts: &BTreeMap<&str, &str>) -> Result<String, String> {
+    let get = |k: &str| opts.get(k).copied().unwrap_or_default();
+    let jobs = ["name", "check", "add"].map(|k| usize::from(opts.contains_key(k)));
+    if jobs.iter().sum::<usize>() != 1 {
+        return Err("Use one of --name NAME, --check FILE or --add FILE".into());
+    }
+    if opts.contains_key("name") {
+        if get("path").is_empty() {
+            return Err("Supply --path NEW.json".into());
+        }
+        let from = if get("from").is_empty() {
+            "bea"
+        } else {
+            get("from")
+        };
+        let roster = Roster::open(&crate::home()?);
+        let from = roster
+            .find(from)
+            .ok_or_else(|| format!("Nobody here is called {from}"))?;
+        let new = team::starter(get("name"), from)?;
+        create(get("path"), team::written(&new).as_bytes())?;
+        return Ok(format!(
+            "Wrote {}. Change who they are and redraw them, then run ideate character --check {0}",
+            get("path")
+        ));
+    }
+    if opts.contains_key("add") {
+        let who = team::add(&crate::home()?, Path::new(get("add")))?;
+        return Ok(format!(
+            "{} moved in. Pick them under Your team, or with ideate team --pick",
+            who.name
+        ));
+    }
+    let who = team::read(Path::new(get("check"))).map_err(|bad| bad.join("\n"))?;
+    let mut said = format!("{} is ready.", who.name);
+    for (key, empty) in [
+        ("taste", who.taste.trim().is_empty()),
+        ("manner", who.manner.trim().is_empty()),
+        ("strengths", who.strengths.is_empty()),
+    ] {
+        if empty {
+            said.push_str(&format!(" They have no {key} yet."));
+        }
+    }
+    if !get("output").is_empty() {
+        let art = who
+            .art
+            .as_ref()
+            .ok_or("A sprite sheet is already a picture. Open the PNG instead.")?;
+        let puppet = crate::puppet::Puppet::new(art)?;
+        let smokes = who.pause == team::Pause::Smoke;
+        create(
+            get("output"),
+            &crate::puppet::contact_sheet(&puppet, smokes),
+        )?;
+        said.push_str(&format!(" Look at {} to see them move.", get("output")));
+    }
+    Ok(said)
+}
+/// Write a new file and never replace one.
+fn create(path: &str, data: &[u8]) -> Result<(), String> {
+    use std::io::Write;
+    std::fs::File::create_new(path)
+        .and_then(|mut file| file.write_all(data))
+        .map_err(|e| format!("Could not write {path}. {e}"))
+}
 /// Ends a model server that one command started.
 #[cfg(feature = "local-ai")]
 struct Quit;
@@ -129,20 +261,31 @@ pub fn dispatch(args: &[String]) -> Result<String, String> {
             "max-attempts" => cmd == "hunt",
             "idea" => matches!(
                 cmd,
-                "validate" | "brief" | "init" | "assist" | "preview" | "annotate" | "talk"
+                "validate"
+                    | "brief"
+                    | "handoff"
+                    | "init"
+                    | "assist"
+                    | "preview"
+                    | "annotate"
+                    | "talk"
             ),
             "writer" | "asking" => cmd == "assist",
+            "team" => matches!(cmd, "assist" | "curate"),
+            "pick" => cmd == "team",
+            "name" | "from" | "check" | "add" => cmd == "character",
             "say" => cmd == "talk",
             "research" => cmd == "assist" && opts[key] == "docs",
-            "notes" => matches!(cmd, "annotate" | "talk" | "init" | "brief"),
+            "notes" => matches!(cmd, "annotate" | "talk" | "init" | "brief" | "handoff"),
             "author" => cmd == "annotate",
             "model" => matches!(cmd, "assist" | "curate" | "talk"),
             "locale" => matches!(cmd, "assist" | "curate" | "annotate" | "talk"),
             "port" => matches!(cmd, "assist" | "preview" | "curate" | "models" | "talk"),
-            "output" | "scene" => cmd == "preview",
+            "output" => matches!(cmd, "preview" | "character"),
+            "scene" => cmd == "preview",
             "path" => matches!(
                 cmd,
-                "init" | "batch" | "curate" | "import" | "export" | "hunt"
+                "init" | "batch" | "curate" | "import" | "export" | "hunt" | "character"
             ),
             "format" => cmd != "review" && cmd != "init",
             _ => false,
@@ -173,6 +316,12 @@ pub fn dispatch(args: &[String]) -> Result<String, String> {
         }
         session.export_likes(path)?;
         return json(&json!({"exported": session.saved.len()}));
+    }
+    if cmd == "team" {
+        return team(get("pick"), fmt);
+    }
+    if cmd == "character" {
+        return character(&opts);
     }
     if cmd == "projects" {
         return render(&crate::projects::list(&crate::home()?)?, fmt);
@@ -297,6 +446,7 @@ pub fn dispatch(args: &[String]) -> Result<String, String> {
                 number("image-port", 7860)?.try_into().map_err(err)?,
                 number("take", 3)?,
                 number("images", 0)?,
+                &seated(get("team"))?,
                 opts.get("locale").copied().unwrap_or("en"),
                 |line| eprintln!("{line}"),
             );
@@ -323,8 +473,10 @@ pub fn dispatch(args: &[String]) -> Result<String, String> {
             return Err("Use --asking for your own idea or --idea for a card".into());
         }
         let (port, model) = find_model(get("port"), get("model"))?;
+        let team = seated(get("team"))?;
         let with = crate::local::Refinement {
             writer: get("writer"),
+            team: &team,
             asked: get("asking"),
             warm: true,
             ..crate::local::Refinement::new(
@@ -357,6 +509,7 @@ pub fn dispatch(args: &[String]) -> Result<String, String> {
                     | "scene"
                     | "research"
                     | "writer"
+                    | "team"
                     | "notes"
                     | "author"
                     | "say"
@@ -418,6 +571,7 @@ pub fn dispatch(args: &[String]) -> Result<String, String> {
                         crate::local::Refinement {
                             read_docs: opts.contains_key("research"),
                             writer: get("writer"),
+                            team: &seated(get("team"))?,
                             asked: get("asking"),
                             ..crate::local::Refinement::new(
                                 &model,
@@ -517,7 +671,9 @@ fn single(
         }
         return Ok(result);
     }
-    if matches!(fmt, "json" | "jsonl") {
+    if cmd == "handoff" {
+        Ok(crate::handoff::handoff(card, saved, false))
+    } else if matches!(fmt, "json" | "jsonl") {
         json(card)
     } else {
         Ok(crate::fidelity::brief(card, saved))

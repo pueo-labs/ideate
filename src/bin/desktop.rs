@@ -9,6 +9,9 @@ mod kitchen;
 #[cfg(feature = "local-ai")]
 #[path = "desktop/local_panel.rs"]
 mod local_panel;
+#[cfg(feature = "local-ai")]
+#[path = "desktop/team_panel.rs"]
+mod team_panel;
 #[path = "desktop/writers.rs"]
 mod writers;
 use idea_card::{Bench, Sheet};
@@ -386,6 +389,9 @@ fn main() -> eframe::Result {
                     Err(error) => app.notice = format!("Could not load local palette. {error}"),
                 }
             }
+            app.cast = writers::Cast::open(&ideate::home().map_err(std::io::Error::other)?);
+            #[cfg(feature = "local-ai")]
+            app.seat_team();
             if let Some(path) = std::env::var_os("IDEATE_WRITER")
                 && let Err(error) = app.cast.add(Path::new(&path))
             {
@@ -1320,10 +1326,10 @@ impl BriefClipboard {
 
     fn copy_text(&mut self, text: String) -> String {
         match self.write(text) {
-            Ok(()) => "Brief copied as Markdown".into(),
+            Ok(()) => "Copied as Markdown".into(),
             Err(error) => {
                 self.native = None;
-                format!("Could not copy brief. {error}")
+                format!("Could not copy. {error}")
             }
         }
     }
@@ -1436,7 +1442,7 @@ impl Starting {
         notice
     }
 }
-const FIRST_PROMPT: &str = "Read README.md, RESEARCH.md and idea.json in this folder. README.md describes a product idea that nobody has checked yet. First list what you would verify before building, such as platform versions, licenses, costs and whether something like it exists, and look those up. Then propose the smallest version described under \"Build this first\", with the files you would create and how we will know it works. Keep what is unusual about the idea. Ask me before adding dependencies or going beyond that first version.";
+const FIRST_PROMPT: &str = "Read HANDOFF.md in this folder and do what it asks, in that order. Start with the thinking and the research, and show me what you found before you build anything.";
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Hash)]
 enum SettingsPage {
@@ -1474,6 +1480,8 @@ struct Desktop {
     /// Finished ideas in Collection, read once each time it opens.
     shelf: BTreeMap<String, Preview>,
     kitchen: kitchen::Kitchen,
+    #[cfg(feature = "local-ai")]
+    casting: team_panel::Casting,
     /// What to go back to after a card from somewhere else, such as an idea of their own.
     aim: Option<Filter>,
     /// Half-typed words for whoever pitched the card with this ID.
@@ -1522,6 +1530,8 @@ impl Desktop {
             conflicts: vec![],
             shelf: BTreeMap::new(),
             kitchen: Default::default(),
+            #[cfg(feature = "local-ai")]
+            casting: Default::default(),
             aim: None,
             say: Default::default(),
             starting: None,
@@ -1647,9 +1657,11 @@ impl Desktop {
     // Only built-in writers and Off get slots. External packs share one slot.
     fn switch_mix(&mut self, previous: String) {
         fn slot(id: &str) -> &str {
-            match id {
-                "glitch" | "sterling" | "morse" | "riff" | "" => id,
-                _ => "external",
+            let ours = ideate::team::cast().iter().any(|c| c.id == id);
+            if ours || id.is_empty() {
+                id
+            } else {
+                "external"
             }
         }
         let selected = slot(&self.cast.selected);
@@ -2115,10 +2127,11 @@ impl Desktop {
         #[cfg(feature = "local-ai")]
         {
             self.local.writer = if self.influence
-                && matches!(
-                    self.cast.selected.as_str(),
-                    "glitch" | "morse" | "riff" | "sterling"
-                ) {
+                && ideate::team::cast()
+                    .iter()
+                    .chain(&self.cast.team)
+                    .any(|c| c.id == self.cast.selected)
+            {
                 self.cast.selected.clone()
             } else {
                 String::new()
@@ -2348,6 +2361,10 @@ impl Desktop {
                 self.notice.clear();
                 self.shelf.clear();
                 self.kitchen.sorting = false;
+                #[cfg(feature = "local-ai")]
+                {
+                    self.casting.open = false;
+                }
                 if self.collection {
                     self.look_back();
                 }
@@ -2551,6 +2568,16 @@ impl Desktop {
                     *action = Some(Action::More);
                 }
                 if ui
+                    .add(quiet("Copy handoff"))
+                    .on_hover_text("A note for a coding agent: what the idea is, what to question and research, and how to build it")
+                    .clicked()
+                {
+                    let saved = self.preview.value.as_ref();
+                    self.notice = self
+                        .clipboard
+                        .copy_text(ideate::handoff::handoff(card, saved, false));
+                }
+                if ui
                     .add(quiet("Copy brief"))
                     .on_hover_text(if sheet.is_some() {
                         "The whole write-up and the card behind it, as Markdown"
@@ -2564,7 +2591,7 @@ impl Desktop {
                         .clipboard
                         .copy_text(ideate::fidelity::brief(card, saved));
                     self.cast
-                        .react(Some(if self.notice.starts_with("Brief copied") {
+                        .react(Some(if self.notice.starts_with("Copied") {
                             Pose::Proud
                         } else {
                             Pose::Facepalm
@@ -2600,7 +2627,7 @@ impl Desktop {
                 }),
                 art: (self.preview.image.is_none() && self.local.expects_art(&card.id)).then(|| {
                     if self.local.drawing() {
-                        "Riff is drawing it"
+                        "Drawing it now"
                     } else {
                         "The picture is still to come"
                     }
@@ -2841,6 +2868,17 @@ impl Desktop {
                                 .copy_text(ideate::fidelity::brief(card, saved));
                             ui.ctx().request_repaint();
                         }
+                        if ui
+                            .button("Copy handoff")
+                            .on_hover_text("A note for a coding agent that is going to build it")
+                            .clicked()
+                        {
+                            let saved = done.and_then(|p| p.value.as_ref());
+                            self.notice = self
+                                .clipboard
+                                .copy_text(ideate::handoff::handoff(card, saved, false));
+                            ui.ctx().request_repaint();
+                        }
                         if ui.button("Start this project").clicked() {
                             let name = sheet.map_or(card.title.as_str(), Sheet::name);
                             Starting::toggle(&mut self.starting, card, name);
@@ -3002,10 +3040,12 @@ impl Desktop {
                 if let (Some(shiny), Some(rect)) = (writer, dock) {
                     ui.scope_builder(egui::UiBuilder::new().max_rect(rect), |ui| {
                         // Whoever pitched the idea stands next to it.
-                        let pitcher = self.preview.sheet.as_ref().and_then(Sheet::pitcher);
+                        let sheet = self.preview.sheet.as_ref();
+                        let pitcher = sheet.and_then(|s| Some(s.who(s.pitcher()?)[0].clone()));
                         let own = self.cast.selected.clone();
-                        if let Some(n) = pitcher {
-                            self.cast.selected = idea_card::NAMES[n].to_lowercase();
+                        // They may have moved out since.
+                        if let Some(id) = pitcher.filter(|id| self.cast.knows(id)) {
+                            self.cast.selected = id;
                         }
                         self.cast.show(ui, shiny, self.reduced_motion);
                         self.cast.selected = own;
@@ -3799,8 +3839,13 @@ mod tests {
         click(&mut app, "Collection  1");
         assert!(app.collection);
         click(&mut app, "Copy brief");
-        assert!(app.notice.contains("copied"), "{}", app.notice);
+        assert!(app.notice.starts_with("Copied"), "{}", app.notice);
         assert_eq!(copied(&mut app.clipboard), app.session.saved[0].markdown());
+        click(&mut app, "Copy handoff");
+        assert_eq!(
+            copied(&mut app.clipboard),
+            ideate::handoff::handoff(&app.session.saved[0], None, false)
+        );
         click(&mut app, "Delete");
         assert!(app.session.saved.is_empty());
         click(&mut app, "Undo");
@@ -3835,7 +3880,7 @@ mod tests {
         assert_eq!(app.session.filter.kind, "service");
         assert_eq!(app.session.filter.topic, "community");
         click(&mut app, "Copy brief");
-        assert!(app.notice.contains("copied"), "{}", app.notice);
+        assert!(app.notice.starts_with("Copied"), "{}", app.notice);
         assert_eq!(copied(&mut app.clipboard), app.session.current.markdown());
         click(&mut app, "Settings");
         click(&mut app, "Writer");

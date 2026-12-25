@@ -81,6 +81,8 @@ pub(super) struct Table {
     pub study: Value,
     pub pitches: Value,
     pub verdict: Value,
+    /// Who is at it, as the workshop writes it down.
+    pub team: Value,
     drawing: bool,
 }
 impl Table {
@@ -118,6 +120,8 @@ pub(super) struct Panel {
     pub(super) ahead: bool,
     pub(super) art: bool,
     pub(super) writer: String,
+    /// Who pitches the next idea.
+    pub(super) team: Vec<ideate::team::Character>,
     pub(super) table: Option<Table>,
     pub(super) pantry: Option<Pantry>,
     /// Somebody's own ideas that just got finished, to be opened.
@@ -168,6 +172,7 @@ impl Default for Panel {
             ahead: true,
             art: true,
             writer: String::new(),
+            team: ideate::team::originals().to_vec(),
             table: None,
             pantry: None,
             finished: VecDeque::new(),
@@ -680,6 +685,7 @@ impl Panel {
         }
         let model = self.model.trim().to_owned();
         let (port, read_docs, writer) = (self.port, self.read_docs, self.writer.clone());
+        let team = self.team.clone();
         let saved = match &order {
             Order::Say(card, _) | Order::Instead(card, _) => {
                 self.pantry.as_ref().and_then(|p| p.read(&card.id))
@@ -701,6 +707,10 @@ impl Panel {
             stage: "Sitting down",
             study: saved["workshop"]["study"].clone(),
             pitches: saved["workshop"]["pitches"].clone(),
+            team: match &saved["workshop"] {
+                Value::Null => ideate::team::minutes(&self.team),
+                before => before["team"].clone(),
+            },
             ..Default::default()
         });
         if order.waited_for() {
@@ -722,6 +732,7 @@ impl Panel {
             let with = Refinement {
                 read_docs,
                 writer: &writer,
+                team: &team,
                 watch: &watch,
                 stop: &stop,
                 warm: true,
@@ -869,6 +880,11 @@ impl Panel {
         } else {
             "Ideas that go against this are dropped. It stays on this computer."
         });
+        if let Some((often, seen)) = self.pantry.as_ref().and_then(Pantry::agreement) {
+            ui.weak(format!(
+                "Of two ideas, the reader prefers the one you kept {often} times out of 100. A coin would manage 50. Based on {seen} of your decisions."
+            ));
+        }
     }
     fn language(&mut self, ui: &mut Ui) {
         let listed = local::LANGUAGES

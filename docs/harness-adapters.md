@@ -37,7 +37,16 @@ Documentation reviewed December 23, 2026. A documented path only tells you how t
 | [Claude Code](https://code.claude.com/docs/en/skills) | Project `.claude/skills/` | `/ideate` or the plugin's namespaced command |
 | [Grok Build terminal](https://docs.grok.com/build/features/skills-plugins-marketplaces) | Project `.grok/skills/` | `/ideate` with user invocation enabled |
 
-Install the whole folder deliberately, keeping `SKILL.md` directly inside `ideate/`. Check which copy the host loaded. Follow the [Agent Skills format](https://agentskills.io/specification). A host plugin can package the skill and a server configuration. Distribute only tested manifests and identify which host version each supports. CLI users can skip skill installation entirely.
+**As a plugin.** The repository is also a plugin marketplace with both skills, `ideate` and `ideate-character`. The same files work in Claude Code 2.1.358 and Codex CLI 0.179.0, where they were installed from a local copy into empty settings folders on 2026-12-25.
+
+```sh
+claude plugin marketplace add pueo-labs/ideate && claude plugin install ideate@ideate
+codex plugin marketplace add pueo-labs/ideate && codex plugin add ideate@ideate
+```
+
+The plugin holds instructions only. It has no hooks and starts no server, and Ideate itself is installed separately.
+
+**As a folder.** Install the whole folder deliberately, keeping `SKILL.md` directly inside `ideate/`. Check which copy the host loaded. Follow the [Agent Skills format](https://agentskills.io/specification). A host plugin can package the skill and a server configuration. Distribute only tested manifests and identify which host version each supports. CLI users can skip skill installation entirely.
 
 ## Connecting the engine
 

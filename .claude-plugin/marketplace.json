@@ -1,0 +1,13 @@
+{
+  "name": "ideate",
+  "description": "Ideate and its characters",
+  "owner": {"name": "Pueo Labs"},
+  "plugins": [
+    {
+      "name": "ideate",
+      "source": "./skills",
+      "description": "Discover odd, buildable product ideas offline, work them up with a team of characters, and make characters of your own.",
+      "category": "productivity"
+    }
+  ]
+}

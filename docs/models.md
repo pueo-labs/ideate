@@ -149,7 +149,7 @@ ideate assist --idea card.json --model gemma4:26b --writer sterling
 ```
 
 1. **Study.** What is true and surprising about each concept, from the model's own knowledge or from the articles if you allowed online checks.
-2. **Pitch.** Glitch, Sterling, Morse and Riff each work alone, with a method and an audience of their own, and bring five ideas.
+2. **Pitch.** The [four characters on your team](writers.md) each work alone, with a method, a taste and an audience of their own, and bring five ideas.
 3. **Argue.** All twenty are read one at a time, with the place where each would break. Gimmicks and nonsense are out. The best from each writer goes on the table, and the best of those wins. [Why it works this way](research/workshop.md)
 4. **Work it out.** The exact rules or steps, what is left after a month, and straight answers to the three hardest questions. Then it checks whether the tools the card was dealt suit the design, and trades them if not.
 5. **Write it up.** A name, how it works from start to finish, the full product, why it lasts, the biggest risk and what to build first. The writer you choose changes what it looks for.

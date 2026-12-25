@@ -1,16 +1,78 @@
 # The writers
 
-[Overview](../README.md) | [Discovery](discovery.md) | [Roadmap](../ROADMAP.md)
+[Overview](../README.md) | [Discovery](discovery.md) | [Roadmap](../ROADMAP.md) | [Make your own](../skills/ideate-character/SKILL.md)
 
-All four writers are included in the Rust desktop build. Choose one in Settings or turn them off. The original design sheet below shows the characters side by side. [Current native screen](screenshots/workshop.png).
+Twelve characters come with Ideate and four of them sit at the table. With AI on, those four pitch every idea. Click **Change the team** on the first screen to pick who they are.
 
-![Four pixel writers pitching their ideas. Glitch is a cream CRT robot, Sterling is a gray-haired man in a suit, Morse is an owl with round spectacles and Riff is a landscape painter showing a miniature sunset.](screenshots/writers-draft.png)
+![The team screen. Four characters around a cooking pot, five ready-made teams, and a grid of all twelve characters to choose from](screenshots/team.png)
+
+**A team changes the flavor and never the standard.** The card decides what gets made. The research, the rules and the reader who marks every pitch are the same for everybody, and that reader never knows who pitched. Ask four business minds for an art project and you still get an art project. It will just have regulars.
+
+## Who is who
+
+| | Role | Looks like | Leans toward | Good for |
+| --- | --- | --- | --- | --- |
+| **Glitch** | Tinkerer | A cream CRT robot | Parts misused on purpose, honest machines | Surprise, craft |
+| **Sterling** | Merchant | A silver-haired man in pinstripes | Solid desktop programs, services somebody gladly pays for | Use, lasting |
+| **Morse** | Archivist | An owl with round spectacles | Keyboards, files you can keep, one job done well | Craft, lasting |
+| **Riff** | Painter | A painter with copper curls | Color, stagecraft, things made by hand | Surprise, people |
+| **Bea** | Keeper | A nurse and beekeeper in a straw hat | Things that grow slowly, small rounds | Lasting, people |
+| **Combo** | Champion | An arcade player with pink hair and a headset | Quick feedback, skills to show off | Play, lasting |
+| **Fathom** | Explorer | A purple octopus in a captain's cap | Maps, layers, hidden places | Surprise, lasting |
+| **Moxie** | Trickster | A fox in a top hat | Secrets, disguises, a good reveal | Play, surprise |
+| **Amina** | Connector | A bus driver in a teal headscarf | Things that need two people | People, use |
+| **Scraps** | Salvager | A raccoon with a head lamp | Local files, old hardware, leftovers | Use, craft |
+| **Echo** | Listener | A ghost with headphones | Sound, silence, things that feel different at night | People, craft |
+| **Quill** | Sleuth | A frog in a tweed coat | Clues, small experiments, proof | Craft, play |
+
+Each has a story, a way of talking and a method of their own. The method matters most: it is how they get from two odd concepts to an idea. Moxie looks for something that can stand in for something else until the right moment. Scraps looks for what one thing throws away that another needs.
+
+**Ready-made teams:** The originals, Open for business, Game night, Art house and Odd jobs. **Surprise me** picks any four. The six strengths on the team screen say where a team leans. A gap is not a mistake.
+
+Changing the team affects the next idea. One that is being made keeps its team, and a finished idea remembers who pitched it, so you can still talk to that character after they have left.
+
+In a terminal:
+
+```sh
+ideate team
+ideate team --pick "art house"
+ideate team --pick bea,riff,moxie,sterling
+ideate assist --idea card.json --team "game night"
+```
+
+## Make your own
+
+A character is one JSON file with a story, a taste, a method and a drawing made of letters. You draw them once, standing still and without arms. Ideate makes them blink, nod, wave, dance, drink coffee and fall asleep. The eight newest characters above are [files of exactly this kind](../assets/writers).
+
+**With a coding agent.** Click **Copy a request for my agent** on the team screen and say who you have in mind. Or add the plugin, which brings the [character skill](../skills/ideate-character/SKILL.md) along:
+
+```sh
+claude plugin marketplace add pueo-labs/ideate
+claude plugin install ideate@ideate
+```
+
+```sh
+codex plugin marketplace add pueo-labs/ideate
+codex plugin add ideate@ideate
+```
+
+**By hand:**
+
+```sh
+ideate character --name Nova --from bea --path nova.json
+ideate character --check nova.json --output nova.png
+ideate character --add nova.json
+```
+
+The first command writes a copy of Bea to change. The second lists everything that is wrong and draws twelve reactions on dark and light. The third copies the file to `characters` in your Ideate folder. Characters are only files, so sharing one means sending it. The [skill](../skills/ideate-character/SKILL.md) explains every field and is written for people as well.
+
+A file can hold text and a drawing and nothing else. It cannot run or open anything. Its method and taste do become part of what your local model is asked, so read a file from somebody else before you add it. A file that is not right is skipped and the team screen says why.
 
 ## Read an idea before making a choice
 
-New profiles see [optional setup](discovery.md) above a live pitch. Choose Steady or Adventurous, switch writer, or make a separate personal mix for each writer. Existing preferences follow the writer that was active before the update. Off has a separate mix and external packs share one additional mix. Appearance, motion and the writer influence switch are global. Returning users can open Settings > Rolls for the mix and Settings > Writer for the companion. Read a pitch immediately. Give it a thumbs-up or pass. The full experience and any twist appear directly under the pitch. Open Advanced for scope and targeting or the gear for writer preferences. Quick and Complex refer to the intended project size. Neither guarantees a duration.
+Apart from the team, one writer keeps you company in Discover. New profiles see [optional setup](discovery.md) above a live pitch. Choose Steady or Adventurous, switch writer, or make a separate personal mix for each writer. Existing preferences follow the writer that was active before the update. Off has a separate mix and characters you made share one additional mix. Appearance, motion and the writer influence switch are global. Returning users can open Settings > Rolls for the mix and Settings > Writer for the companion. Read a pitch immediately. Give it a thumbs-up or pass. The full experience and any twist appear directly under the pitch. Open Advanced for scope and targeting or the gear for writer preferences. Quick and Complex refer to the intended project size. Neither guarantees a duration.
 
-## Four ways to see the same problem
+## The original four
 
 Imagine a community theater with a tiny budget, a crowded backstage area and a show on Friday.
 
@@ -67,26 +129,11 @@ Glitch waves on arrival, thinks on a pass, pitches and waits hopefully. A save g
 
 The original motion studies drew on [awkward side-eye](https://knowyourmeme.com/memes/awkward-look-monkey-puppet) and the [exhausted smoke break](https://trending.knowyourmeme.com/editorials/guides/whats-the-ben-affleck-smoking-meme-the-origin-and-history-of-the-famous-photo-of-the-actor-with-a-cigarette-explained). Try any pose in Settings. Reduce motion keeps the writer still.
 
-## Add a local writer
+## Animate every frame yourself
 
-Copy an [existing sprite sheet](../assets/writers/glitch.png) as `nova.png` and put `nova.json` beside it. Start with this profile and replace the pixels with your own art.
+A drawing is enough for most characters. The original four use full sprite sheets instead, and yours can too. Leave `art` out of the file and put a PNG with the same name next to it. `IDEATE_WRITER` loads one more character from any path for as long as the app is open.
 
-```json
-{"id":"nova","name":"Nova","focus":"Tools for rehearsal","story":"Nova ran a traveling stage crew.","prefer":"audio,utility"}
-```
-
-```powershell
-$env:IDEATE_WRITER = (Resolve-Path ./nova.json).Path
-ideate-desktop
-```
-
-```sh
-IDEATE_WRITER="$PWD/nova.json" ideate-desktop
-```
-
-One optional pack loads per process. Choose it in Settings. The profile is UTF-8 JSON up to 8 KiB. Use a unique ID of 1 to 40 lowercase ASCII letters, digits or hyphens. Name, focus and story limits are 24, 80 and 500 characters. The optional preference is a comma-separated list of [family identifiers](../catalog/mixes). External writers influence offline sampling. Only the four built-in writers have curated local model instructions. Files cannot supply executable hooks or model prompts.
-
-Use a transparent 1920 by 1596 PNG up to 4 MiB. Each row contains twenty 96 by 76 frames. Hold a pose by repeating frames. Keep feet near pixel 64 and reserve space for raised hands. Idle uses frames 0 and 9 for rest and blink. Most rows run at 100 milliseconds per frame, Smoke break at 400, Nap at 300, Facepalm at 250 and Hopeful at 200. Idle, Hopeful, Bored and Nap also breathe: everything above pixel 58 dips by one pixel while the feet stay put, so those rows can be a single repeated picture. The [renderer and loader](../src/bin/desktop/writers.rs) define the following row order, starting at zero.
+Use a transparent 1920 by 1596 PNG up to 4 MiB. Each row contains twenty 96 by 76 frames. Hold a pose by repeating frames. Keep feet near pixel 64 and reserve space for raised hands. Idle uses frames 0 and 9 for rest and blink. Most rows run at 100 milliseconds per frame, Smoke break at 400, Nap at 300, Facepalm at 250 and Hopeful at 200. Idle, Hopeful, Bored and Nap also breathe: everything above pixel 58 dips by one pixel while the feet stay put, so those rows can be a single repeated picture. The [renderer](../src/bin/desktop/writers.rs) defines the following row order, starting at zero.
 
 ```text
 0 Idle       1 Pitch      2 Hopeful   3 Keep       4 Shiny     5 Proud     6 Thinking
@@ -95,7 +142,3 @@ Use a transparent 1920 by 1596 PNG up to 4 MiB. Each row contains twenty 96 by 7
 ```
 
 Check the sheet on light and dark backgrounds, verify the blink is subtle and confirm reduced motion works. Run `cargo test --locked --all-features writers` for loader and timing checks.
-
-## Later, the Writers' Room
-
-Try one shared idea with four contributions. Riff suggests the unexpected constraint. Sterling identifies a real user. Morse finds a useful precedent. Glitch connects the parts into a first build. Drop a contribution if it weakens the central interaction. This experiment can run offline. Optional model research, polishing and image generation come afterward.

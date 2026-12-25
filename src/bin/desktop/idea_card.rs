@@ -18,10 +18,12 @@ impl Sheet {
     }
     /// Which of the four pitched it. Notes from somewhere else have no pitcher.
     pub fn pitcher(&self) -> Option<usize> {
-        self.saved["workshop"]["pitches"].is_array().then(|| {
-            let pick = self.saved["workshop"]["verdict"]["pick"].as_u64();
-            (pick.unwrap_or(1).max(1) as usize - 1).min(3)
-        })
+        let there = self.saved["workshop"]["pitches"].is_array();
+        there.then(|| ideate::team::winner(&self.saved))
+    }
+    /// The id, name and manner of whoever had this seat.
+    pub fn who(&self, seat: usize) -> [String; 3] {
+        ideate::team::pitcher(&self.saved, seat)
     }
     pub fn name(&self) -> &str {
         self.notes.name.trim()
@@ -52,8 +54,6 @@ pub(super) struct Bench<'a> {
     /// Somebody is there to answer.
     pub open: bool,
 }
-
-pub(super) const NAMES: [&str; 4] = ["Glitch", "Sterling", "Morse", "Riff"];
 
 /// Name, one line and where it came from.
 pub(super) fn top(ui: &mut Ui, card: &Card, sheet: &Sheet, large: bool) {
@@ -252,7 +252,7 @@ fn talk(
     bench: &Bench,
     say: &mut String,
 ) -> Option<Wish> {
-    let name = NAMES[pitcher];
+    let [_, name, _] = sheet.who(pitcher);
     let mut wish = None;
     section(ui, &format!("Talk to {name}"), |ui| {
         let chat = sheet.saved["chat"].as_array();
@@ -333,7 +333,7 @@ fn others(ui: &mut Ui, sheet: &Sheet, pitcher: usize, bench: &Bench) -> Option<W
             }
             ui.horizontal_wrapped(|ui| {
                 ui.strong(title);
-                ui.weak(NAMES[n]);
+                ui.weak(&sheet.who(n)[1]);
             });
             ui.label(idea);
             if ui

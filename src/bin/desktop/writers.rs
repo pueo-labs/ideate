@@ -1,5 +1,9 @@
 //! Presentation only. The sprite clock never advances the idea generator.
 use super::{decode_preview, egui, read_bounded};
+use ideate::{
+    puppet::Puppet,
+    team::{Character, Pause, Roster},
+};
 use std::{
     collections::BTreeMap,
     path::Path,
@@ -59,31 +63,50 @@ const REACTIONS: [&str; 21] = [
 const COLUMNS: usize = 20;
 const SIZE: [usize; 2] = [96 * COLUMNS, 76 * REACTIONS.len()];
 
-#[derive(serde::Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Profile {
-    id: String,
-    name: String,
-    focus: String,
-    #[serde(default)]
-    prefer: String,
-    story: String,
+struct Writer {
+    profile: Character,
+    look: Look,
+}
+enum Look {
+    Sheet(std::borrow::Cow<'static, [u8]>),
+    Puppet(Box<Puppet>),
 }
 
-struct Writer {
-    profile: Profile,
-    png: std::borrow::Cow<'static, [u8]>,
+fn sheet(png: &[u8]) -> Result<egui::ColorImage, String> {
+    decode_preview(png)
+        .filter(|image| image.resolution() == SIZE)
+        .ok_or_else(|| "Expected a 1920 by 1596 writer PNG".into())
 }
 
 impl Writer {
-    fn image(&self) -> Result<egui::ColorImage, String> {
-        decode_preview(&self.png)
-            .filter(|image| image.resolution() == SIZE)
-            .ok_or_else(|| "Expected a 1920 by 1596 writer PNG".into())
+    /// Somebody who came with the app, or a file from the characters folder.
+    fn new(profile: &Character, dir: Option<&Path>) -> Result<Self, String> {
+        let look = match (&profile.art, profile.id.as_str()) {
+            (Some(art), _) => Look::Puppet(Puppet::new(art)?.into()),
+            (None, "glitch") => built_in(include_bytes!("../../../assets/writers/glitch.png")),
+            (None, "sterling") => built_in(include_bytes!("../../../assets/writers/sterling.png")),
+            (None, "morse") => built_in(include_bytes!("../../../assets/writers/morse.png")),
+            (None, "riff") => built_in(include_bytes!("../../../assets/writers/riff.png")),
+            (None, id) => {
+                let path = dir.unwrap_or(Path::new("")).join(format!("{id}.png"));
+                let png = read_bounded(&path, 4 * 1024 * 1024)?;
+                sheet(&png)?;
+                Look::Sheet(png.into())
+            }
+        };
+        Ok(Self {
+            profile: profile.clone(),
+            look,
+        })
     }
+}
+fn built_in(png: &'static [u8]) -> Look {
+    Look::Sheet(png.into())
 }
 
 pub(super) struct Cast {
+    pub roster: Roster,
+    pub team: Vec<Character>,
     writers: Vec<Writer>,
     pub selected: String,
     textures: BTreeMap<String, egui::TextureHandle>,
@@ -94,34 +117,13 @@ pub(super) struct Cast {
 
 impl Default for Cast {
     fn default() -> Self {
-        let profiles: Vec<Profile> =
-            serde_json::from_str(include_str!("../../../assets/writers/registry.json"))
-                .expect("writer registry");
-        let writers = profiles
-            .into_iter()
-            .map(|profile| {
-                let png: &[u8] = match profile.id.as_str() {
-                    "glitch" => include_bytes!("../../../assets/writers/glitch.png"),
-                    "sterling" => include_bytes!("../../../assets/writers/sterling.png"),
-                    "morse" => include_bytes!("../../../assets/writers/morse.png"),
-                    "riff" => include_bytes!("../../../assets/writers/riff.png"),
-                    _ => unreachable!("missing embedded sprite sheet"),
-                };
-                Writer {
-                    profile,
-                    png: png.into(),
-                }
-            })
-            .collect();
-        Self {
-            writers,
-            selected: default_id(),
-            textures: BTreeMap::new(),
-            start: Instant::now(),
-            event: Some(Wave),
-            preview: None,
-        }
+        Self::with(Roster::default())
     }
+}
+
+fn picture(frame: ideate::puppet::Frame) -> egui::ColorImage {
+    let bytes: Vec<u8> = frame.0.into_iter().flatten().collect();
+    egui::ColorImage::from_rgba_unmultiplied([ideate::puppet::WIDE, ideate::puppet::TALL], &bytes)
 }
 
 pub(super) fn default_id() -> String {
@@ -258,36 +260,82 @@ impl Cast {
             .map(|w| w.profile.prefer.clone())
             .unwrap_or_default()
     }
-    pub fn add(&mut self, path: &Path) -> Result<(), String> {
-        let profile: Profile =
-            serde_json::from_slice(&read_bounded(path, 8192)?).map_err(|e| e.to_string())?;
-        if (ideate::Filter {
-            prefer: profile.prefer.clone(),
-            ..Default::default()
-        })
-        .check()
-        .is_err()
-            || !(1..=40).contains(&profile.id.len())
-            || !profile
-                .id
-                .bytes()
-                .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'-')
-            || self.writers.iter().any(|w| w.profile.id == profile.id)
-            || [&profile.name, &profile.focus, &profile.story]
-                .iter()
-                .any(|s| s.trim().is_empty() || s.contains(char::is_control))
-            || profile.name.chars().count() > 24
-            || profile.focus.chars().count() > 80
-            || profile.story.chars().count() > 500
-        {
-            return Err("Invalid writer profile or duplicate id".into());
+    fn with(mut roster: Roster) -> Self {
+        let dir = roster.folder();
+        let mut writers = vec![];
+        for profile in std::mem::take(&mut roster.characters) {
+            match Writer::new(&profile, dir.as_deref()) {
+                Ok(writer) => {
+                    writers.push(writer);
+                    roster.characters.push(profile);
+                }
+                Err(why) => roster
+                    .problems
+                    .push((format!("{}.png", profile.id).into(), vec![why])),
+            }
         }
-        let writer = Writer {
-            profile,
-            png: read_bounded(&path.with_extension("png"), 4 * 1024 * 1024)?.into(),
+        Self {
+            team: roster.team(),
+            roster,
+            writers,
+            selected: default_id(),
+            textures: BTreeMap::new(),
+            start: Instant::now(),
+            event: Some(Wave),
+            preview: None,
+        }
+    }
+    pub fn open(home: &Path) -> Self {
+        Self::with(Roster::open(home))
+    }
+    /// Somebody may have been drawn again, so nothing of the old pictures is kept.
+    pub fn reload(&mut self) {
+        let Some(dir) = self.roster.folder() else {
+            return;
         };
-        writer.image()?;
-        self.writers.push(writer);
+        let next = Self::open(dir.parent().unwrap_or(&dir));
+        let selected = std::mem::take(&mut self.selected);
+        *self = Self { selected, ..next };
+    }
+    pub fn sit(&mut self, team: Vec<Character>) -> Result<(), String> {
+        let result = self.roster.remember(&team);
+        self.team = team;
+        result
+    }
+    /// Any four people, in any order.
+    #[cfg(feature = "local-ai")]
+    pub fn shuffled(&self) -> Vec<Character> {
+        let mut rest = self.roster.characters.clone();
+        let mut dice = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(7, |t| t.as_nanos() as usize / 100);
+        (0..ideate::team::SEATS)
+            .map(|_| {
+                let who = rest.swap_remove(dice % rest.len());
+                dice = dice / 13 + 5;
+                who
+            })
+            .collect()
+    }
+    pub fn knows(&self, id: &str) -> bool {
+        self.writers.iter().any(|w| w.profile.id == id)
+    }
+    /// One more character from anywhere, for as long as the app is open.
+    pub fn add(&mut self, path: &Path) -> Result<(), String> {
+        let profile = ideate::team::read(path).map_err(|bad| bad.join(" "))?;
+        if self.knows(&profile.id) {
+            return Err(format!("{} is already here", profile.id));
+        }
+        let look = match &profile.art {
+            Some(art) => Look::Puppet(Puppet::new(art)?.into()),
+            None => {
+                let png = read_bounded(&path.with_extension("png"), 4 * 1024 * 1024)?;
+                sheet(&png)?;
+                Look::Sheet(png.into())
+            }
+        };
+        self.roster.characters.push(profile.clone());
+        self.writers.push(Writer { profile, look });
         Ok(())
     }
 
@@ -400,6 +448,21 @@ impl Cast {
             .on_hover_cursor(egui::CursorIcon::PointingHand)
             .on_hover_text(&writer.profile.story)
     }
+    /// Somebody without a button around them.
+    #[cfg(feature = "local-ai")]
+    pub fn portrait(
+        &mut self,
+        ui: &egui::Ui,
+        id: &str,
+        pose: Pose,
+        late: u64,
+        reduced: bool,
+        rect: egui::Rect,
+    ) {
+        let elapsed = self.start.elapsed().as_millis() as u64 + late;
+        let now = frame(elapsed, None, false, Some(pose as usize), reduced);
+        self.sprite(ui, id, now, breath(now.0, elapsed, reduced), rect);
+    }
     fn sprite(
         &mut self,
         ui: &egui::Ui,
@@ -408,20 +471,35 @@ impl Cast {
         breath: Option<(bool, u64)>,
         rect: egui::Rect,
     ) {
-        if !self.textures.contains_key(id) {
-            let writer = self.writers.iter().find(|w| w.profile.id == id);
-            let Some(Ok(image)) = writer.map(Writer::image) else {
-                return;
+        let Some(writer) = self.writers.iter().find(|w| w.profile.id == id) else {
+            return;
+        };
+        // A sheet holds every frame. A puppet is drawn one frame at a time, when it is needed.
+        let (key, across, down) = match writer.look {
+            Look::Sheet(_) => (id.to_owned(), COLUMNS, REACTIONS.len()),
+            Look::Puppet(_) => (format!("{id} {row} {col}"), 1, 1),
+        };
+        if !self.textures.contains_key(&key) {
+            let image = match &writer.look {
+                Look::Sheet(png) => match sheet(png) {
+                    Ok(image) => image,
+                    Err(_) => return,
+                },
+                Look::Puppet(puppet) => {
+                    let smokes = writer.profile.pause == Pause::Smoke;
+                    picture(puppet.frame(row, col, smokes))
+                }
             };
             let options = egui::TextureOptions::NEAREST;
             self.textures
-                .insert(id.into(), ui.ctx().load_texture(id, image, options));
+                .insert(key.clone(), ui.ctx().load_texture(&key, image, options));
         }
-        let texture = &self.textures[id];
+        let (row, col) = (row % down, col % across);
+        let texture = &self.textures[&key];
         let part = |from: f32, to: f32, drop: f32| {
             let y = |line: f32| rect.top() + rect.height() * line / TALL;
-            let u = |col: usize| col as f32 / COLUMNS as f32;
-            let v = |line: f32| (row as f32 + line / TALL) / REACTIONS.len() as f32;
+            let u = |col: usize| col as f32 / across as f32;
+            let v = |line: f32| (row as f32 + line / TALL) / down as f32;
             ui.painter().image(
                 texture.id(),
                 egui::Rect::from_min_max(
@@ -494,14 +572,25 @@ mod tests {
     #[test]
     fn no_pose_is_a_still_picture() {
         for writer in &Cast::default().writers {
-            let image = writer.image().unwrap();
-            for (row, name) in REACTIONS.iter().enumerate() {
-                let look = |t: u64| {
-                    let (row, col, _) = frame(t, None, false, Some(row), false);
-                    let pixels: Vec<_> = (0..76)
+            let whole = match &writer.look {
+                Look::Sheet(png) => Some(sheet(png).unwrap()),
+                Look::Puppet(_) => None,
+            };
+            let look_at = |row: usize, col: usize| match &writer.look {
+                Look::Sheet(_) => {
+                    let image = whole.as_ref().unwrap();
+                    (0..76)
                         .flat_map(|y| (0..96).map(move |x| (col * 96 + x, row * 76 + y)))
                         .map(|at| image[at])
-                        .collect();
+                        .collect::<Vec<_>>()
+                }
+                Look::Puppet(puppet) => picture(puppet.frame(row, col, true)).pixels().to_vec(),
+            };
+            for (row, name) in REACTIONS.iter().enumerate() {
+                let mut seen = BTreeMap::new();
+                let mut look = |t: u64| {
+                    let (row, col, _) = frame(t, None, false, Some(row), false);
+                    let pixels = seen.entry(col).or_insert_with(|| look_at(row, col)).clone();
                     (pixels, breath(row, t, false).map(|b| b.0))
                 };
                 let first = look(0);
@@ -515,9 +604,7 @@ mod tests {
     #[test]
     fn writer_files_are_data_only_and_bounded() {
         let mut cast = Cast::default();
-        for w in &cast.writers {
-            assert!(w.image().is_ok());
-        }
+        assert_eq!(cast.writers.len(), 12);
         let root = std::env::temp_dir().join(format!("ideate-packs-{}", std::process::id()));
         std::fs::create_dir(&root).unwrap();
         let file = root.join("test.json");
@@ -528,7 +615,10 @@ mod tests {
         std::fs::write(&file, profile).unwrap();
         std::fs::write(file.with_extension("png"), b"not an image").unwrap();
         assert!(cast.add(&file).is_err());
-        std::fs::write(file.with_extension("png"), &cast.writers[0].png).unwrap();
+        let Look::Sheet(png) = &cast.writers[0].look else {
+            panic!("Glitch has a sheet")
+        };
+        std::fs::write(file.with_extension("png"), png).unwrap();
         cast.add(&file).unwrap();
         assert!(cast.add(&file).is_err());
         cast.selected = "test".into();

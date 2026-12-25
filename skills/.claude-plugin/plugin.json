@@ -1,0 +1,11 @@
+{
+  "name": "ideate",
+  "description": "Discover odd, buildable product ideas offline, work them up with a team of characters, and make characters of your own.",
+  "version": "1.0.0",
+  "skills": ["./ideate", "./ideate-character"],
+  "author": {"name": "Pueo Labs"},
+  "homepage": "https://github.com/pueo-labs/ideate",
+  "repository": "https://github.com/pueo-labs/ideate",
+  "license": "Apache-2.0",
+  "keywords": ["ideas", "brainstorming", "games", "apps", "offline"]
+}

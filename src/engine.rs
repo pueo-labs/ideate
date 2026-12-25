@@ -412,7 +412,11 @@ impl Filter {
             .chain(values(&self.exclude))
             .any(|family| !mix::SOURCES.iter().any(|(name, _)| *name == family))
         {
-            return Err("Unknown idea category".into());
+            let known: Vec<_> = mix::SOURCES.iter().map(|(name, _)| *name).collect();
+            return Err(format!(
+                "Unknown idea category. Choose from {}",
+                known.join(", ")
+            ));
         }
         if values(&self.favorites).any(|f| values(&self.exclude).any(|e| e == f)) {
             return Err("A category cannot be both a favorite and excluded".into());

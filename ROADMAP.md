@@ -28,7 +28,13 @@ A card is now raw material: what kind of thing to make, and two concepts that do
 - **Done:** twenty ideas per card, each judged alone. The judge used to favor whatever it read last. [What we measured](docs/research/workshop.md)
 - **Done:** weak ingredients are dropped, the best idea comes first, and the writers learn from what you like.
 - **Done:** the language and tools are checked against the finished design.
-- **Next:** apps and tools still come out weaker than games and services. The judge's taste needs checking against real people.
+- **Done:** pick who pitches. Twelve characters with their own taste and method, ready-made teams, and [a skill for making your own](skills/ideate-character/SKILL.md).
+- **Done:** copy a handoff for a coding agent. It passes on an idea and not a spec, and asks for research, a design, docs and a plan first.
+- **Done:** we looked at [what great writers' rooms do](docs/research/writers-rooms.md) and wrote down what is still missing.
+- **Done:** the app counts how often its judge agrees with what you keep, once there are enough decisions to say.
+- **Next:** try three habits of writers' rooms: name the obvious ideas first, work out two finalists, and make every step follow from the last.
+- **Next:** apps, tools and services still come out weaker than games. Try making each pitch say in one plain line what goes in and what comes out. The judge's taste needs checking against real people.
+- **Next:** a fixed set of good and bad ideas that every change to the judge has to pass.
 - **Next:** talk to them out loud. Speech to text goes into the same box, and each writer gets a voice. It has to be local, small and native like the rest.
 - **Next:** a blind comparison by a person who did not write the prompts, and a check on macOS and Linux.
 - **Done when** readers prefer a finished idea to the raw card.

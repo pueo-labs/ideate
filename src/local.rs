@@ -1,5 +1,8 @@
 //! Loopback inference and optional catalog documentation reads. Neither runs from generation or MCP.
-use crate::{Card, fidelity};
+use crate::{
+    Card, fidelity,
+    team::{self, Character},
+};
 use base64::{Engine, engine::general_purpose::STANDARD};
 use serde_json::{Value, json};
 use std::{
@@ -599,6 +602,8 @@ pub struct Refinement<'a> {
     pub locale: &'a str,
     pub read_docs: bool,
     pub writer: &'a str,
+    /// Who sits at the table, one to a seat.
+    pub team: &'a [Character],
     /// Somebody's own idea. The workshop starts from this instead of the card's concepts.
     pub asked: &'a str,
     /// Called with what the workshop has so far: `study`, `pitches` and `verdict`.
@@ -624,6 +629,7 @@ impl<'a> Refinement<'a> {
             locale,
             read_docs: false,
             writer: "",
+            team: team::originals(),
             asked: "",
             taste: "",
             likes: "",
@@ -686,31 +692,6 @@ From lullabies and time zones. Long Song: A family spread around the world sings
 const SENSE_GAME: &str = "A good game is a small world with one strange law. Chess, hide and seek, a heist, a rumor, musical chairs and keeping a lie going are all games. Somebody wants something, the law makes it hard in an interesting way, and the clever thing to do is not the obvious one. It is a video game, so it all happens on the screen. The ingredients are the law and the world, and not just the decoration.";
 const SENSE_TOOL: &str = "A good app is more like an object than a database. A kitchen timer, a music box, a jar of notes, a coin to flip, a referee's whistle, a scrapbook and a compass are all apps waiting to happen. It belongs to one moment in somebody's life, they do one small thing with it, and something happens that they could not have done alone. It runs on what people tell it or show it, and it cannot sense anything else.";
 const SENSE_SERVICE: &str = "A service is something people join and that keeps going while they are away. Somebody sends, adds, lends or promises something. The service holds it, passes it on, pairs it up or reveals it later. Then somebody gets it. A library, a pen pal club, a lost property office and a chain letter are all services. It runs on what people type, say, photograph or choose.";
-/// How each person at the table gets to an idea: from ingredients, for a game, and from
-/// somebody's own idea. Different methods find different things, where one method asked for
-/// more only repeats itself.
-const METHODS: [[&str; 3]; 4] = [
-    [
-        "Take the most annoying or limiting true thing about one ingredient and make it the best part of something people do with another.",
-        "Take the most limiting true thing about one ingredient and make it the rule that everything else in the game has to work around.",
-        "Take the biggest limitation in their idea and make it the best part.",
-    ],
-    [
-        "Find a small real nuisance or wish that people with one ingredient have. Solve it with the exact way another ingredient works.",
-        "Give the player something they badly want from one ingredient, and make the way another ingredient works stand in between.",
-        "Find who would drop what they use now for this, and change it until they would.",
-    ],
-    [
-        "Take one rule from how one ingredient really works, apply it to another, and add nothing else.",
-        "Find one small rule in how an ingredient really works that gets deeper every time it is used, and build the game from only that.",
-        "Do their idea with the fewest parts possible, and make each one count.",
-    ],
-    [
-        "Take a habit, ritual or pastime everybody knows from one ingredient, and swap one part of it for how another ingredient works.",
-        "Take a kind of game everybody knows and swap its most important rule for how an ingredient works.",
-        "Swap one familiar part of their idea for something nobody would expect there.",
-    ],
-];
 const AUDIENCES: [&str; 4] = [
     "one person and nobody else",
     "people who already live, work or play together",
@@ -748,6 +729,8 @@ struct Workshop {
     pitches: Vec<Value>,
     pick: usize,
     verdict: Value,
+    /// Who sat where.
+    team: Value,
 }
 
 fn ingredients(card: &Card) -> (String, Vec<String>) {
@@ -904,24 +887,26 @@ fn workshop(
         }
     };
     // The best from each person so far, with its marks.
-    let mut table: [Option<(Value, Value)>; 4] = Default::default();
+    let mut table: Vec<Option<(Value, Value)>> = vec![None; with.team.len()];
     let mut ideas = Vec::new();
     let mut prompts = Vec::new();
-    for (n, (name, _)) in TABLE.iter().enumerate() {
-        let method = METHODS[n][if !asked.is_empty() {
-            2
-        } else {
-            usize::from(game)
-        }];
+    for (n, who) in with.team.iter().enumerate() {
+        let (name, method) = (&who.name, who.way(game, !asked.is_empty()));
+        let lean = match who.taste.as_str() {
+            "" => String::new(),
+            taste => format!(
+                "\n\n# What you lean toward\n{taste} It shows in what you reach for first. It never changes what this has to be or who it is for."
+            ),
+        };
         // Left alone, they all pitch for the same person. The seats move from card to card.
         let audience = match AUDIENCES[(turn + n) % AUDIENCES.len()] {
             _ if game || !asked.is_empty() => String::new(),
-            who => format!(" Each is for {who}."),
+            them => format!(" Each is for {them}."),
         };
         // Two people play to what somebody likes. The other two keep them surprised.
         let known = if n % 2 == 0 { taste.as_str() } else { "" };
         prompts.push(format!(
-                "You are {name}, one of four people {start}\n\n# What you know\n{study}\n\n# What it has to be\n{sense}\n\n# How you work\n{method}{audience}\n\n# How far to reach\nFrom {bar}\nNever reuse these.\n{known}\n# Answer\nideas: {EACH} ideas, each for a different moment and built on a different fact.\nfact: The one true fact it stands on. At most 15 words.\nidea: 35 to 60 words, as you would tell a friend. Who does what, what happens then, and what makes it funny, tense, touching or useful. Have at least two funny ones, and no more than one sad one. {keep} Everything in it is something you could point at. {opening}\ntitle: One to three words that fit this idea and no other.\nwho: Who it is for. At most 12 words.\nPlain exact words. No slogans. Write in English."
+                "You are {name}, one of four people {start}\n\n# What you know\n{study}\n\n# What it has to be\n{sense}\n\n# How you work\n{method}{audience}{lean}\n\n# How far to reach\nFrom {bar}\nNever reuse these.\n{known}\n# Answer\nideas: {EACH} ideas, each for a different moment and built on a different fact.\nfact: The one true fact it stands on. At most 15 words.\nidea: 35 to 60 words, as you would tell a friend. Who does what, what happens then, and what makes it funny, tense, touching or useful. Have at least two funny ones, and no more than one sad one. {keep} Everything in it is something you could point at. {opening}\ntitle: One to three words that fit this idea and no other.\nwho: Who it is for. At most 12 words.\nPlain exact words. No slogans. Write in English."
             ));
     }
     for (n, answer) in ask_all(with, &prompts, Pass::Pitch(EACH))
@@ -991,6 +976,7 @@ fn workshop(
     Ok(Workshop {
         what,
         study,
+        team: team::minutes(with.team),
         pitches,
         pick,
         verdict,
@@ -1104,12 +1090,58 @@ pub fn switch(
     let session = Workshop {
         what: ingredients(card).0,
         study: work["study"].clone(),
+        // Older ideas never said who was there. It was the originals.
+        team: match &work["team"] {
+            Value::Null => team::minutes(team::originals()),
+            team => team.clone(),
+        },
         verdict: json!({"pick":pick + 1,"doubts":work["verdict"]["doubts"],
             "repair":work["verdict"]["doubts"][pick]["doubt"],"why":"The person it is for chose this one."}),
         pitches,
         pick,
     };
     write_up(card, with, Some(session), progress)
+}
+
+/// One more thing to look for, if a single writer was asked to lead.
+fn lens(card: &Card, with: Refinement) -> Result<String, String> {
+    let seed = card.is_seed();
+    Ok(match with.writer {
+        "" if seed => "",
+        "" => "For the moment, look for a time when the rule forces a choice.",
+        "glitch" if seed => {
+            "Look for the version where a limitation turns out to be the best part."
+        }
+        "glitch" => {
+            "For the moment, look for a time when a limitation turns out to be useful or funny."
+        }
+        "sterling" if seed => {
+            "Look for the version that makes somebody drop an old workaround for good."
+        }
+        "sterling" => {
+            "For the moment, look for a time when somebody drops an old workaround for good."
+        }
+        "morse" if seed => "Look for the version that does the most with the least.",
+        "morse" => {
+            "For the moment, look for a time when having very little to work with makes the choice clear."
+        }
+        "riff" if seed => "Look for the version where the obvious choice is often the wrong one.",
+        "riff" => "For the moment, look for a time when the obvious choice backfires.",
+        id => {
+            let who = with.team.iter().chain(team::cast()).find(|c| c.id == id);
+            let who = who.ok_or_else(|| {
+                format!("Nobody called {id} is here. `ideate team` lists who is.")
+            })?;
+            // Their taste may lean on the details. Everything on the card stays as it is.
+            return Ok(match who.taste.as_str() {
+                "" => String::new(),
+                taste => format!(
+                    "When two ways of saying or building it are equally good, take the one for somebody like this: {taste}"
+                ),
+            });
+        }
+    }
+    .into())
 }
 
 fn write_up(
@@ -1126,37 +1158,18 @@ fn write_up(
         read_docs,
         writer,
         asked,
+        team,
         ..
     } = with;
+    if team.len() != team::SEATS {
+        return Err(format!("A team is {} characters", team::SEATS));
+    }
     check_locale(locale)?;
     let tongue = write_in(locale);
     if asked.len() > ASK_LIMIT {
         return Err("Keep your idea shorter, or save the rest for the workshop".into());
     }
-    let lens = match writer {
-        _ if card.is_seed() => match writer {
-            "" => "",
-            "glitch" => "Look for the version where a limitation turns out to be the best part.",
-            "sterling" => {
-                "Look for the version that makes somebody drop an old workaround for good."
-            }
-            "morse" => "Look for the version that does the most with the least.",
-            "riff" => "Look for the version where the obvious choice is often the wrong one.",
-            _ => return Err("Choose glitch, sterling, morse or riff".into()),
-        },
-        "" => "For the moment, look for a time when the rule forces a choice.",
-        "glitch" => {
-            "For the moment, look for a time when a limitation turns out to be useful or funny."
-        }
-        "sterling" => {
-            "For the moment, look for a time when somebody drops an old workaround for good."
-        }
-        "morse" => {
-            "For the moment, look for a time when having very little to work with makes the choice clear."
-        }
-        "riff" => "For the moment, look for a time when the obvious choice backfires.",
-        _ => return Err("Choose glitch, sterling, morse or riff".into()),
-    };
+    let lens = lens(card, with)?;
     progress("Reading local notes");
     let notes = env::var_os("IDEATE_RESEARCH")
         .filter(|dir| !dir.is_empty())
@@ -1240,8 +1253,7 @@ fn write_up(
         detail(card, with, &mut draft, &session.study);
         native(card, with, &mut draft);
         progress("Reading it once more with fresh eyes");
-        let whole =
-            json!({"title":draft.name,"idea":draft.hook,"product":draft.full,"parts":draft.parts});
+        let whole = json!({"title":draft.name,"idea":draft.moment,"in_use":draft.example,"product":draft.full,"parts":draft.parts,"why_it_lasts":draft.hook});
         let taste = taste(with, card);
         let prompt = first_reader(&session.what, card.kind == "game", &whole, &taste);
         match ask(with, &prompt, Pass::Mark(!taste.is_empty())) {
@@ -1303,7 +1315,7 @@ fn write_up(
         .map(|v| json!({"url":v["url"],"kind":v["kind"]}))
         .collect();
     Ok(json!({"sources":evidence,"origin":"local_proposal","parent":card.id,"asked":asked,"model":model,"locale":locale,"text":text,"scene":draft.scene,"notes":draft,"verified":false,"research_supplied":notes.is_some() || !sources.is_empty(),"documents_read":sources.len(),"comparison_read":sources.iter().any(|v|v["kind"]=="comparison"),"build":build,"review":review,"writer":writer,"rounds":rounds,"removed":removed,"problems":log,"draft":first,
-        "workshop":session.map(|s| json!({"study":s.study,"pitches":s.pitches,"verdict":verdict(s.verdict, s.pick)}))}).to_string())
+        "workshop":session.map(|s| json!({"study":s.study,"pitches":s.pitches,"team":s.team,"verdict":verdict(s.verdict, s.pick)}))}).to_string())
 }
 type Polished = (
     fidelity::Notes,
@@ -1657,26 +1669,6 @@ fn display_platform(card: &Card) -> String {
         .join(", ")
 }
 
-/// Who pitched, in the order the workshop asks them.
-pub const TABLE: [(&str, &str); 4] = [
-    (
-        "Glitch",
-        "You used to fix broken computers and you are happiest when something goes wrong in a useful way. Quick, curious, a little chaotic.",
-    ),
-    (
-        "Sterling",
-        "You kept the books for a covered market. Dry, practical and kind, and you always ask who would really use it on a Tuesday.",
-    ),
-    (
-        "Morse",
-        "You look after a library of old machines. Patient and precise. You trust small rules over big features.",
-    ),
-    (
-        "Riff",
-        "You painted scenery for a traveling theater. You think in pictures and you start with the accident.",
-    ),
-];
-
 /// Talk to whoever pitched the idea. They answer, and change it if that is what was asked.
 /// Takes what [`refine`] returned and gives back the same with the change made.
 pub fn talk(
@@ -1694,8 +1686,8 @@ pub fn talk(
     }
     let old: fidelity::Notes = serde_json::from_value(saved["notes"].clone())
         .map_err(|_| "These notes were not written by the workshop, so nobody can answer.")?;
-    let pick = chosen(saved);
-    let (name, manner) = TABLE[pick % TABLE.len()];
+    let pick = team::winner(saved);
+    let [_, name, manner] = team::pitcher(saved, pick);
     let chat = saved["chat"].as_array().cloned().unwrap_or_default();
     let earlier = &chat[chat.len().saturating_sub(6)..];
     let mut current = old.clone();
@@ -1769,13 +1761,6 @@ pub fn talk(
 fn verdict(mut verdict: Value, pick: usize) -> Value {
     verdict["pick"] = json!(pick + 1);
     verdict
-}
-/// Which pitch won, counted from zero.
-pub fn chosen(saved: &Value) -> usize {
-    saved["workshop"]["verdict"]["pick"]
-        .as_u64()
-        .map_or(0, |n| n.saturating_sub(1) as usize)
-        .min(TABLE.len() - 1)
 }
 
 /// Find a card that suits somebody's own idea, so it comes with a platform and a way to build it.
@@ -1940,12 +1925,14 @@ pub fn curate(
     image_port: u16,
     take: u64,
     images: u64,
+    team: &[Character],
     locale: &str,
     tell: impl Fn(String),
 ) -> Result<String, String> {
     check_locale(locale)?;
     let with = Refinement {
         warm: true,
+        team,
         ..Refinement::new(model, port, locale)
     };
     let work = |card: &Card| refine(card, with, |_| {});
@@ -2949,7 +2936,7 @@ mod tests {
         );
         let other = switch(&c, warm(port), &answer, 0, |_| {}).unwrap();
         let other: Value = serde_json::from_str(&other).unwrap();
-        assert_eq!(chosen(&other), 0);
+        assert_eq!(team::winner(&other), 0);
         assert!(!other["text"].as_str().unwrap().contains("Pitch 1"));
         assert!(other["text"].as_str().unwrap().contains("Pitch 3"));
         assert!(switch(&c, warm(1), &answer, 9, |_| {}).is_err());
