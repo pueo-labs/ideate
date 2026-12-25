@@ -1,5 +1,8 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
+#[cfg(feature = "local-ai")]
+#[path = "desktop/agent_run.rs"]
+mod agent_run;
 #[path = "desktop/dice.rs"]
 mod dice;
 #[path = "desktop/idea_card.rs"]
@@ -9,6 +12,9 @@ mod kitchen;
 #[cfg(feature = "local-ai")]
 #[path = "desktop/local_panel.rs"]
 mod local_panel;
+#[cfg(all(windows, feature = "local-ai"))]
+#[path = "desktop/speech.rs"]
+mod speech;
 #[cfg(feature = "local-ai")]
 #[path = "desktop/team_panel.rs"]
 mod team_panel;
@@ -515,8 +521,11 @@ struct Appearance {
     legacy_smoke: bool,
     #[serde(default = "writers::default_id")]
     writer: String,
+    #[serde(default)]
     mode: String,
+    #[serde(default)]
     palette: String,
+    #[serde(default)]
     reduced_motion: bool,
 }
 
@@ -1489,6 +1498,10 @@ struct Desktop {
     shelf: BTreeMap<String, Preview>,
     kitchen: kitchen::Kitchen,
     #[cfg(feature = "local-ai")]
+    agent_run: Option<agent_run::Run>,
+    #[cfg(all(windows, feature = "local-ai"))]
+    speech: speech::Speech,
+    #[cfg(feature = "local-ai")]
     casting: team_panel::Casting,
     /// What to go back to after a card from somewhere else, such as an idea of their own.
     aim: Option<Filter>,
@@ -1538,6 +1551,10 @@ impl Desktop {
             conflicts: vec![],
             shelf: BTreeMap::new(),
             kitchen: Default::default(),
+            #[cfg(feature = "local-ai")]
+            agent_run: None,
+            #[cfg(all(windows, feature = "local-ai"))]
+            speech: Default::default(),
             #[cfg(feature = "local-ai")]
             casting: Default::default(),
             aim: None,
@@ -1905,6 +1922,9 @@ impl Desktop {
     /// Keep the workshop busy, and open an idea somebody brought in as soon as it is done.
     #[cfg(feature = "local-ai")]
     fn work(&mut self, ctx: &egui::Context) {
+        if self.agent_run.is_some() {
+            return;
+        }
         if let Some(card) = self.local.finished.pop_front() {
             if self.at_home() && self.kitchen.idea.trim().is_empty() && !self.kitchen.sorting {
                 self.open_card(card);
@@ -2389,6 +2409,10 @@ impl Desktop {
             });
         });
         ui.add_space(12.);
+        #[cfg(all(windows, feature = "local-ai"))]
+        self.speech_status(ui);
+        #[cfg(feature = "local-ai")]
+        self.check_agent(ui);
         if !self.notice.is_empty() {
             let said = ui.weak(&self.notice);
             announce(ui, &said);
@@ -2571,6 +2595,10 @@ impl Desktop {
                 }
                 if vote(ui, false) {
                     *action = Some(Action::Delete);
+                }
+                #[cfg(all(windows, feature = "local-ai"))]
+                if let Some(sheet) = &sheet {
+                    self.speech_button(ui, Some(sheet));
                 }
                 if self.batch.is_none()
                     && ui
@@ -3243,6 +3271,13 @@ mod tests {
         app.settings = Some(path.clone());
         app.restore_appearance(&ctx).unwrap();
         assert!(!path.exists());
+        #[cfg(feature = "local-ai")]
+        {
+            app.local.wanted = true;
+            std::fs::write(&path, r#"{"ai_off":true}"#).unwrap();
+            app.restore_appearance(&ctx).unwrap();
+            assert!(!app.local.wanted);
+        }
         assert_eq!(app.appearance().mode, "System");
         assert_eq!(app.appearance().palette, "Neutral");
         app.favorites = "grid,narrative".into();

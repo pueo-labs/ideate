@@ -89,3 +89,18 @@ About half of these cards were also used while changing the prompts, so expect l
 On the same day Qwen4 35B A3B, released this month, wrote for the same 12 new cards as gemma4:26b, with the same prompts. Gemma 4 31B compared the winners blind, so any family feeling would have helped the other side. Qwen4 won 8, lost 1 and 3 were undecided. It is now the first choice when it runs from a file. Before that we tried devstral-small-2 as the judge. It chose by position every single time, so its verdicts were thrown out.
 
 The price is time. Twenty ideas and twenty readings take about twice as long as before.
+
+
+## A clearer pitch for apps, tools and services
+
+On December 25 we replayed the eight non-game cards from the twelve-card team comparison with the original four writers and Qwen4 35B A3B IQ4_XS. Each writer now says what goes in, what happens to it and what comes back, then shows one real case. The first reader sees both lines. Game pitches keep their old instructions.
+
+| Same eight cards | Earlier wording | New wording |
+| --- | ---: | ---: |
+| Finished write-up scored above 16 | 4 | 7 |
+| Pitch scored at least 26 and finished above 16 | 4 | 7 |
+| Pitch scored at least 28 and finished above 16 | 3 | 3 |
+
+The card about weddings and repairs used to tell us how someone felt about finishing a repair. The new version compared the cost of a temporary fix, a kit and a tailor. One service went the other way. A proposal to record a minute of sound every night failed the final check.
+
+This was one run on familiar cards with the same model writing and judging. The first twelve ideas for a filter use the lower pitch threshold. The change helped there. It has yet to improve the stricter result or win a blind comparison with people.

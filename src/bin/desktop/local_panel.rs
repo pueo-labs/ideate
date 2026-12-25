@@ -27,8 +27,6 @@ const LOOK_AGAIN: Duration = Duration::from_secs(60);
 /// Marks out of 40 before an idea is written up without anybody asking for it.
 const DECENT: u64 = 26;
 const GOOD: u64 = 28;
-/// How many decent ones go on an empty shelf before it gets picky.
-const FIRST_FEW: usize = 12;
 
 /// What there is on this computer besides the text model.
 #[derive(Clone, Copy, Default)]
@@ -227,6 +225,12 @@ impl Panel {
     }
     pub(super) fn on(&self) -> bool {
         self.automatic
+    }
+    pub(super) fn agent_server(&self) -> Option<(&str, u16)> {
+        if !self.on() {
+            return None;
+        }
+        Some((self.model.strip_prefix("llamacpp:")?, self.port))
     }
     pub(super) fn working(&self) -> bool {
         self.pending.is_some()
@@ -437,6 +441,7 @@ impl Panel {
             match item {
                 News::Stage(stage) => table.stage = stage,
                 News::Found("study", value) => table.study = value,
+                News::Found("team", value) => table.team = value,
                 News::Found("pitches", value) => table.pitches = value,
                 News::Found(_, value) => table.verdict = value,
                 News::Dealt(card) => table.card = Some(*card),
@@ -671,6 +676,7 @@ impl Panel {
                 card.is_some_and(|t| t.id == c.id)
             };
             let give_up = match &self.current {
+                Some(Order::Ahead(_, old, _)) if pantry::goal(old) != pantry::goal(filter) => true,
                 Some(Order::Ahead(..) | Order::Wanted(_)) => {
                     !self.orders.is_empty() || raw.is_some_and(|c| !busy(c))
                 }
@@ -693,13 +699,18 @@ impl Panel {
             self.write(ctx, Order::Card(card.into()));
         } else {
             let Some(pantry) = &self.pantry else { return };
-            let bare: Vec<_> = pantry.bare().take(EASEL).cloned().collect();
+            let bare: Vec<_> = if self.ahead && ahead {
+                pantry.bare_for(filter).take(EASEL).cloned().collect()
+            } else {
+                Vec::new()
+            };
             let shown = shown.filter(|c| pantry.has(&c.id) && !pantry.drawn(&c.id));
             let shown = shown.filter(|c| !self.failed.contains(&c.id)).cloned();
             let more = ahead
                 && self.ahead
-                && pantry.stocked() < pantry::FULL
-                && self.dry.as_ref() != Some(&pantry::goal(filter));
+                && pantry.room_for_more(filter)
+                && (!pantry.wanted().is_empty()
+                    || self.dry.as_ref() != Some(&pantry::goal(filter)));
             if self.can_draw()
                 && (shown.is_some() || bare.len() >= ENOUGH_BARE || (!more && !bare.is_empty()))
             {
@@ -782,8 +793,14 @@ impl Panel {
         self.dry = None;
         let (taste, likes) = (self.taste.clone(), self.likes.clone());
         // A bare shelf takes what is decent. A stocked one can hold out for better.
-        let stocked = self.pantry.as_ref().map_or(0, Pantry::stocked);
-        let bar = if stocked < FIRST_FEW { DECENT } else { GOOD };
+        let bar = match (&order, &self.pantry) {
+            (Order::Ahead(_, filter, _), Some(p))
+                if p.ready(filter).take(pantry::FIRST_FEW).count() == pantry::FIRST_FEW =>
+            {
+                GOOD
+            }
+            _ => DECENT,
+        };
         self.start(ctx, move || {
             let watch = |key: &'static str, value: &Value| {
                 let _ = tx.send(News::Found(key, value.clone()));
@@ -1388,6 +1405,13 @@ mod tests {
         let halted = |p: &Panel| p.stop.load(Ordering::Relaxed);
         panel.advance(&ctx, &session, &filter, Some(&session.current), true);
         assert!(!halted(&panel), "it is already working on this one");
+        let games = Filter {
+            kind: "game".into(),
+            ..Default::default()
+        };
+        panel.advance(&ctx, &session, &games, None, true);
+        assert!(halted(&panel), "a different filter needs the next slot");
+        panel.stop = Arc::default();
         assert_eq!(panel.stage(&session.current.id), Some(""));
         let other = ideate::Deck::new(filter.clone(), 77).unwrap().at(0);
         panel.advance(&ctx, &session, &filter, Some(&other), true);

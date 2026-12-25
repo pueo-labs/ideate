@@ -2,7 +2,7 @@
 
 [Overview](../README.md) | [Discovery](discovery.md) | [Roadmap](../ROADMAP.md) | [Make your own](../skills/ideate-character/SKILL.md)
 
-Twelve characters come with Ideate and four of them sit at the table. Those four pitch every idea. Click **Change the team** on the first screen to pick who they are.
+Choose **Change the team** in the workshop. Pick four writers for 20 pitches, or **All twelve** for 60. Each writer brings five ideas. The reader scores them separately, without seeing names. With all twelve, the four writers with the highest scoring individual pitches sit around the pot for the final choice. The larger group takes longer and is always optional.
 
 ![The team screen. Four characters around a cooking pot, five ready-made teams, and a grid of all twelve characters to choose from](screenshots/team.png)
 
@@ -16,18 +16,36 @@ Twelve characters come with Ideate and four of them sit at the table. Those four
 | **Sterling** | Merchant | A silver-haired man in pinstripes | Solid desktop programs, services somebody gladly pays for | Use, lasting |
 | **Morse** | Archivist | An owl with round spectacles | Keyboards, files you can keep, one job done well | Craft, lasting |
 | **Riff** | Painter | A painter with copper curls | Color, stagecraft, things made by hand | Surprise, people |
-| **Bea** | Keeper | A nurse and beekeeper in a straw hat | Things that grow slowly, small rounds | Lasting, people |
-| **Combo** | Champion | An arcade player with pink hair and a headset | Quick feedback, skills to show off | Play, lasting |
-| **Fathom** | Explorer | A purple octopus in a captain's cap | Maps, layers, hidden places | Surprise, lasting |
-| **Moxie** | Trickster | A fox in a top hat | Secrets, disguises, a good reveal | Play, surprise |
-| **Amina** | Connector | A bus driver in a teal headscarf | Things that need two people | People, use |
-| **Scraps** | Salvager | A raccoon with a head lamp | Local files, old hardware, leftovers | Use, craft |
-| **Echo** | Listener | A ghost with headphones | Sound, silence, things that feel different at night | People, craft |
-| **Quill** | Sleuth | A frog in a tweed coat | Clues, small experiments, proof | Craft, play |
+| **Bea Keeper** | Caretaker | A beekeeper in a straw hat | Recovery after a missed day | Lasting, people |
+| **Combo** | Speedrunner | A pink-haired arcade champion | Moves that reward practice | Play, lasting |
+| **Fathom** | Cartographer | An octopus in a captain’s cap | The discovery between two maps | Surprise, lasting |
+| **Moxie** | Illusionist | A fox with a card in a top hat | Decoys, tells and fair surprises | Play, surprise |
+| **Amina Miles** | Dispatcher | A night bus driver in a teal headscarf | Asynchronous cooperation | People, use |
+| **Scraps** | Scavenger | A raccoon with a headlamp | Waste as a resource | Use, craft |
+| **Echo** | Night DJ | A ghost in studio headphones | Playing and working by ear | People, craft |
+| **Skip Trace** | Sleuth | A frog in a checked cap | Small tests with decisive results | Craft, play |
 
-Each has a story, a way of talking and a method of their own. The method matters most: it is how they get from two odd concepts to an idea. Moxie looks for something that can stand in for something else until the right moment. Scraps looks for what one thing throws away that another needs.
+### Who would you recruit?
 
-**Ready-made teams:** The originals, Open for business, Game night, Art house and Odd jobs. **Surprise me** picks any four. The six strengths on the team screen say where a team leans. A gap is not a mistake.
+Say the card calls for a game about a flooded city. Combo wants a risky turn that gets faster if you skim a wall. Amina Miles wants the morning ferry pilot to leave something for the night shift. Skip Trace wants you to spend your last flare finding out which way the water is moving. A writer's method changes the rules you play by.
+
+**Bea Keeper** · On her rounds, Bea found a patient crossing seven days off a chart every Sunday. She traded him a jar of honey for the truth. He could manage the exercises or the chart. Bea went home and burned a box of charts.
+
+**Combo** · Combo lost a regional final by one frame. Watching the tape, she caught her opponent braking on a straightaway. She spent the summer learning why. Now half the arcade does it and the other half calls it cheating.
+
+**Fathom** · Captain Fathom charted an island three times and got three coastlines. The admiralty wanted two maps destroyed. Fathom laid them over a lamp and discovered the migration route of a very large whale.
+
+**Moxie** · Moxie lost a stage act to an eight-year-old in the front row who spotted the trapdoor. The next night the kid got a microphone and a cut of the gate. Nobody saw the piano disappear.
+
+**Amina Miles** · Amina drove the last bus out of town. One night a baker handed her a bag of rolls for the nurses getting on at dawn. By Friday the empty bag was coming back full of mended aprons.
+
+**Scraps** · Scraps sold single gloves at the night market. Business was terrible until a puppeteer bought the whole stall. These days the first question at the salvage yard is who needs a hundred of the wrong thing.
+
+**Echo** · Echo took the midnight shift at a radio station that closed in 1986. The transmitter has been unplugged for years. Every Thursday a trucker calls to request three minutes of rain on a tin roof.
+
+**Skip Trace** · Skip solved the case of the missing lily pads with a pencil and a piece of string. The pads had stayed put. The pond had moved. He still keeps the string in an evidence bag.
+
+**Ready-made teams:** The originals, Open for business, Game night, Art house and Odd jobs. **Surprise me** picks any four. The command line still uses the original IDs, including `bea`, `amina` and `quill` for Bea Keeper, Amina Miles and Skip Trace. The six strengths on the team screen say where a team leans. A gap is not a mistake.
 
 Changing the team affects the next idea. One that is being made keeps its team, and a finished idea remembers who pitched it, so you can still talk to that character after they have left.
 
@@ -35,6 +53,7 @@ In a terminal:
 
 ```sh
 ideate team
+ideate team --pick all
 ideate team --pick "art house"
 ideate team --pick bea,riff,moxie,sterling
 ideate assist --idea card.json --team "game night"

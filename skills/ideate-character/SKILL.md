@@ -9,7 +9,7 @@ compatibility: Needs an Ideate command line that knows `ideate team`. No image t
 
 A character is one JSON file: a person, a taste, a way of working and a small drawing made of letters. Ideate animates the drawing. The characters it comes with use the same format, so any of them can serve as an example.
 
-Four characters pitch every idea. **A character colors the ideas and never the quality.** What the card asks for, the research and the reader who marks each pitch are the same for everybody. So give them a point of view that could improve any project, not a subject they are limited to. A merchant can pitch an art project. They will just ask who comes back for it.
+Four writers pitch each idea by default. In All twelve, every built-in writer pitches. **A character colors the ideas and never the quality.** What the card asks for, the research and the reader who marks each pitch are the same for everybody. So give them a point of view that could improve any project, not a subject they are limited to. A merchant can pitch an art project. They will just ask who comes back for it.
 
 ## Steps
 

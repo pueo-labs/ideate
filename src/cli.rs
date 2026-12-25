@@ -14,7 +14,7 @@ With local-ai: assist --idea CARD.json [--model NAME:TAG] [--port N] [--locale T
 --seed N --index N --count 1..100 --format text|markdown|json|jsonl
 audit [filters] --seed N --count 200 checks for repeats and broken sentences
 hunt --max-attempts N [--path HUNT.json keeps your place]   brief|validate --idea CARD.json   handoff --idea CARD.json [--notes RESULT.json] writes the note for whoever builds it   init --idea CARD.json --path NEW_DIR [--notes RESULT.json]
-team lists the characters and who is on your team. --pick a,b,c,d or --pick \"game night\" changes it. assist and curate take --team too
+team lists the characters and who is on your team. --pick a,b,c,d, --pick \"game night\" or --pick all changes it. assist and curate take --team too
 character --name NAME --from ID --path NEW.json starts one of your own. --check FILE [--output NEW.png] looks it over, --add FILE moves it in
 assist --asking \"YOUR IDEA\" workshops your own idea    talk --idea CARD.json --notes RESULT.json --say TEXT asks for a change
 annotate --idea CARD.json --notes NOTES.json --author NAME adds checked notes to a card
@@ -124,9 +124,13 @@ fn team(pick: &str, fmt: &str) -> Result<String, String> {
     let mut out = String::from("Your team is marked with *\n");
     for c in &roster.characters {
         let mark = if seated(&c.id) { '*' } else { ' ' };
-        out.push_str(&format!("{mark} {:<10} {:<10} {}\n", c.id, c.role, c.focus));
+        out.push_str(&format!(
+            "{mark} {:<10} {:<14} {:<12} {}\n",
+            c.id, c.name, c.role, c.focus
+        ));
     }
     out.push_str("\nReady-made teams\n");
+    out.push_str("  all: Every built-in writer pitches, four reach the table\n");
     for (name, line, ids) in team::PARTIES {
         out.push_str(&format!("  {name}: {line} ({})\n", ids.join(", ")));
     }

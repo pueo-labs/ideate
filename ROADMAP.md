@@ -28,15 +28,15 @@ A card is now raw material: what kind of thing to make, and two concepts that do
 - **Done:** twenty ideas per card, each judged alone. The judge used to favor whatever it read last. [What we measured](docs/research/workshop.md)
 - **Done:** weak ingredients are dropped, the best idea comes first, and the writers learn from what you like.
 - **Done:** the language and tools are checked against the finished design.
-- **Done:** pick who pitches. Twelve characters with their own taste and method, ready-made teams, and [a skill for making your own](skills/ideate-character/SKILL.md).
-- **Next:** redraw the eight newer characters so they match the art style of the original four (Glitch, Sterling, Morse and Riff). The original drawings and reactions stay as they are. This waits for Astra 6.3, see [issue 13](https://github.com/pueo-labs/ideate/issues/13).
+- **Done:** pick four writers or let all twelve pitch and send four finalists to the table. Twelve characters with their own taste and method, ready-made teams, and [a skill for making your own](skills/ideate-character/SKILL.md).
+- **Done:** redrew the eight newer characters and checked their gestures on dark and light. Glitch, Sterling, Morse and Riff keep their original drawings and reactions. See [issue 13](https://github.com/pueo-labs/ideate/issues/13).
 - **Done:** copy a handoff for a coding agent. It passes on an idea and not a spec, and asks for research, a design, docs and a plan first.
 - **Done:** we looked at [what great writers' rooms do](docs/research/writers-rooms.md) and wrote down what is still missing.
 - **Done:** the app counts how often its judge agrees with what you keep, once there are enough decisions to say.
 - **Next:** try three habits of writers' rooms: name the obvious ideas first, work out two finalists, and make every step follow from the last.
-- **Next:** apps, tools and services still come out weaker than games. Try making each pitch say in one plain line what goes in and what comes out. The judge's taste needs checking against real people.
+- **Measured:** spelling out what goes in and what comes back helped apps, tools and services with the initial threshold. The stricter threshold still kept three of eight. [Comparison](docs/research/workshop.md#a-clearer-pitch-for-apps-tools-and-services)
 - **Next:** a fixed set of good and bad ideas that every change to the judge has to pass.
-- **Next:** talk to them out loud. Speech to text goes into the same box, and each writer gets a voice. It has to be local, small and native like the rest.
+- **Windows preview:** dictate an idea and hear a finished pitch through local Windows speech. Voices and reading speeds depend on the writer and the voices installed. Next, test with speakers and a microphone, add voice to chat and support macOS and Linux.
 - **Next:** a blind comparison by a person who did not write the prompts, and a check on macOS and Linux.
 - **Done when** readers prefer a finished idea to the raw card.
 
@@ -51,7 +51,7 @@ A model drafts new concepts in small batches. The audit and a person decide what
 - **Done:** an agent can deal cards, run the same workshop with real web research, and leave its write-up under the card with `ideate annotate`. It goes through the same rule check as a local model's and shows up in the app.
 - **Done:** Codex, Claude Code, Pi and OpenCode complete the round trip on a real install, with a script in place of the model. [Details](docs/harness-adapters.md#what-has-been-tried)
 - **Done:** an agent on a plan you already have can stand in for the local model. What it writes goes on the shelf like everything else.
-- **Next:** let the app start your own agent when you ask it to, with a clear limit on how many ideas it may make. Try it with real models on Claude Code, Codex, Antigravity and Grok Build first, and check what each plan allows.
+- **Local preview:** ask the installed Codex CLI for one idea with a connected llama.cpp model. Next, test hosted agents with real plans and verify their billing controls before adding launches for them.
 - **Next:** send back a variation of a card for you to accept or refuse. Repeat the round trip with real models, and in Hermes, Antigravity and Grok Build.
 - **Done when** each one has completed the round trip on a real install.
 
@@ -77,6 +77,12 @@ Take three cards to working prototypes and write down what the card got wrong. T
 ## Later, native mobile [#14](https://github.com/pueo-labs/ideate/issues/14)
 
 Explore a native Android and iOS edition of Ideate after the desktop review loop is stable. Share the Rust generator, support offline touch review and local export, and verify accessibility and receipt parity on physical phones. The engine already compiles for both, and CI keeps it that way. Generating ideas for phones works independently of these planned interfaces.
+
+## Later, multiplayer and Hives
+
+Invite another person running Ideate on the same LAN or over Tailscale. Pick a card together, suggest changes and vote on which idea to cook. With three or more people the session becomes a **Hive**. Show each vote after everyone has voted, then let the group discuss a split decision and vote again.
+
+Keep solo play offline by default. Only start listening when someone hosts a session. Let the host approve each join, share only cards people bring to the table and let each person decide what to save. Leaving ends sharing without changing anyone's collection.
 
 ## Later, YOLO mode
 

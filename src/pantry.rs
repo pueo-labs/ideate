@@ -13,6 +13,9 @@ use std::{
 
 /// As many as anybody could want for one evening.
 pub const FULL: usize = 420;
+/// Leave two small batches for new filters and four places for hand-picked pairs.
+pub const FIRST_FEW: usize = 12;
+const RESERVED: usize = 4;
 /// Undo reaches back ten decisions, so files outlive a no for a little longer than that.
 const GRACE: usize = 12;
 const REMEMBERED: usize = 4000;
@@ -223,12 +226,25 @@ impl Pantry {
             .filter(|c| !self.gone.contains(&c.id))
             .count()
     }
+    /// A requested pair can use the last slot, even when automatic dealing ran dry.
+    pub fn room_for_more(&self, filter: &crate::Filter) -> bool {
+        let total = self.stocked();
+        if !self.wanted().is_empty() {
+            return total < FULL;
+        }
+        total < FULL - RESERVED - 2 * FIRST_FEW
+            || (total < FULL - RESERVED && self.ready(filter).take(FIRST_FEW).count() < FIRST_FEW)
+    }
     /// Finished cards without a picture, the next ones to be read first.
     pub fn bare(&self) -> impl Iterator<Item = &Card> {
+        self.bare_for(&crate::Filter::default())
+    }
+    /// Pictures for another filter can wait until somebody switches back.
+    pub fn bare_for(&self, filter: &crate::Filter) -> std::vec::IntoIter<&Card> {
         let bare = self
-            .shelf
-            .iter()
-            .filter(|c| !self.gone.contains(&c.id) && !self.drawn.contains(&c.id));
+            .mine()
+            .chain(self.ready(filter))
+            .filter(|c| !self.drawn.contains(&c.id));
         self.best(bare).into_iter()
     }
 
@@ -433,6 +449,48 @@ impl Pantry {
 mod tests {
     use super::*;
     use crate::{Deck, Filter};
+
+    #[test]
+    fn new_filters_and_picked_pairs_share_a_bounded_shelf() {
+        let dir = std::env::temp_dir().join(format!("ideate-reserve-{}", std::process::id()));
+        let mut pantry = Pantry::open(&dir);
+        let all = Filter::default();
+        let games = Filter {
+            kind: "game".into(),
+            ..Default::default()
+        };
+        let deck = Deck::new(all.clone(), 7).unwrap();
+        let game = Deck::new(games.clone(), 8).unwrap();
+        pantry
+            .shelf
+            .extend((0..(FULL - RESERVED - 2 * FIRST_FEW)).map(|i| deck.at(i as u64)));
+        assert!(!pantry.room_for_more(&all));
+        assert!(pantry.room_for_more(&games));
+        assert!(pantry.next(&games, "").is_none());
+        assert!(pantry.bare_for(&games).next().is_none());
+        pantry
+            .shelf
+            .extend((0..FIRST_FEW).map(|i| game.at(i as u64)));
+        assert!(!pantry.room_for_more(&games));
+        let id = pantry.next(&games, "").unwrap().id;
+        pantry.pass(&id, &BTreeSet::new()).unwrap();
+        assert!(pantry.room_for_more(&games));
+        pantry.back(&id).unwrap();
+        assert!(!pantry.room_for_more(&games));
+        assert_eq!(pantry.next(&all, "").unwrap(), deck.at(0));
+        pantry
+            .shelf
+            .extend((0..FIRST_FEW).map(|i| deck.at(500 + i as u64)));
+        pantry.want(deck.at(600)).unwrap();
+        assert!(pantry.room_for_more(&all));
+        pantry
+            .shelf
+            .extend((0..RESERVED).map(|i| deck.at(700 + i as u64)));
+        assert_eq!(pantry.stocked(), FULL);
+        assert!(!pantry.room_for_more(&games));
+        assert_eq!(pantry.wanted().len(), 1);
+        fs::remove_dir_all(dir).unwrap();
+    }
 
     #[test]
     fn what_an_agent_leaves_stands_on_the_shelf_and_stays() {

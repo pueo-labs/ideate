@@ -269,7 +269,14 @@ impl Pass {
                 n,
                 object(&["concept", "how_it_works", "surprises", "wants"]),
             ),
-            Self::Pitch(n) => list_of("ideas", n, object(&["fact", "idea", "title", "who"])),
+            Self::Pitch { count, game } => {
+                let fields: &[&str] = if game {
+                    &["fact", "idea", "title", "who"]
+                } else {
+                    &["fact", "gist", "idea", "title", "who"]
+                };
+                list_of("ideas", count, object(fields))
+            }
             Self::Mark(personal) => {
                 // Keys come back in alphabetical order. The thinking has to come before the marks.
                 let mut keys = vec!["already", "breaks", "later"];
@@ -291,7 +298,10 @@ enum Pass {
     /// Find out what is interesting about each of this many concepts.
     Study(usize),
     /// This many ideas from one person at the table.
-    Pitch(usize),
+    Pitch {
+        count: usize,
+        game: bool,
+    },
     /// One idea, judged with nothing next to it, and against somebody's taste if it is known.
     Mark(bool),
     /// Work out how the winner behaves before anybody writes it up.
@@ -338,13 +348,13 @@ fn generate(model: &str, port: u16, prompt: &str, pass: Pass) -> Result<String, 
         Pass::Fit => 200,
         Pass::Native(_) => 2400,
         Pass::Study(_) => 1500,
-        Pass::Pitch(n) => 220 * n as u64 + 100,
+        Pass::Pitch { count, .. } => 220 * count as u64 + 100,
         Pass::Mark(_) => 400,
     };
     let warmth = match pass {
         Pass::Write | Pass::Grow | Pass::Shape | Pass::Detail | Pass::Reply => 0.6,
         // Pitches should wander. Judging them should not.
-        Pass::Pitch(_) => 0.9,
+        Pass::Pitch { .. } => 0.9,
         Pass::Study(_) => 0.4,
         Pass::Mark(_) => 0.2,
         Pass::Sort | Pass::Fit | Pass::Native(_) => 0.3,
@@ -836,7 +846,13 @@ fn workshop(
     )?;
     let study = study["concepts"].clone();
     (with.watch)("study", &study);
-    progress("Four people are pitching");
+    let full = with.team.len() > team::SEATS;
+    progress(if full {
+        "All twelve are pitching"
+    } else {
+        "Four people are pitching"
+    });
+    let group = if full { "twelve" } else { "four" };
     let place = match card.platform.as_str() {
         "" => String::new(),
         // Naming a host makes a model pitch infrastructure. People only ever see the page.
@@ -879,11 +895,18 @@ fn workshop(
         )
     };
     let turn = card.index as usize + card.seed.bytes().map(usize::from).sum::<usize>();
+    let gist = if game {
+        ""
+    } else {
+        "gist: What it is, plainly enough to build from. What somebody gives it, what it does with that, and what they get back that they could not get before. At most 30 words, and no feelings.\n"
+    };
     let opening = match card.kind.as_str() {
         "game" => "Begin with who you are and what you want.",
-        "service" => "Begin with who does what, and when.",
+        "service" => {
+            "Begin with who does what, and when. Show the gist at work on one real case, with the thing they get back in it."
+        }
         _ => {
-            "Begin with the person and the moment they are in. Say what they do and what comes of it, without the words app, user, digital or platform."
+            "Begin with who has what in front of them. Show the gist at work on one real case, with the thing they get back in it. Do without the words app, user, digital or platform."
         }
     };
     // The best from each person so far, with its marks.
@@ -906,10 +929,10 @@ fn workshop(
         // Two people play to what somebody likes. The other two keep them surprised.
         let known = if n % 2 == 0 { taste.as_str() } else { "" };
         prompts.push(format!(
-                "You are {name}, one of four people {start}\n\n# What you know\n{study}\n\n# What it has to be\n{sense}\n\n# How you work\n{method}{audience}{lean}\n\n# How far to reach\nFrom {bar}\nNever reuse these.\n{known}\n# Answer\nideas: {EACH} ideas, each for a different moment and built on a different fact.\nfact: The one true fact it stands on. At most 15 words.\nidea: 35 to 60 words, as you would tell a friend. Who does what, what happens then, and what makes it funny, tense, touching or useful. Have at least two funny ones, and no more than one sad one. {keep} Everything in it is something you could point at. {opening}\ntitle: One to three words that fit this idea and no other.\nwho: Who it is for. At most 12 words.\nPlain exact words. No slogans. Write in English."
+                "You are {name}, one of {group} people {start}\n\n# What you know\n{study}\n\n# What it has to be\n{sense}\n\n# How you work\n{method}{audience}{lean}\n\n# How far to reach\nFrom {bar}\nNever reuse these.\n{known}\n# Answer\nideas: {EACH} ideas, each for a different moment and built on a different fact.\nfact: The one true fact it stands on. At most 15 words.\n{gist}idea: 35 to 60 words, as you would tell a friend. Who does what, what happens then, and what makes it funny, tense, touching or useful. Have at least two funny ones, and no more than one sad one. {keep} Everything in it is something you could point at. {opening}\ntitle: One to three words that fit this idea and no other.\nwho: Who it is for. At most 12 words.\nPlain exact words. No slogans. Write in English."
             ));
     }
-    for (n, answer) in ask_all(with, &prompts, Pass::Pitch(EACH))
+    for (n, answer) in ask_all(with, &prompts, Pass::Pitch { count: EACH, game })
         .into_iter()
         .enumerate()
     {
@@ -933,7 +956,10 @@ fn workshop(
     let prompts: Vec<_> = ideas
         .iter()
         .map(|(_, idea)| {
-            let pitch = json!({"title":idea["title"],"idea":idea["idea"]});
+            let mut pitch = json!({"title":idea["title"],"idea":idea["idea"]});
+            if !game && idea["gist"].is_string() {
+                pitch["what_it_is"] = idea["gist"].clone();
+            }
             first_reader(&what, game, &pitch, &taste)
         })
         .collect();
@@ -960,6 +986,13 @@ fn workshop(
     if table.iter().all(Option::is_none) {
         return Err("The local model had nothing to pitch. Your card is unchanged.".into());
     }
+    let mut minutes = team::minutes(with.team);
+    if full {
+        let seats = finalists(&table, turn);
+        minutes = seats.iter().map(|&i| minutes[i].clone()).collect();
+        table = seats.into_iter().map(|i| table[i].take()).collect();
+        (with.watch)("team", &minutes);
+    }
     let (pitches, doubts): (Vec<_>, Vec<_>) = table
         .into_iter()
         .map(|seat| seat.unwrap_or_else(|| (json!({"title":"","idea":""}), json!({"total":0}))))
@@ -976,7 +1009,7 @@ fn workshop(
     Ok(Workshop {
         what,
         study,
-        team: team::minutes(with.team),
+        team: minutes,
         pitches,
         pick,
         verdict,
@@ -1040,9 +1073,21 @@ fn worth(mark: &Value) -> u64 {
     }
 }
 
-/// The seat with the best marks. How much somebody wants it settles a tie.
+// One finalist per writer. Rotate the tie break so a tied roster does not always seat the originals.
+fn finalists(table: &[Option<(Value, Value)>], turn: usize) -> Vec<usize> {
+    let mut seats: Vec<_> = (0..table.len()).collect();
+    seats.rotate_left(turn % table.len());
+    seats.sort_by_key(|&i| std::cmp::Reverse(table[i].as_ref().map(|(_, marks)| rank(marks))));
+    seats.truncate(team::SEATS);
+    seats
+}
+
+/// How much somebody wants it settles a tie.
+fn rank(d: &Value) -> (Option<u64>, Option<u64>) {
+    (d["total"].as_u64(), d["score_want"].as_u64())
+}
+
 fn favorite(doubts: &[Value]) -> usize {
-    let rank = |d: &Value| (d["total"].as_u64(), d["score_want"].as_u64());
     (0..doubts.len())
         .rev()
         .max_by_key(|n| rank(&doubts[*n]))
@@ -1161,7 +1206,7 @@ fn write_up(
         team,
         ..
     } = with;
-    if team.len() != team::SEATS {
+    if team.len() != team::SEATS && team != team::cast() {
         return Err(format!("A team is {} characters", team::SEATS));
     }
     check_locale(locale)?;
@@ -2294,6 +2339,16 @@ mod tests {
         let read = |taste| first_reader("mobile game", true, &json!({}), taste);
         assert!(read(&said).contains(TASTE) && !read("").contains(TASTE));
     }
+    #[test]
+    fn every_writer_can_reach_the_table() {
+        let mut table = vec![Some((json!({}), json!({"total": 27}))); 12];
+        assert_eq!(finalists(&table, 22), [10, 11, 0, 1]);
+        table[10] = None;
+        table[7] = Some((json!({}), json!({"total": 27, "score_want": 8})));
+        table[9] = Some((json!({}), json!({"total": 31})));
+        assert_eq!(finalists(&table, 22), [9, 7, 11, 0]);
+    }
+
     /// A llama.cpp server with four slots, which finishes the first question last.
     #[test]
     fn four_answers_at_once_still_come_back_in_order() {
@@ -2959,6 +3014,22 @@ mod tests {
             let pairs = list.iter().flat_map(|a| [tag.clone(), reply(a)]);
             fixture(pairs.collect())
         };
+        for game in [false, true] {
+            let schema = Pass::Pitch { count: EACH, game }.schema();
+            let item = &schema["properties"]["ideas"]["items"];
+            assert_eq!(item["properties"]["gist"].is_object(), !game);
+        }
+        let mut all = vec!["{}".into()];
+        all.extend((1..=12).map(pitch));
+        all.extend((1..=12).map(|n| mark(if n == 12 { 10 } else { 6 })));
+        let group = Refinement {
+            team: team::cast(),
+            ..warm(answers(all))
+        };
+        let result = workshop(&c, group, &Value::Null, &|_| {}).unwrap();
+        assert_eq!(result.pitches.len(), team::SEATS);
+        assert_eq!(result.team[result.pick]["id"], "quill");
+        assert_eq!(result.pitches[result.pick]["title"], "Pitch 12");
         let picky = Refinement {
             bar: 25,
             ..warm(answers(round(6)))

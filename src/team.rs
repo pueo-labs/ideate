@@ -299,6 +299,9 @@ impl Roster {
     }
     /// Four different characters by id, separated by commas.
     pub fn pick(&self, ids: &str) -> Result<Vec<Character>, String> {
+        if ids.trim().eq_ignore_ascii_case("all") {
+            return Ok(cast().to_vec());
+        }
         let mut team: Vec<Character> = vec![];
         for id in ids.split(',').map(str::trim).filter(|id| !id.is_empty()) {
             let found = self.find(&id.to_lowercase()).ok_or_else(|| {
@@ -329,6 +332,9 @@ impl Roster {
             .and_then(|home| crate::session::read_data(&home.join(PICKED), LIMIT).ok())
             .and_then(|data| serde_json::from_slice(&data).ok())
             .unwrap_or_default();
+        if ids.iter().eq(cast().iter().map(|c| &c.id)) {
+            return cast().to_vec();
+        }
         self.seat(ids.iter().map(String::as_str))
     }
     /// Put whoever is still around in a chair and fill the rest.
@@ -494,6 +500,17 @@ mod tests {
     }
     fn ids(team: &[Character]) -> Vec<&str> {
         team.iter().map(|c| c.id.as_str()).collect()
+    }
+
+    #[test]
+    fn the_full_cast_is_an_explicit_persistent_choice() {
+        let dir = home("full");
+        let roster = Roster::open(&dir);
+        roster.remember(&roster.pick("All").unwrap()).unwrap();
+        assert_eq!(Roster::open(&dir).team(), cast());
+        roster.remember(originals()).unwrap();
+        assert_eq!(roster.team(), originals());
+        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]

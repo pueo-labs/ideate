@@ -62,8 +62,8 @@ impl Art {
         if self.arms.is_some_and(|[a, b]| a >= b || b >= wide) {
             bad.push("arms needs the left and the right column inside the drawing.".into());
         }
-        if self.colors.len() > 40 {
-            bad.push("Use at most 40 colors.".into());
+        if self.colors.len() > 60 {
+            bad.push("Use at most 60 colors.".into());
         }
         for (letter, hex) in &self.colors {
             if *letter == '.' || !letter.is_ascii_graphic() || color(hex).is_none() {
@@ -134,6 +134,51 @@ enum Hand {
     Out(i32, i32),
 }
 
+// Hand shapes face right. The arm on the left uses their reflection.
+const FIST: &[&str] = &[
+    "..ooooo..",
+    ".ohhhsso.",
+    "ohhhsssso",
+    "ossssssso",
+    "osssssddo",
+    ".odddddo.",
+    "..ooooo..",
+];
+const PALM: &[&str] = &[
+    ".....oo....",
+    "..o.ohho.o.",
+    ".ohoohsohso",
+    ".ohsohsohso",
+    "..ohshshsdo",
+    "o.ohssssddo",
+    "ohohsssssdo",
+    ".ohsssssddo",
+    "..osssssdo.",
+    "...oddddo..",
+    "....oooo...",
+];
+const PRESENT: &[&str] = &[
+    "..oo.......",
+    ".ohso......",
+    ".ohsoooooo.",
+    "ohhhhhhhhso",
+    "osssssssso.",
+    "osddddddo..",
+    ".ooooooo...",
+];
+const POINT: &[&str] = &[
+    "...oo....",
+    "..ohso...",
+    "..ohso...",
+    "..ohso...",
+    "..ohsooo.",
+    ".ohhhssso",
+    "ohsssssso",
+    "osssssddo",
+    ".odddddo.",
+    "..ooooo..",
+];
+
 struct Scene {
     body: [i32; 2],
     head: [i32; 2],
@@ -166,7 +211,18 @@ const BULB: &[&str] = &[".yyy.", "ywwyy", "ywyyy", ".yyy.", ".ggg.", ".GGG."];
 const SWEAT: &[&str] = &[".b.", ".b.", "bwb", ".b."];
 const ZED: &[&str] = &["ggggg", "...g.", "..g..", ".g...", "ggggg"];
 const SMALL_ZED: &[&str] = &["ggg", ".g.", "ggg"];
-const CUP: &[&str] = &["kkkkkk..", "kwccwkkk", "kwwwwk.k", "kwwwwkkk", ".kkkk..."];
+const CUP: &[&str] = &[
+    ".kkkkkkkkkk...",
+    "kwccccccccwk..",
+    "kwwwwwwwwwgkkk",
+    "kwwwwwwwwwgwgk",
+    "kwwrrwrrwwgk.k",
+    "kwwrrrrrwwgk.k",
+    "kwwwrrrwwwgwgk",
+    "kwwwwrwwwwgkkk",
+    ".kwwwwwwwgk...",
+    "..kkkkkkkk....",
+];
 const SMOKE: &[&str] = &["wwwwYr"];
 const PUFF: &[&str] = &[".ss.", "ssss", ".ss."];
 const THIN_PUFF: &[&str] = &[".tt.", "tttt", "tttt", ".tt."];
@@ -277,23 +333,24 @@ impl Puppet {
             hands: [Rest, Rest],
         };
         // Up and down again within ten frames.
-        let hop = |high: i32| -(high * (t % 10) * (10 - t % 10) / 25);
+        let hop = |high: i32| -(high.min(self.top) * (t % 10) * (10 - t % 10) / 25);
         match row {
             0 if t == 9 => s.lids = Lids::Shut,
             1 => {
-                s.hands[1] = Out(11, 1 - beat(4));
+                s.hands[1] = Out(13, 3 + hop(3));
                 s.head = [0, beat(5)];
                 s.mouth = [Mouth::Open, Mouth::Rest][beat(3) as usize];
             }
             2 => {
                 s.look = [0, -1];
-                s.hands = [Out(9, 7), Out(-9, 7)];
+                let clasp = (self.shoulders[1] - self.shoulders[0]) / 2 - 4;
+                s.hands = [Out(clasp, 4 + beat(5)), Out(-clasp, 4 + beat(5))];
             }
             3 => {
                 s.body = [0, hop(4)];
                 s.lids = Lids::Happy;
                 s.mouth = Mouth::Open;
-                s.hands = [Out(-6, -9), Out(6, -9)];
+                s.hands = [Out(-10, -6 + hop(4)), Out(10, -6 + hop(4))];
             }
             4 => {
                 s.body = [0, hop(5)];
@@ -303,7 +360,7 @@ impl Puppet {
             5 => {
                 s.lids = Lids::Happy;
                 s.head = [0, beat(10)];
-                s.hands = [Out(1, 9), Out(-1, 9)];
+                s.hands = [Out(2, 7), Out(-2, 7)];
             }
             6 => {
                 s.look = [1, -1];
@@ -329,7 +386,7 @@ impl Puppet {
             }
             10 => {
                 s.lids = Lids::Half;
-                s.head = [0, 2];
+                s.head = [1, 2 + beat(10)];
                 s.mouth = Mouth::Flat;
                 s.hands[1] = Face(9, 4);
             }
@@ -345,7 +402,7 @@ impl Puppet {
             13 => {
                 let sip = (6..14).contains(&t);
                 s.lids = if sip { Lids::Shut } else { Lids::Open };
-                s.hands[1] = if sip { Face(8, 4) } else { Out(6, 3) };
+                s.hands[1] = if sip { Face(4, 6) } else { Out(7, 4) };
             }
             14 => {
                 s.look = [if t < 3 { 0 } else { 2 }, 0];
@@ -353,7 +410,13 @@ impl Puppet {
                 s.mouth = Mouth::Flat;
             }
             15 => {
-                s.hands[1] = Out(7 + 3 * beat(3), -9);
+                let wave = [0, 2, 4, 5, 4, 2, 0, -1][col % 8];
+                s.hands[1] = Out(9 + wave, -11 + wave / 2);
+                s.lids = if (2..5).contains(&t) {
+                    Lids::Happy
+                } else {
+                    Lids::Open
+                };
                 s.mouth = Mouth::Open;
             }
             16 => {
@@ -408,7 +471,7 @@ impl Puppet {
             let y = self.top + self.neck + 10;
             out.prop(LAPTOP, WIDE as i32 / 2 - 9, y);
         }
-        let hands = self.arms(&mut out, &s, face);
+        let hands = self.arms(&mut out, &s, face, row);
         let head = self.top + s.body[1];
         let (left, right) = (self.left - 4, self.left + self.cells[0].len() as i32);
         // Whatever is in a hand goes over it.
@@ -462,9 +525,13 @@ impl Puppet {
                 }
             }
             13 => {
-                out.prop(CUP, hand[0] - 5, hand[1] - 4);
+                out.prop(CUP, hand[0] - 7, hand[1] - 6);
                 if !(6..14).contains(&t) {
-                    out.prop(&["t.t", ".t.", "t.t"], hand[0] - 3 + beat(3), hand[1] - 9);
+                    out.prop(
+                        &["s..t", ".s..t", ".t..s", "t..s", "s..t"],
+                        hand[0] - 4 + beat(3),
+                        hand[1] - 13 - beat(4),
+                    );
                 }
             }
             17 => {
@@ -527,10 +594,11 @@ impl Puppet {
         let inside = |b: &&[i32; 4]| x >= b[0] && y >= b[1] && x <= b[2] && y <= b[3];
         if let Some(eye) = self.eyes.iter().find(inside).filter(|_| EYES.contains(&c)) {
             let middle = (eye[1] + eye[3] + 1) / 2;
-            let rim = x == eye[0] || x == eye[2];
+            let edge = (x - eye[0]).min(eye[2] - x);
+            let curve = (2 - edge).clamp(0, (eye[2] - eye[0]) / 4);
             c = match s.lids {
-                Lids::Shut if y == middle + 1 => 'o',
-                Lids::Happy if y == middle + i32::from(rim) => 'o',
+                Lids::Shut if (0..2).contains(&(y - middle + curve.min(1))) => 'o',
+                Lids::Happy if (0..2).contains(&(y - middle + 1 - curve)) => 'o',
                 Lids::Shut | Lids::Happy => 'l',
                 Lids::Half if y < middle => 'l',
                 Lids::Half if y == middle => 'o',
@@ -559,7 +627,7 @@ impl Puppet {
     }
 
     /// Arms are only drawn for somebody who has a color for hands.
-    fn arms(&self, out: &mut Frame, s: &Scene, face: [i32; 2]) -> [[i32; 2]; 2] {
+    fn arms(&self, out: &mut Frame, s: &Scene, face: [i32; 2], row: usize) -> [[i32; 2]; 2] {
         let mut ends = [[0; 2]; 2];
         for (n, hand) in s.hands.into_iter().enumerate() {
             let side = if n == 0 { -1 } else { 1 };
@@ -568,7 +636,7 @@ impl Puppet {
                 self.top + self.neck + 4 + s.body[1],
             ];
             let to = match hand {
-                Hand::Rest => [from[0] + 3 * side, from[1] + 9],
+                Hand::Rest => [from[0] + 3 * side, from[1] + 10],
                 Hand::Face(x, y) => [face[0] + x, face[1] + y],
                 Hand::Out(x, y) => [from[0] + x, from[1] + y],
             };
@@ -578,24 +646,56 @@ impl Puppet {
             };
             let sleeve = self.colors.get(&'s').unwrap_or(skin);
             let line = self.colors[&'o'];
-            let steps = (to[0] - from[0]).abs().max((to[1] - from[1]).abs()).max(1);
-            let spot = |k: i32| {
-                [
-                    from[0] + (to[0] - from[0]) * k / steps,
-                    from[1] + (to[1] - from[1]) * k / steps,
-                ]
-            };
-            for (grow, ink) in [(1, &line), (0, sleeve)] {
-                for k in 0..steps - 1 {
-                    let [x, y] = spot(k);
-                    out.blob(x, y, 1 + grow, 1 + grow, *ink);
+            // Arc the elbow outward when a hand reaches across the body.
+            let dx = to[0] - from[0];
+            let dy = to[1] - from[1];
+            let bend = if dx * side < 0 { 4 } else { 1 };
+            let steps = dx.abs().max(dy.abs()).max(8);
+            let shadow = mix(*sleeve, line);
+            let light = mix(*sleeve, [255; 4]);
+            for (r, offset, ink) in [
+                (4, 0, line),
+                (3, 0, shadow),
+                (2, -1, light),
+                (2, 0, *sleeve),
+            ] {
+                for k in 0..steps {
+                    let elbow = 4 * bend * k * (steps - k) / (steps * steps);
+                    let x = from[0] + dx * k / steps + side * elbow;
+                    let y = from[1] + dy * k / steps + elbow / 2;
+                    out.blob(x + offset, y + offset, r, ink);
                 }
             }
-            out.blob(to[0], to[1], 3, 3, line);
-            out.blob(to[0], to[1], 2, 2, *skin);
+            let shape = match (row, n, hand) {
+                (1, 1, _) | (18, _, _) => PRESENT,
+                (7, 1, _) => POINT,
+                (3 | 4, _, _) | (15, 1, _) | (20, _, Hand::Face(..)) => PALM,
+                _ => FIST,
+            };
+            let highlight = mix(*skin, [255; 4]);
+            let shade = mix(*skin, line);
+            for (j, strip) in shape.iter().enumerate() {
+                for (i, c) in strip.bytes().enumerate() {
+                    let ink = match c {
+                        b'o' => line,
+                        b's' => *skin,
+                        b'h' => highlight,
+                        b'd' => shade,
+                        _ => continue,
+                    };
+                    let x = to[0] + side * (i as i32 - strip.len() as i32 / 2);
+                    let y = to[1] + j as i32 - shape.len() as i32 / 2;
+                    out.dot(x, y, ink);
+                }
+            }
         }
         ends
     }
+}
+
+/// Tint a surface with one quarter of the light or shadow color.
+fn mix(surface: Pixel, tint: Pixel) -> Pixel {
+    std::array::from_fn(|i| ((3 * u16::from(surface[i]) + u16::from(tint[i])) / 4) as u8)
 }
 
 fn bounds(cells: &[[i32; 2]]) -> [i32; 4] {
@@ -615,11 +715,10 @@ impl Frame {
             self.0[y as usize * WIDE + x as usize] = ink;
         }
     }
-    /// A block without its corners.
-    fn blob(&mut self, x: i32, y: i32, rx: i32, ry: i32, ink: Pixel) {
-        for dy in -ry..=ry {
-            for dx in -rx..=rx {
-                if rx < 2 || dx.abs() + dy.abs() < rx + ry {
+    fn blob(&mut self, x: i32, y: i32, radius: i32, ink: Pixel) {
+        for dy in -radius..=radius {
+            for dx in -radius..=radius {
+                if dx * dx + dy * dy <= radius * (radius + 1) {
                     self.dot(x + dx, y + dy, ink);
                 }
             }
@@ -739,12 +838,27 @@ mod tests {
                     assert_eq!(frame.0.len(), WIDE * TALL);
                 }
                 assert!(frames.iter().any(|f| *f != still), "{id} {row}");
-                // Hopeful only breathes, which is done when it is painted.
-                if row != 2 && row != 10 {
-                    assert!(frames.iter().any(|f| *f != frames[0]), "{id} {row}");
-                }
+                assert!(frames.iter().any(|f| *f != frames[0]), "{id} {row}");
             }
         }
+    }
+
+    #[test]
+    fn palette_limit_includes_animation_colors() {
+        let mut art = crate::team::cast()
+            .iter()
+            .find_map(|c| c.art.clone())
+            .unwrap();
+        let mut unused: Vec<_> = ('!'..='~')
+            .filter(|c| *c != '.' && !art.colors.contains_key(c))
+            .collect();
+        while art.colors.len() < 60 {
+            let c = unused.pop().unwrap();
+            art.colors.insert(c, "#ff8800".into());
+        }
+        assert!(art.problems().is_empty());
+        art.colors.insert(unused.pop().unwrap(), "#ff8800".into());
+        assert_eq!(art.problems(), ["Use at most 60 colors."]);
     }
 
     #[test]

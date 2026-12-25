@@ -29,7 +29,7 @@ A card from engine 0.1.5 is raw material: a kind of project and two or three con
 
 1. **Research.** Read about each concept, starting from the articles in `ideate brief --format markdown`. Look for how it really works, what surprises people, and what they love or put up with. Follow the most interesting lead. Keep the links.
 2. **Pitch.** Make at least four different products. Each has to grow out of a specific fact, and at least one ingredient stays visible in it. Drop anything that could have been pitched without the ingredients.
-   `ideate team --format json` gives the four characters the user picked. Pitch as each of them in turn, with their `method` and `taste`, and do not let one see what another wrote. If the host can run separate agents, give each character their own. A character colors the pitch. It never changes what the card asks for.
+   `ideate team --format json` gives the chosen team of four or all twelve built-in characters. Pitch as each of them in turn, with their `method` and `taste`, and do not let one see what another wrote. If the host can run separate agents, give each character their own. A character colors the pitch. It never changes what the card asks for.
 3. **Argue.** Judge the pitches one at a time, without saying who made them. Check what already exists. Give the strongest reason each one fails. Throw out anything that needs magic to work.
 4. **Choose and fix.** Take the one somebody would describe to a friend tonight and still use in six months. Change one rule if it needs it. Do not swap what is odd about it for a dashboard or a subscription.
 5. **Write it up** as a full game, app or service that a small team could finish. A few parts that affect each other beat a list of features.

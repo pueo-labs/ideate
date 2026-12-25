@@ -14,7 +14,7 @@ Peanut butter and jelly has been done. This is peanut butter and ants. A card is
 
 If your computer has a local model, four **writers** get to work as soon as you open Ideate. First it is a think tank: they read up on both concepts and pitch twenty ideas, and each one is judged alone. Then the winner goes in the pot and comes out as a whole product, with a picture of what it could look like. No graphics card? [A coding agent can do it](#no-graphics-card-use-your-agent) on the plan you already have. While Ideate is open they keep going, so the next finished idea is already waiting when you turn one down.
 
-![The workshop: a fox in a top hat, a beekeeper, an octopus and a painter around a cooking pot, with a box for your own idea below](docs/screenshots/workshop.png)
+![The workshop: Glitch, Sterling, Morse and Riff around a cooking pot, with a box for your own idea below](docs/screenshots/workshop.png)
 
 ## Install the latest release
 
@@ -77,14 +77,14 @@ The writers start by themselves when there is a model to think with. Ideate find
 ![The top of a finished card. Hoard Ledger, a service that grew out of dragons and pawn shops, with a drawn screenshot](docs/screenshots/finished-idea.png)
 
 - **Every finished idea has the same layout.** A name, a picture of the product itself, who it's for, how it works, what's in it, the full version, what already exists, the biggest risk and what to build first.
-- **They work ahead.** Up to 420 finished ideas wait on the shelf, best first. A hard-to-please reader looks at every idea twice, and gimmicks and things that make no sense are dropped before you see them. This keeps your graphics card busy, so there is a **Take a break** button. If the computer is busy with a game or another model when you open Ideate, they wait until there is room.
+- **They work ahead.** Up to 420 finished ideas wait on the shelf, best first. The team saves the last 28 spaces for new filters and pairs you pick. A hard-to-please reader looks at every idea twice, and gimmicks and things that make no sense are dropped before you see them. This keeps your graphics card busy, so there is a **Take a break** button. If the computer is busy with a game or another model when you open Ideate, they wait until there is room.
 - **Say what you are into**, or leave it empty for a bit of everything. "Rust, puzzle games, tools for small shops, no social networks" steers the writers, the reader and the choice of tools.
 - **They learn what you like.** After three likes, two of the writers and the judge go by what you kept and passed on. The other two keep surprising you. This stays on your computer.
 - **Sort raw concepts** shows only the pairs. The ones you like get cooked first.
-- **Bring your own idea.** Type it on the first screen and it goes through the same workshop.
+- **Bring your own idea.** Type it on the first screen and it goes through the same workshop. On Windows, **Dictate** puts one spoken phrase into the box for you to edit. **Read pitch aloud** reads a finished pitch. Both use installed Windows speech offline.
 - **Talk to whoever pitched it.** Ask a question or say what to change. They answer, rewrite the idea and can go one step back. You can also have them build a pitch that lost.
 - **Two days later** it asks once whether you still want to build what you liked. What faded stops being an example for the writers.
-- **Pick your team.** Twelve characters with their own stories, tastes and ways of working, and four seats. Every team is held to the same standard. Who you pick changes where the ideas go. You can also [make your own](docs/writers.md#make-your-own), by hand or with a coding agent.
+- **Pick your team.** Pick four writers for 20 pitches or **All twelve** for 60. In the larger group, the four writers with the strongest pitches take the seats around the pot. Every team is held to the same standard. Who you pick changes where the ideas go. You can also [make your own](docs/writers.md#make-your-own), by hand or with a coding agent.
 - **Copy handoff** copies a note for a coding agent: what the idea is, what to question, what to research, and how to build it in waves without spending money. **Copy brief** copies only the write-up.
 
 Pictures need a separate download of 5.2 GB, offered under the AI button. Without it you still get everything else.
@@ -107,7 +107,11 @@ Ideate never needs a paid plan. If you already have one with Claude Code, Codex,
 2. In the app, click **Use my coding agent instead** and paste what it copies. Any other agent that can run commands can read the skill from the link in there.
 3. It deals a card, pitches as your team, checks the web if it can, and leaves the finished idea on your shelf. The app shows it within a few seconds.
 
-This uses up some of your plan. The request tells the agent to make one idea at a time, buy nothing and never switch to pay-per-use. Ideate cannot enforce that, so check the limits in your plan. [What has been tried with which agent](docs/harness-adapters.md)
+The pasted request uses some of your plan. The request tells the agent to make one idea at a time, buy nothing and never switch to pay-per-use. Ideate cannot enforce that, so check the limits in your plan. [What has been tried with which agent](docs/harness-adapters.md)
+
+### Ask a local agent for one idea
+
+With a llama.cpp model connected, click **Take a break**, wait for the current job to stop, then **Ask Codex for one idea**. This preview needs the Codex CLI and a local server that supports the Responses API. It uses your filters and team methods to request one English pitch. **Stop Codex** cancels it. Ideate allows five minutes and checks the answer before saving one card. This runs separately from the twenty-pitch workshop.
 
 ## Build the one you like
 

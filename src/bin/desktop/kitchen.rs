@@ -177,7 +177,7 @@ impl Desktop {
     fn stage(&mut self, ui: &mut Ui) {
         #[cfg(feature = "local-ai")]
         let (lull, stage, winner, titles, soup) = {
-            let table = self.table();
+            let table = self.table().filter(|_| !self.casting.open);
             let titles: Vec<_> = (0..4)
                 .map(|n| {
                     table
@@ -216,8 +216,8 @@ impl Desktop {
             Vec::<String>::new(),
         );
         #[cfg(feature = "local-ai")]
-        let team: Vec<_> = match self.table() {
-            Some(table) => (0..4)
+        let team: Vec<_> = match self.table().filter(|_| !self.casting.open) {
+            Some(table) => (0..table.team.as_array().map_or(4, |t| t.len().clamp(4, 12)))
                 .map(|n| ideate::team::chair(&table.team, n))
                 .collect(),
             None => self.sitting(),
@@ -263,7 +263,15 @@ impl Desktop {
             );
         }
         let seconds = time as u64;
-        for (n, [id, name, _]) in team.into_iter().enumerate() {
+        #[cfg(feature = "local-ai")]
+        let offset = if self.casting.open {
+            self.casting.seat / 4 * 4
+        } else {
+            (seconds / 5) as usize % (team.len() / 4).max(1) * 4
+        };
+        #[cfg(not(feature = "local-ai"))]
+        let offset = 0;
+        for (n, [id, name, _]) in team.into_iter().skip(offset).take(4).enumerate() {
             let x = SEAT * n as f32 + if n > 1 { STAGE - 4. * SEAT } else { 0. };
             let rect = egui::Rect::from_min_size(
                 egui::pos2(left + (x - 6.) * unit, floor),
@@ -274,13 +282,13 @@ impl Desktop {
                 self.cast
                     .perform(ui, &id, pose, n as u64 * 700, self.reduced_motion, rect);
             #[cfg(feature = "local-ai")]
-            let chosen = self.casting.open && self.casting.seat == n;
+            let chosen = self.casting.open && self.casting.seat == offset + n;
             #[cfg(not(feature = "local-ai"))]
             let chosen = false;
             if response.clicked() {
                 #[cfg(feature = "local-ai")]
                 if self.casting.open {
-                    self.casting.seat = n;
+                    self.casting.seat = offset + n;
                 } else {
                     self.kitchen.peek = !self.kitchen.peek;
                 }
@@ -370,11 +378,16 @@ impl Desktop {
             return;
         }
         self.local.look_in();
-        let (stocked, waiting) = self
-            .local
-            .pantry
-            .as_ref()
-            .map_or((0, 0), |p| (p.stocked(), p.wanted().len()));
+        let filter = self.target();
+        let (stocked, waiting, full, room) =
+            self.local.pantry.as_ref().map_or((0, 0, false, true), |p| {
+                (
+                    p.mine().chain(p.ready(&filter)).count(),
+                    p.wanted().len(),
+                    p.stocked() >= ideate::pantry::FULL,
+                    p.room_for_more(&filter),
+                )
+            });
         let on = self.local.on();
         let (title, line) = if let Some(table) = self.table() {
             (table.title(), table.stage.to_owned())
@@ -400,10 +413,20 @@ impl Desktop {
             (title.into(), line.into())
         } else if !self.local.ahead {
             ("Taking a break".into(), self.local.status().to_owned())
-        } else if stocked >= ideate::pantry::FULL {
+        } else if full {
             (
                 "The shelf is full".into(),
-                "They start again when there is room.".into(),
+                "Read some ideas to make room. Choose All ideas to see every filter.".into(),
+            )
+        } else if !room && stocked == 0 {
+            (
+                "No matching ideas yet".into(),
+                "Choose All ideas and read a few to make room. The last spaces are for pairs you pick.".into(),
+            )
+        } else if !room {
+            (
+                "Ready to read".into(),
+                "The team is saving room for other filters and pairs you pick.".into(),
             )
         } else {
             ("Between two ideas".into(), self.local.status().to_owned())
@@ -414,7 +437,8 @@ impl Desktop {
         }
         ui.add_space(6.);
         if on {
-            self.kitchen_buttons(ui, stocked, waiting);
+            self.kitchen_buttons(ui, stocked, waiting, room);
+            self.offer_agent(ui);
         } else if self.local.connecting() {
             ui.spinner();
             if stocked > 0 && ui.button(shelf(stocked)).clicked() {
@@ -454,12 +478,12 @@ impl Desktop {
         self.own_idea(ui, on);
     }
     #[cfg(feature = "local-ai")]
-    fn kitchen_buttons(&mut self, ui: &mut Ui, stocked: usize, waiting: usize) {
+    fn kitchen_buttons(&mut self, ui: &mut Ui, stocked: usize, waiting: usize, room: bool) {
         // Centered rows need their width up front, so one row holds one kind of thing.
         let read = shelf(stocked);
-        if stocked == 0 {
+        if stocked == 0 && room {
             ui.weak("The first finished idea takes about a minute");
-        } else if primary(ui, &read) {
+        } else if stocked > 0 && primary(ui, &read) {
             self.read_on();
         }
         ui.horizontal_wrapped(|ui| {
@@ -552,6 +576,8 @@ impl Desktop {
                     && ui.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, Key::Enter));
                 let ready = !self.kitchen.idea.trim().is_empty();
                 ui.horizontal_wrapped(|ui| {
+                    #[cfg(windows)]
+                    self.speech_button(ui, None);
                     let send = ui
                         .add_enabled(
                             ready,
@@ -570,7 +596,7 @@ impl Desktop {
                     if waiting > 0 {
                         ui.weak(format!("{waiting} waiting"));
                     } else {
-                        ui.weak("They read up on it, pitch, and cook the best version.");
+                        ui.weak("Your team will pitch and cook it.");
                     }
                 });
                 if let Some((_, error)) = &self.local.failure {

@@ -36,12 +36,17 @@ fn strengths(ui: &mut Ui, team: &[Character]) {
                 .on_hover_text(meaning);
             let (rect, response) = ui.allocate_exact_size(vec2(40., 14.), egui::Sense::hover());
             response.widget_info(|| {
-                egui::WidgetInfo::labeled(egui::Role::Label, true, format!("{count} of {SEATS}"))
+                egui::WidgetInfo::labeled(
+                    egui::Role::Label,
+                    true,
+                    format!("{count} of {}", team.len()),
+                )
             });
-            for n in 0..SEATS {
+            let step = 32. / team.len() as f32;
+            for n in 0..team.len() {
                 let pip = egui::Rect::from_min_size(
-                    rect.left_center() + vec2(n as f32 * 8., -3.),
-                    vec2(6., 6.),
+                    rect.left_center() + vec2(n as f32 * step, -3.),
+                    vec2(step - 1., 6.),
                 );
                 let color = if n < count {
                     ui.visuals().hyperlink_color
@@ -75,28 +80,44 @@ impl Desktop {
         self.local.team = self.cast.team.clone();
     }
     fn take_team(&mut self, team: Vec<Character>) {
+        self.casting.seat = self.casting.seat.min(team.len() - 1);
         self.notice = self.cast.sit(team).err().unwrap_or_default();
         self.seat_team();
         self.cast.react(Some(Pose::Wave));
     }
 
     pub(super) fn casting(&mut self, ui: &mut Ui) {
-        let seat = self.casting.seat.min(SEATS - 1);
+        let seat = self.casting.seat.min(self.cast.team.len() - 1);
+        let all = self.cast.team.len() > SEATS;
         let sitting = self.cast.team[seat].clone();
         ui.label(headline(ui, "Who do you want on your team?", 26.));
-        ui.label("Everybody works to the same standard. Who you pick changes where the ideas go.");
+        ui.label(if all {
+            "All twelve pitch five ideas each. The four best writers for this card take the seats."
+        } else {
+            "Pick four writers for 20 pitches, or bring everyone for 60. The same reader judges each pitch."
+        });
         ui.add_space(4.);
         strengths(ui, &self.cast.team);
         ui.add_space(4.);
         ui.horizontal_wrapped(|ui| {
             let names = team::PARTIES.map(|(name, ..)| name);
-            center(ui, &[&names[..], &["Surprise me", "Done"]].concat());
+            center(
+                ui,
+                &[&names[..], &["All twelve", "Surprise me", "Done"]].concat(),
+            );
             for (name, line, ids) in team::PARTIES {
                 let now = self.cast.team.iter().map(|c| c.id.as_str()).eq(ids);
                 if ui.selectable_label(now, name).on_hover_text(line).clicked() {
                     let team = self.cast.roster.seat(ids.into_iter());
                     self.take_team(team);
                 }
+            }
+            if ui
+                .selectable_label(all, "All twelve")
+                .on_hover_text("60 pitches per card. Takes longer and uses more of your computer.")
+                .clicked()
+            {
+                self.take_team(team::cast().to_vec());
             }
             if ui.button("Surprise me").on_hover_text("Any four").clicked() {
                 let team = self.cast.shuffled();
@@ -128,10 +149,14 @@ impl Desktop {
             });
         });
         ui.add_space(6.);
-        ui.weak(format!(
-            "Pick who takes the chair of {}. Click anybody at the table to change another one.",
-            sitting.name
-        ));
+        if self.cast.team.len() > SEATS {
+            ui.weak("Pick a portrait to read their story. Choose a team above to go back to four.");
+        } else {
+            ui.weak(format!(
+                "Pick who takes the chair of {}. Click anybody at the table to change another one.",
+                sitting.name
+            ));
+        }
         self.lineup(ui, seat);
         ui.add_space(8.);
         self.own_character(ui);
@@ -159,12 +184,12 @@ impl Desktop {
         }
         match chosen {
             Some((_, Some(at))) => self.casting.seat = at,
-            Some((who, None)) => {
+            Some((who, None)) if self.cast.team.len() == SEATS => {
                 let mut team = self.cast.team.clone();
                 team[seat] = who;
                 self.take_team(team);
             }
-            None => {}
+            _ => {}
         }
     }
 
@@ -363,6 +388,15 @@ mod tests {
         show(&mut app, Some(at(&found, "Game night")));
         assert_eq!(names(&app), ["combo", "moxie", "quill", "morse"]);
         assert_eq!(writers::Cast::open(&home).team, app.cast.team);
+        let found = show(&mut app, None);
+        show(&mut app, Some(at(&found, "All twelve")));
+        assert_eq!(app.local.team, team::cast());
+        let found = show(&mut app, None);
+        show(&mut app, Some(at(&found, "Echo")));
+        assert_eq!(app.casting.seat, 10);
+        let found = show(&mut app, None);
+        show(&mut app, Some(at(&found, "The originals")));
+        assert_eq!(app.cast.team, team::originals());
         for _ in 0..50 {
             let mut team: Vec<_> = app.cast.shuffled().into_iter().map(|c| c.id).collect();
             team.sort();
