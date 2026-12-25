@@ -17,7 +17,11 @@ use writers::Pose;
 use eframe::egui::{
     self, Button, Color32, Frame, Key, RichText, Stroke, ThemePreference, Ui, vec2,
 };
-use ideate::{Card, Filter, Session, display_name, routes};
+use ideate::{
+    Card, Filter, Session, display_name,
+    later::{self, Later},
+    routes,
+};
 use std::{
     collections::{BTreeMap, BTreeSet, VecDeque},
     ffi::OsString,
@@ -76,7 +80,21 @@ impl Batch {
                 Ok(None)
             };
         };
-        let ranked = finalists.then(|| ideate::finalists(&dir)).transpose()?;
+        let mut ranked = finalists.then(|| ideate::finalists(&dir)).transpose()?;
+        if let Some(cards) = &mut ranked {
+            // Once the workshop has been over them, the best comes first.
+            let picks: Vec<serde_json::Value> =
+                read_bounded(&dir.join("previews").join("picks.json"), 4 * 1024 * 1024)
+                    .ok()
+                    .and_then(|data| serde_json::from_slice(&data).ok())
+                    .unwrap_or_default();
+            let place = |card: &Card| {
+                picks
+                    .iter()
+                    .position(|pick| pick["parent"] == card.id.as_str())
+            };
+            cards.sort_by_key(|card| place(card).unwrap_or(usize::MAX));
+        }
         let count = if let Some(cards) = &ranked {
             cards.len()
         } else {
@@ -374,6 +392,15 @@ fn main() -> eframe::Result {
                 app.notice = format!("Could not load writer. {error}");
             }
             app.kitchen.open = app.batch.is_none();
+            app.later = Later::open(&ideate::home().map_err(std::io::Error::other)?);
+            #[cfg(feature = "local-ai")]
+            {
+                app.local.faded = app.later.faded();
+            }
+            app.start_clocks();
+            if let Some(note) = app.session.recovered.take() {
+                app.notice = note;
+            }
             app.settings = Some(
                 ideate::home()
                     .map_err(std::io::Error::other)?
@@ -466,6 +493,9 @@ struct Appearance {
     /// What the ideas should be about, in their own words.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     likes: String,
+    /// The language finished ideas are written in. Empty means English.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    language: String,
     // Read old profiles without keeping the retired switch.
     #[serde(default, skip_serializing, rename = "smoke")]
     legacy_smoke: bool,
@@ -767,13 +797,13 @@ fn panel(ui: &Ui) -> Frame {
         .inner_margin(if ui.available_width() < 520. { 16 } else { 28 })
 }
 
-fn tag(ui: &mut Ui, label: &str) {
+fn tag(ui: &mut Ui, label: &str) -> egui::Response {
     ui.label(
         RichText::new(label.to_uppercase())
             .size(12.)
             .monospace()
             .color(ui.visuals().hyperlink_color),
-    );
+    )
 }
 
 fn shiny(ui: &mut Ui) {
@@ -786,7 +816,15 @@ fn shiny(ui: &mut Ui) {
                 .line_segment([center - delta, center + delta], Stroke::new(1.5, color));
         }
     }
-    tag(ui, "Shiny");
+    let said = tag(ui, "Shiny");
+    announce(ui, &said);
+}
+
+/// Have a screen reader say this when it changes, without moving anybody's place.
+fn announce(ui: &Ui, said: &egui::Response) {
+    ui.ctx().accesskit_node_builder(said.id, |node| {
+        node.set_live(egui::accesskit::Live::Polite);
+    });
 }
 
 fn details(ui: &mut Ui, card: &Card, saved: Option<&serde_json::Value>) {
@@ -1430,6 +1468,9 @@ struct Desktop {
     local: local_panel::Panel,
     batch: Option<Batch>,
     preview: Preview,
+    later: Later,
+    /// Copies a sync service left next to the collection. Looked for when Collection opens.
+    conflicts: Vec<(PathBuf, usize)>,
     /// Finished ideas in Collection, read once each time it opens.
     shelf: BTreeMap<String, Preview>,
     kitchen: kitchen::Kitchen,
@@ -1477,6 +1518,8 @@ impl Desktop {
             local: local_panel::Panel::default(),
             batch: None,
             preview: Preview::default(),
+            later: Later::default(),
+            conflicts: vec![],
             shelf: BTreeMap::new(),
             kitchen: Default::default(),
             aim: None,
@@ -1520,6 +1563,13 @@ impl Desktop {
             likes: self.local.likes.clone(),
             #[cfg(not(feature = "local-ai"))]
             likes: String::new(),
+            #[cfg(feature = "local-ai")]
+            language: match self.local.locale.trim() {
+                "en" => String::new(),
+                other => other.into(),
+            },
+            #[cfg(not(feature = "local-ai"))]
+            language: String::new(),
             writer: self.cast.selected.clone(),
             legacy_smoke: false,
             mode: MODES
@@ -1584,6 +1634,9 @@ impl Desktop {
             self.local.ahead = !state.on_break;
             self.local.art = !state.no_art;
             self.local.likes = state.likes.chars().take(300).collect();
+            if ideate::local::is_language(&state.language) {
+                self.local.locale = state.language;
+            }
         }
         self.mode = self.palette.effective_mode(self.mode);
         ctx.set_theme(self.mode);
@@ -1690,6 +1743,9 @@ impl Desktop {
             self.transfer_result.clear();
         }
         self.celebrate = result.is_ok() && action == Action::Keep;
+        if self.celebrate {
+            self.start_clocks();
+        }
         let event = match (action, result.is_ok()) {
             (Action::Undo, false) => Some(Pose::Shrug),
             (Action::More, false) => Some(Pose::SideEye),
@@ -2292,6 +2348,9 @@ impl Desktop {
                 self.notice.clear();
                 self.shelf.clear();
                 self.kitchen.sorting = false;
+                if self.collection {
+                    self.look_back();
+                }
             }
             if narrow {
                 ui.end_row();
@@ -2302,8 +2361,102 @@ impl Desktop {
         });
         ui.add_space(12.);
         if !self.notice.is_empty() {
-            ui.weak(&self.notice);
+            let said = ui.weak(&self.notice);
+            announce(ui, &said);
         }
+    }
+
+    /// Everything Collection needs to know about once, when it opens.
+    fn look_back(&mut self) {
+        self.conflicts = self.session.conflicts();
+        self.start_clocks();
+    }
+    /// Two days run from when somebody liked an idea.
+    fn start_clocks(&mut self) {
+        let liked = self.session.saved.iter().map(|c| c.id.as_str());
+        if let Err(error) = self.later.note(liked, later::now()) {
+            self.notice = error;
+        }
+    }
+    /// Likes from another computer that a sync service could not merge.
+    fn strays(&mut self, ui: &mut Ui) {
+        let Some((path, count)) = self.conflicts.first().cloned() else {
+            return;
+        };
+        panel(ui).show(ui, |ui| {
+            ui.set_min_width(ui.available_width());
+            let likes = if count == 1 { "like" } else { "likes" };
+            ui.strong(format!("Another copy has {count} {likes} you don't have here"));
+            let name = path.file_name().unwrap_or_default().to_string_lossy();
+            ui.weak(format!(
+                "Your sync service kept both when two computers changed the collection. The copy is {name}."
+            ));
+            ui.horizontal_wrapped(|ui| {
+                if ui.button("Bring them in").clicked() {
+                    self.notice = match self.session.import_likes(&path) {
+                        Ok(added) => format!("Added {added}. Undo takes them out again."),
+                        Err(error) => error,
+                    };
+                    self.look_back();
+                }
+                if ui.button("Not now").clicked() {
+                    self.conflicts.remove(0);
+                }
+            });
+        });
+    }
+    /// One question about one like, two days after it was fun.
+    fn second_look(&mut self, ui: &mut Ui) {
+        let liked = || self.session.saved.iter().map(|c| c.id.as_str());
+        let Some(id) = self.later.due(liked(), later::now()).map(str::to_owned) else {
+            return;
+        };
+        let Some(card) = self.session.saved.iter().find(|c| c.id == id).cloned() else {
+            return;
+        };
+        let directory = self.preview.directory.as_ref();
+        let sheet = shelved(ui, &mut self.shelf, directory, &id).and_then(|p| p.sheet.clone());
+        let name = sheet.as_ref().map_or(card.title.as_str(), Sheet::name);
+        let mut answer = None;
+        panel(ui).show(ui, |ui| {
+            ui.set_min_width(ui.available_width());
+            ui.weak("You liked this a few days ago. Do you still want to build it?");
+            ui.label(headline(ui, name, 24.));
+            ui.label(match &sheet {
+                Some(sheet) if !sheet.notes.tagline.is_empty() => &sheet.notes.tagline,
+                _ => &card.premise,
+            });
+            ui.horizontal_wrapped(|ui| {
+                for (words, still) in [("Still want it", true), ("Not any more", false)] {
+                    if ui.button(words).clicked() {
+                        answer = Some(still);
+                    }
+                }
+            });
+        });
+        let Some(still) = answer else { return };
+        if let Err(error) = self.later.answer(&id, still, sheet.is_some()) {
+            self.notice = error;
+            return;
+        }
+        #[cfg(feature = "local-ai")]
+        if !still {
+            self.local.faded.insert(id);
+        }
+        let (yes, asked) = self.later.tally(sheet.is_some());
+        self.notice = format!(
+            "Noted. {yes} of {asked} {} still sounded good after a few days.{}",
+            if sheet.is_some() {
+                "finished ideas"
+            } else {
+                "raw cards"
+            },
+            if still {
+                ""
+            } else {
+                " It stays in Collection until you delete it."
+            }
+        );
     }
 
     fn discover(&mut self, ui: &mut Ui, action: &mut Option<Action>) {
@@ -2557,7 +2710,10 @@ impl Desktop {
                 Err(e) => format!("Nothing imported. {e}"),
             };
         }
-        ui.label(&self.transfer_result);
+        if !self.transfer_result.is_empty() {
+            let said = ui.label(&self.transfer_result);
+            announce(ui, &said);
+        }
     }
 
     fn saved(&mut self, ui: &mut Ui, action: &mut Option<Action>) {
@@ -2636,6 +2792,8 @@ impl Desktop {
                 self.shiny_only = false;
             }
         });
+        self.strays(ui);
+        self.second_look(ui);
         let query = self.query.trim().to_lowercase();
         let mut found = false;
         for (index, card) in self.session.saved.iter().enumerate() {
@@ -3081,6 +3239,258 @@ mod tests {
         for bad in ["#ffffff", "#11z222", "not a color", "#+aaaaa"] {
             assert!(parse_palette(plain.replace("#1a2422", bad).as_bytes()).is_err());
         }
+    }
+
+    #[test]
+    fn every_theme_can_be_read_and_follows_the_device() {
+        for (palette, name) in PALETTES {
+            for dark in [false, true] {
+                let ctx = egui::Context::default();
+                ctx.set_theme(if dark {
+                    ThemePreference::Dark
+                } else {
+                    ThemePreference::Light
+                });
+                let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
+                    // Fixed themes have one mode. Look at both, because a test costs nothing.
+                    let [canvas, surface, ink, accent] = palette.colors(dark);
+                    for back in [canvas, surface] {
+                        for front in [ink, accent, ink.lerp_to_gamma(surface, 0.30)] {
+                            let found = contrast(front, back);
+                            assert!(found >= 4.5, "{name}, dark {dark}: text at {found:.2}");
+                        }
+                    }
+                    palette.apply(ui);
+                    let v = ui.visuals();
+                    let ink = palette.colors(v.dark_mode)[2];
+                    // Text on every kind of button, and the ring that shows where the keyboard is.
+                    for w in [&v.widgets.inactive, &v.widgets.hovered, &v.widgets.active] {
+                        let found = contrast(ink, w.weak_bg_fill);
+                        assert!(found >= 4.5, "{name}, dark {dark}: button at {found:.2}");
+                    }
+                    let ring = contrast(v.selection.stroke.color, v.panel_fill);
+                    assert!(ring >= 3., "{name}, dark {dark}: ring at {ring:.2}");
+                });
+                output.textures_delta.clear();
+            }
+        }
+        // The device changes its mind while the app is open.
+        let ctx = egui::Context::default();
+        let mut app = Desktop::new(Session::new(3, Filter::default()).unwrap());
+        ctx.set_theme(app.mode);
+        for (theme, dark) in [
+            (egui::Theme::Dark, true),
+            (egui::Theme::Light, false),
+            (egui::Theme::Dark, true),
+        ] {
+            let input = egui::RawInput {
+                system_theme: Some(theme),
+                ..Default::default()
+            };
+            let mut seen = None;
+            let mut output = ctx.run_ui(input, |ui| {
+                app.draw(ui);
+                seen = Some(ui.visuals().panel_fill);
+            });
+            output.textures_delta.clear();
+            assert_eq!(seen, Some(Palette::Neutral.colors(dark)[0]));
+        }
+        // Somebody who chose a theme keeps it.
+        app.palette = Palette::Paper;
+        ctx.set_theme(Palette::Paper.effective_mode(ThemePreference::System));
+        let input = egui::RawInput {
+            system_theme: Some(egui::Theme::Dark),
+            ..Default::default()
+        };
+        let mut output = ctx.run_ui(input, |ui| {
+            app.draw(ui);
+            assert_eq!(ui.visuals().panel_fill, Palette::Paper.colors(false)[0]);
+        });
+        output.textures_delta.clear();
+    }
+
+    /// What a screen reader is told about one screen: role, name and whether it can be used.
+    fn spoken(
+        ctx: &egui::Context,
+        mut draw: impl FnMut(&mut Ui),
+    ) -> Vec<(String, String, bool, bool)> {
+        let mut last = None;
+        for _ in 0..3 {
+            let input = egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(
+                    egui::Pos2::ZERO,
+                    vec2(1120., 2400.),
+                )),
+                ..Default::default()
+            };
+            let mut output = ctx.run_ui(input, |ui| draw(ui));
+            output.textures_delta.clear();
+            last = output.platform_output.accesskit_update.or(last);
+        }
+        let nodes = last.expect("an accessibility tree").nodes;
+        let name = |node: &egui::accesskit::Node| {
+            let own = node.label().or(node.value()).unwrap_or_default().to_owned();
+            node.labelled_by().iter().fold(own, |mut all, id| {
+                let by = nodes.iter().find(|(n, _)| n == id).map(|(_, n)| n);
+                all.push_str(by.and_then(|n| n.value().or(n.label())).unwrap_or_default());
+                all
+            })
+        };
+        nodes
+            .iter()
+            .map(|(_, node)| {
+                (
+                    format!("{:?}", node.role()),
+                    name(node),
+                    node.supports_action(egui::accesskit::Action::Click) && !node.is_disabled(),
+                    node.live().is_some(),
+                )
+            })
+            .collect()
+    }
+
+    #[test]
+    fn everything_you_can_press_has_a_name() {
+        let ctx = egui::Context::default();
+        ctx.enable_accesskit();
+        let mut app = Desktop::new(Session::new(73, Filter::default()).unwrap());
+        app.session.decide(true).unwrap();
+        // A scroll bar is announced as one without a name.
+        let nameless = |(role, name, usable, _): &(String, String, bool, bool)| {
+            *usable && name.trim().is_empty() && role != "ScrollBar"
+        };
+        type Step = (&'static str, fn(&mut Desktop));
+        let steps: [Step; 7] = [
+            ("Workshop", |app| app.kitchen.open = true),
+            ("Discover", |app| app.kitchen.open = false),
+            ("Filters", |app| app.act(Action::Filters)),
+            ("Collection", |app| {
+                app.draft = None;
+                app.collection = true;
+            }),
+            ("Backups", |app| app.transfer = true),
+            ("First run", |app| {
+                app.transfer = false;
+                app.collection = false;
+                app.welcome = true;
+            }),
+            ("Shiny", |app| {
+                app.welcome = false;
+                app.session.current.shiny = true;
+            }),
+        ];
+        for (screen, step) in steps {
+            step(&mut app);
+            let nodes = spoken(&ctx, |ui| app.draw(ui));
+            let mute: Vec<_> = nodes.iter().filter(|n| nameless(n)).collect();
+            assert!(mute.is_empty(), "{screen}: {mute:?}");
+            let usable = nodes.iter().filter(|(_, _, usable, _)| *usable).count();
+            assert!(usable > 3, "{screen}: {usable}");
+            if screen == "Shiny" {
+                assert!(
+                    nodes
+                        .iter()
+                        .any(|(_, name, _, live)| *live && name == "SHINY")
+                );
+            }
+        }
+        for page in [
+            SettingsPage::Look,
+            SettingsPage::Writer,
+            SettingsPage::Rolls,
+        ] {
+            app.settings_page = page;
+            let nodes = spoken(&ctx, |ui| app.appearance_controls(ui));
+            let mute = nodes.iter().filter(|n| nameless(n));
+            assert_eq!(mute.collect::<Vec<_>>(), Vec::<&_>::new());
+        }
+        #[cfg(feature = "local-ai")]
+        {
+            let nodes = spoken(&ctx, |ui| app.local.controls(ui, None));
+            let mute = nodes.iter().filter(|n| nameless(n));
+            assert_eq!(mute.collect::<Vec<_>>(), Vec::<&_>::new());
+        }
+        // What just happened is said out loud.
+        app.act(Action::Keep);
+        let nodes = spoken(&ctx, |ui| app.draw(ui));
+        assert!(
+            nodes
+                .iter()
+                .any(|(_, name, _, live)| *live && name == "Saved to Collection")
+        );
+    }
+
+    #[test]
+    fn collection_asks_again_later_and_finds_likes_from_another_computer() {
+        let home = idea_card::tests::folder("later");
+        std::fs::create_dir_all(&home).unwrap();
+        let mut session = Session::load(&home).unwrap();
+        session.decide(true).unwrap();
+        let store = home.join("collection.json");
+        let mut elsewhere = Session::load(&home).unwrap();
+        elsewhere.decide(true).unwrap();
+        std::fs::rename(&store, home.join("collection-LAPTOP.json")).unwrap();
+        std::fs::rename(home.join("collection.backup.json"), &store).unwrap();
+        let mut app = Desktop::new(Session::load(&home).unwrap());
+        app.later = Later::open(&home);
+        app.collection = true;
+        let ctx = egui::Context::default();
+        let frame = |app: &mut Desktop, events| {
+            let input = egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(
+                    egui::Pos2::ZERO,
+                    vec2(900., 900.),
+                )),
+                events,
+                ..Default::default()
+            };
+            let mut output = ctx.run_ui(input, |ui| app.draw(ui));
+            output.textures_delta.clear();
+            output.shapes
+        };
+        let find = |app: &mut Desktop, words: &str| {
+            frame(app, vec![]);
+            frame(app, vec![]).iter().find_map(|s| match &s.shape {
+                egui::Shape::Text(t) if t.galley.text().contains(words) => {
+                    Some(t.pos + t.galley.size() / 2.)
+                }
+                _ => None,
+            })
+        };
+        let click = |app: &mut Desktop, words: &str| {
+            let pos = find(app, words).unwrap_or_else(|| panic!("no {words}"));
+            for pressed in [true, false] {
+                let button = egui::Event::PointerButton {
+                    pos,
+                    button: egui::PointerButton::Primary,
+                    pressed,
+                    modifiers: Default::default(),
+                };
+                frame(app, vec![egui::Event::PointerMoved(pos), button]);
+            }
+        };
+        app.look_back();
+        assert!(find(&mut app, "still want to build it").is_none());
+        click(&mut app, "Bring them in");
+        assert_eq!(app.session.saved.len(), 2);
+        assert!(find(&mut app, "Another copy").is_none());
+        // Two days go by.
+        let file = home.join("later.json");
+        let mut log: serde_json::Value =
+            serde_json::from_slice(&std::fs::read(&file).unwrap()).unwrap();
+        for like in log.as_object_mut().unwrap().values_mut() {
+            like["since"] = (later::now() - later::WAIT).into();
+        }
+        std::fs::write(&file, log.to_string()).unwrap();
+        app.later = Later::open(&home);
+        click(&mut app, "Still want it");
+        assert!(app.notice.starts_with("Noted. 1 of 1 raw cards"));
+        click(&mut app, "Not any more");
+        assert!(app.notice.starts_with("Noted. 1 of 2 raw cards"));
+        assert!(find(&mut app, "still want to build it").is_none());
+        assert_eq!(app.session.saved.len(), 2);
+        assert_eq!(app.later.faded().len(), 1);
+        std::fs::remove_dir_all(home).unwrap();
     }
 
     #[test]

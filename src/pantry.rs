@@ -49,7 +49,7 @@ fn valid(id: &str) -> bool {
     (1..=128).contains(&id.len()) && id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
 }
 
-fn marks(value: &Value) -> u64 {
+pub(crate) fn marks(value: &Value) -> u64 {
     // Somebody read the finished thing. That says more than the pitch did.
     if let Some(total) = value["review"]["total"].as_u64() {
         return total;
@@ -267,7 +267,7 @@ impl Pantry {
     }
 
     /// What somebody has liked and passed on lately, for the people coming up with the next
-    /// ones. Says nothing until there are a few likes to go by.
+    /// ones. Collection has the newest like first. Says nothing until there are a few.
     pub fn taste(&self, liked: &[Card]) -> String {
         const LATEST: usize = 6;
         let line = |id: &str| {
@@ -277,7 +277,6 @@ impl Pantry {
         };
         let kept: Vec<_> = liked
             .iter()
-            .rev()
             .filter_map(|c| line(&c.id))
             .take(LATEST)
             .collect();
@@ -374,7 +373,7 @@ mod tests {
         assert_eq!(pantry.taste(&cards[..2]), "", "too early to tell");
         assert_eq!(
             pantry.taste(&cards[..3]),
-            "Kept: Idea 2 (Line 2.); Idea 1 (Line 1.); Idea 0 (Line 0.)\nPassed on: Idea 3 (Line 3.)"
+            "Kept: Idea 0 (Line 0.); Idea 1 (Line 1.); Idea 2 (Line 2.)\nPassed on: Idea 3 (Line 3.)"
         );
         fs::remove_dir_all(dir).unwrap();
     }

@@ -31,4 +31,6 @@ ideate-desktop
 
 The Local palette choice currently uses the dark entry. The paired file remains compatible with older builds. Both arrays contain canvas, card, ink and accent in that order. Use six-digit hexadecimal RGB strings with a leading hash. Each text color must contrast at least 4.5 to 1 against both backgrounds. The loader accepts up to 4 KiB of JSON, with no executable hooks or remote assets. The palette is inspired by [Omarchy](https://learn.omacom.io/2/the-omarchy-manual/92/making-your-own-theme). Omarchy theme directories require conversion.
 
+Every built-in theme is tested for contrast in both modes: at least 4.5 to 1 for text, on the background, on cards and on buttons, and 3 to 1 for the ring that shows where the keyboard is. Another test changes the device from dark to light and back while the app is open. Both run on Windows, macOS and Linux.
+
 Appearance settings live alongside Collection in `appearance.json`. A custom palette still needs the file path at launch. Test both modes, focus, hover, selected rows, small windows and text scaling before sharing a theme.

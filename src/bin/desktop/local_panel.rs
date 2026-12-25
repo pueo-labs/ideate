@@ -136,6 +136,8 @@ pub(super) struct Panel {
     failed: BTreeSet<String>,
     /// What this person liked and passed on, for the writers.
     taste: String,
+    /// Likes that did not survive a second look.
+    pub(super) faded: BTreeSet<String>,
     /// What somebody says they are into. Empty means a bit of everything.
     pub(super) likes: String,
     misses: u32,
@@ -144,7 +146,10 @@ pub(super) struct Panel {
     image_port: u16,
     read_docs: bool,
     model: String,
-    locale: String,
+    /// The language finished ideas are written in.
+    pub(super) locale: String,
+    /// Typing a language that is not in the list.
+    other_language: bool,
     models: Vec<String>,
     status: String,
     art_trouble: String,
@@ -177,6 +182,7 @@ impl Default for Panel {
             orders: VecDeque::new(),
             failed: BTreeSet::new(),
             taste: String::new(),
+            faded: BTreeSet::new(),
             likes: String::new(),
             misses: 0,
             dry: None,
@@ -185,6 +191,7 @@ impl Default for Panel {
             read_docs: false,
             model: String::new(),
             locale: "en".into(),
+            other_language: false,
             models: vec![],
             status: String::new(),
             art_trouble: String::new(),
@@ -612,12 +619,13 @@ impl Panel {
             return;
         }
         if let Some(order) = self.orders.pop_front() {
+            self.learn(session);
             self.write(ctx, order);
         } else if let Some(card) = raw.cloned() {
+            self.learn(session);
             self.write(ctx, Order::Card(card.into()));
         } else {
             let Some(pantry) = &self.pantry else { return };
-            self.taste = pantry.taste(&session.saved);
             let bare: Vec<_> = pantry.bare().take(EASEL).cloned().collect();
             let shown = shown.filter(|c| pantry.has(&c.id) && !pantry.drawn(&c.id));
             let shown = shown.filter(|c| !self.failed.contains(&c.id)).cloned();
@@ -634,12 +642,14 @@ impl Panel {
                 self.paint(ctx, cards);
             } else if more {
                 if let Some(card) = pantry.wanted().first().cloned() {
+                    self.learn(session);
                     self.write(ctx, Order::Wanted(card.into()));
                     return;
                 }
                 let mut taken = pantry.taken();
                 taken.extend(self.failed.iter().cloned());
                 let order = Order::Ahead(session.clone().into(), filter.clone().into(), taken);
+                self.learn(session);
                 self.write(ctx, order);
             }
         }
@@ -650,10 +660,25 @@ impl Panel {
         self.stop = Arc::default();
         tx
     }
+    /// What somebody liked, without what they went off a few days later.
+    fn learn(&mut self, session: &Session) {
+        let Some(pantry) = &self.pantry else { return };
+        let liked = session.saved.iter();
+        let liked: Vec<_> = liked
+            .filter(|c| !self.faded.contains(&c.id))
+            .cloned()
+            .collect();
+        self.taste = pantry.taste(&liked);
+    }
     fn write(&mut self, ctx: &egui::Context, order: Order) {
         let tx = self.desk();
         let stop = self.stop.clone();
-        let (model, locale) = (self.model.trim().to_owned(), self.locale.trim().to_owned());
+        let mut locale = self.locale.trim().to_owned();
+        // Half a tag, because somebody is still typing it.
+        if !local::is_language(&locale) {
+            locale = "en".into();
+        }
+        let model = self.model.trim().to_owned();
         let (port, read_docs, writer) = (self.port, self.read_docs, self.writer.clone());
         let saved = match &order {
             Order::Say(card, _) | Order::Instead(card, _) => {
@@ -790,7 +815,7 @@ impl Panel {
         ui.set_width((ui.ctx().content_rect().width() - 52.).clamp(200., 338.));
         ui.strong("Local AI");
         if self.automatic {
-            ui.label(format!("{} · {}", connect::label(&self.model), self.locale));
+            ui.label(connect::label(&self.model));
             if ui.button("Turn AI off").clicked() {
                 self.switch_off();
             }
@@ -820,6 +845,8 @@ impl Panel {
         ui.separator();
         self.interests(ui);
         ui.separator();
+        self.language(ui);
+        ui.separator();
         self.artist(ui);
         ui.separator();
         ui.add_enabled_ui(self.pending.is_none() || self.automatic, |ui| {
@@ -842,6 +869,44 @@ impl Panel {
         } else {
             "Ideas that go against this are dropped. It stays on this computer."
         });
+    }
+    fn language(&mut self, ui: &mut Ui) {
+        let listed = local::LANGUAGES
+            .iter()
+            .find(|(tag, ..)| *tag == self.locale)
+            .filter(|_| !self.other_language);
+        let label = ui.strong("Write ideas in");
+        egui::ComboBox::from_id_salt("language")
+            .selected_text(listed.map_or("Another language", |(_, own, _)| own))
+            .show_ui(ui, |ui| {
+                for (tag, own, _) in local::LANGUAGES {
+                    let here = listed.is_some_and(|(t, ..)| *t == tag);
+                    if ui.selectable_label(here, own).clicked() {
+                        self.locale = tag.into();
+                        self.other_language = false;
+                    }
+                }
+                if ui
+                    .selectable_label(listed.is_none(), "Another language")
+                    .clicked()
+                {
+                    self.other_language = true;
+                }
+            })
+            .response
+            .labelled_by(label.id);
+        if listed.is_none() {
+            let label = ui.weak("Its language tag, such as ca for Catalan or tlh for Klingon");
+            ui.add(
+                egui::TextEdit::singleline(&mut self.locale)
+                    .hint_text("ca")
+                    .char_limit(32),
+            )
+            .labelled_by(label.id);
+        }
+        if self.locale != "en" {
+            ui.weak("New ideas only. Buttons and raw cards stay in English, and nobody has checked how well your model writes it.");
+        }
     }
     /// One button. Everything it needs, it finds, and when it can't it says what to do.
     pub(super) fn switch(&mut self, ui: &mut Ui) {
@@ -1005,13 +1070,6 @@ impl Panel {
             self.status = "Checking local tools...".into();
             self.start(ui.ctx(), move || Reply::Models(local::detect(port)));
         }
-        let locale = ui.label("Response language");
-        ui.add(
-            egui::TextEdit::singleline(&mut self.locale)
-                .hint_text("en")
-                .char_limit(32),
-        )
-        .labelled_by(locale.id);
         ui.checkbox(&mut self.read_docs, "Check docs and references online");
         if self.read_docs {
             ui.weak("Reads up to two stack pages, an article for each concept and a version table. No idea or prompt is ever sent.");

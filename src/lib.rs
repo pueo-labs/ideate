@@ -7,6 +7,8 @@ pub use batch::{batch, batch_card, finalists};
 mod cli;
 mod engine;
 pub mod fidelity;
+mod hunt;
+pub mod later;
 pub mod pantry;
 pub mod projects;
 mod session;

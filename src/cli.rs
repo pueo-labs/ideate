@@ -3,13 +3,13 @@ use serde_json::json;
 use std::{collections::BTreeMap, path::Path};
 const HELP:&str="ideate roll | review | projects | routes | hunt | brief | collection | validate | init | mcp
 batch --path DIR --seed N --count 1000 --top 12    --era mixed|modern|retro --family grid
-curate --path DIR --model NAME:TAG --take 3 [--images N] [--locale TAG]
+curate --path DIR --take 3 [--model NAME:TAG] [--images N] [--locale TAG] works up every finalist and ranks them. Run it again to go on
 With local-ai: assist --idea CARD.json [--model NAME:TAG] [--port N] [--locale TAG] [--research docs] [--writer glitch|sterling|morse|riff] or preview --idea CARD.json --output NEW.png [--scene TEXT]
 --kind game|app|tool|service|firmware --topic puzzle|story|productivity|money|... --runs local|cloud --platform ios,android --language rust,swift
 --scope quick|complex --die d6|d20 --prefer FAMILY --favorites LIST --exclude LIST --tone grounded|twisted|wild --stack ID --capability TAG --start language|platform|stack|name|constraint
 --seed N --index N --count 1..100 --format text|markdown|json|jsonl
 audit [filters] --seed N --count 200 checks for repeats and broken sentences
-hunt --max-attempts N   brief|validate --idea CARD.json   init --idea CARD.json --path NEW_DIR [--notes RESULT.json]
+hunt --max-attempts N [--path HUNT.json keeps your place]   brief|validate --idea CARD.json   init --idea CARD.json --path NEW_DIR [--notes RESULT.json]
 assist --asking \"YOUR IDEA\" workshops your own idea    talk --idea CARD.json --notes RESULT.json --say TEXT asks for a change
 annotate --idea CARD.json --notes NOTES.json --author NAME adds checked notes to a card
 collection --format markdown | export --path NEW.json | import --path LIKES.json\nreview opens an interactive local session";
@@ -114,7 +114,10 @@ pub fn dispatch(args: &[String]) -> Result<String, String> {
             "locale" => matches!(cmd, "assist" | "curate" | "annotate" | "talk"),
             "port" => matches!(cmd, "assist" | "preview" | "curate" | "models" | "talk"),
             "output" | "scene" => cmd == "preview",
-            "path" => matches!(cmd, "init" | "batch" | "curate" | "import" | "export"),
+            "path" => matches!(
+                cmd,
+                "init" | "batch" | "curate" | "import" | "export" | "hunt"
+            ),
             "format" => cmd != "review" && cmd != "init",
             _ => false,
         };
@@ -259,17 +262,19 @@ pub fn dispatch(args: &[String]) -> Result<String, String> {
     }
     if cmd == "curate" {
         #[cfg(feature = "local-ai")]
-        return crate::local::curate(
-            Path::new(get("path")),
-            get("model"),
-            number("port", u64::from(crate::local::text_port()))?
-                .try_into()
-                .map_err(err)?,
-            number("image-port", 7860)?.try_into().map_err(err)?,
-            number("take", 3)?,
-            number("images", 0)?,
-            opts.get("locale").copied().unwrap_or("en"),
-        );
+        {
+            let (port, model) = find_model(get("port"), get("model"))?;
+            return crate::local::curate(
+                Path::new(get("path")),
+                &model,
+                port,
+                number("image-port", 7860)?.try_into().map_err(err)?,
+                number("take", 3)?,
+                number("images", 0)?,
+                opts.get("locale").copied().unwrap_or("en"),
+                |line| eprintln!("{line}"),
+            );
+        }
         #[cfg(not(feature = "local-ai"))]
         return Err("Rebuild with --features local-ai".into());
     }
@@ -411,6 +416,15 @@ pub fn dispatch(args: &[String]) -> Result<String, String> {
         };
         return single(cmd, &card, fmt, get("path"), saved.as_ref());
     }
+    if cmd == "hunt" && opts.contains_key("path") {
+        return json(&crate::hunt::hunt(
+            Path::new(get("path")),
+            filter,
+            opts.contains_key("seed").then_some(seed),
+            opts.contains_key("index").then_some(index),
+            hunting(number("max-attempts", 12000)?)?,
+        )?);
+    }
     let deck = Deck::new(filter, seed)?;
     match cmd {
         "roll" => {
@@ -439,10 +453,7 @@ pub fn dispatch(args: &[String]) -> Result<String, String> {
             Err("Use --idea CARD.json".into())
         }
         "hunt" => {
-            let n = number("max-attempts", 12000)?;
-            if !(1..=1_000_000).contains(&n) {
-                return Err("Hunt budget must be 1..1000000".into());
-            }
+            let n = hunting(number("max-attempts", 12000)?)?;
             let end = index.checked_add(n).ok_or("Index overflow")?;
             let hit = (index..end).find(|&i| deck.shiny(i));
             let next = hit.map_or(end, |i| i + 1);
@@ -451,6 +462,13 @@ pub fn dispatch(args: &[String]) -> Result<String, String> {
             )
         }
         _ => Err(format!("Unknown command {cmd}. Try ideate help")),
+    }
+}
+fn hunting(most: u64) -> Result<u64, String> {
+    if (1..=1_000_000).contains(&most) {
+        Ok(most)
+    } else {
+        Err("Hunt budget must be 1..1000000".into())
     }
 }
 fn err(e: impl std::fmt::Display) -> String {

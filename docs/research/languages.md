@@ -2,7 +2,7 @@
 
 Design research, 2026-12-23. [Research index](../research.md) | [Native UI](native.md) | [Creative process](creativity.md)
 
-A user might read the controls in French, browse jokes in Brazilian Portuguese, choose Kotlin for the project and ask for ideas about the early Japanese mobile web. Keep all four choices independent. Do not infer cultural identity from language, keyboard, IP address or country. This document proposes an offline design. No translation pack or script rendering is certified here.
+A user might read the controls in French, browse jokes in Brazilian Portuguese, choose Kotlin for the project and ask for ideas about the early Japanese mobile web. Keep all four choices independent. Do not infer cultural identity from language, keyboard, IP address or country. This document proposes an offline design. No translation pack or script rendering is certified here. Since then, finished ideas can be [written in other languages](../models.md#ideas-in-your-language) by a local model. The rest of this page is still a proposal.
 
 ## What a language setting means
 

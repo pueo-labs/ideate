@@ -214,12 +214,12 @@ pub fn finalists(dir: &Path) -> Result<Vec<Card>, String> {
         let c: Card =
             serde_json::from_slice(&read(&folder.join(format!("{i:03}.json")))?).map_err(err)?;
         check(&m, &c)?;
-        c.validate()?;
         if !seen.insert(c.idea.clone()) {
             return Err("Duplicate finalist".into());
         }
         cards.push(c);
     }
+    crate::engine::check_all(&cards).map_err(|(_, e)| e)?;
     Ok(cards)
 }
 

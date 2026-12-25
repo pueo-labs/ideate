@@ -70,11 +70,21 @@ The first command writes a manifest, raw JSONL chunks of up to 100 receipts, ind
 Use Previous and Skip to navigate the batch. Keep saves to your normal Collection. Reopening starts at the beginning. No background scheduling or network is required. If you want AI help, run one of the next steps **only with an appropriate local server already running**.
 
 ```sh
-ideate assist --idea overnight/finalists/001.json --model gemma4:e4b --locale es
-ideate curate --path overnight --model gemma4:e4b --take 3
+ideate assist --idea overnight/finalists/001.json --locale es
+ideate curate --path overnight --take 3
 ```
 
-Use the exact model name reported by detection. Locale is a generation request, not a translation certification. Curation compares up to 32 finalists in one prompt and selects up to 20. The model returns indices and reasons. Out-of-range or repeated indices fail. Read `overnight/previews/picks.json` for the ranking and open the finalists again to see notes next to matching cards. Existing picks are preserved. The original offline index remains available.
+`curate` takes every finalist through the whole workshop, one at a time, and ranks the results by the marks the reader gave them. It used to show a model the list and ask for favorites, but models lean toward whatever they read last. Leave out `--model` to use the best one on the computer. Expect about a minute per finalist.
+
+Each finished idea is saved as soon as it is written, so if the night is cut short, run the same command again and it goes on with the next one. An idea that fails is left out and tried again next time. `overnight/previews/picks.json` has the ranking, with `worth_it` set to false for anything the reader would have dropped. `--finalists` then opens them best first.
+
+## Ideas in your language
+
+**AI settings > Write ideas in** offers 20 languages, or any other by its [language tag](https://www.rfc-editor.org/info/rfc5646/), such as `ca` or `tlh`. In a terminal, add `--locale ja`. The writers and the reader still think in English, because that is what the marks were tuned on, and the winner is written up in your language. Buttons and raw cards stay in English.
+
+No native speaker has judged the results yet.
+
+Arabic, Hebrew and other right-to-left scripts are not offered in the app, because its toolkit cannot lay them out yet.
 
 ## Working ahead
 
@@ -126,7 +136,7 @@ Apps, tools and services are drawn as their main screen, games as a screenshot, 
 
 There is no ready-made program for Intel Macs or for Linux on ARM. There, and anywhere else you prefer it, a server with the [Stable Diffusion WebUI API](https://github.com/AUTOMATIC1111/stable-diffusion-webui/wiki/API) works too. Port 7860 is checked by default, and another one goes under AI settings. Use trusted weights and check licenses. Never run an untrusted extension or expose an unauthenticated service publicly.
 
-On a new batch, add `--images 2` to the curate command for the top two choices. The default is zero. Use `--image-port` for that server. If image work fails after text selection, keep the picks and retry individual missing PNGs with `ideate preview --idea CARD.json --output NEW.png --port 7860`. The adapter expects a 768 by 512 PNG. No overwrite.
+Add `--images 2` to the curate command to draw the top two. Run it again to draw what is missing. The default is zero. Use `--image-port` for that server. If image work fails after text selection, keep the picks and retry individual missing PNGs with `ideate preview --idea CARD.json --output NEW.png --port 7860`. The adapter expects a 768 by 512 PNG. No overwrite.
 
 The desktop looks for `<card-id>.png` and `<card-id>.json` in `IDEATE_PREVIEWS`, the batch previews folder or the local Ideate home previews folder, in that order. A supplied image must be at most 8 MiB and 2048 by 2048. A critique file has a text field and should carry the matching parent ID. AI content is illustrative. Never use it to certify a stack or release a project.
 

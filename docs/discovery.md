@@ -11,7 +11,8 @@ Product design and experiments. See [implemented behavior](architecture.md) for 
 | Browse for fun | Read the pitch, then vote. First-run setup closes on a vote or Done. |
 | Find a project you can build | Open Advanced. Choose a kind, what it's for, a platform and whether it runs locally. Pick a specific machine in Retro games. |
 | See more of a subject | Choose Settings > Rolls. Favorite moves a category forward. Exclude removes it from future rolls. Neither changes a card already on screen. |
-| Keep a collection | Save a backup under Collection > Backups. To merge one, drop its file or paste its path and select Import likes. |
+| Keep a collection | Save a backup under Collection > Backups. To merge one, drop its file or paste its path and select Import likes. A whole `collection.json` from another computer works too. |
+| Find out what lasts | Two days after you like something, Collection asks once whether you still want to build it. |
 | Take an idea further | Turn AI on. It connects to a local model by itself and writes below the card. Documentation lookup is a separate online choice. |
 
 ![First-run controls above a live pitch](screenshots/first-run.png)
@@ -23,6 +24,20 @@ Product design and experiments. See [implemented behavior](architecture.md) for 
 Each writer has a separate saved mix of die, favorites and exclusions. Pick a writer under Settings > Writer and adjust that mix under Rolls. A writer you have never used starts with the current die and neutral categories. Switching writers leaves the current idea and explicit target filters alone. If a restored mix excludes everything for your target, change the filters or restore a category before rolling. Select a choice again to clear it, or clear all categories at once. A new exclusion that would empty the current deck is refused. A later target selection can still conflict with earlier exclusions. For example, restore Grid puzzles before choosing NES. Favorites move earlier when the same tone and retro eligibility can be preserved. They cannot guarantee a particular subject or increase its total count over a complete deal.
 
 CLI and read-only MCP rolls accept `favorites` and `exclude` as comma-separated category IDs. The choices are `utility`, `service`, `data`, `device`, `sketch`, `audio`, `grid`, `arcade`, `narrative` and `spatial`. The CLI uses two leading hyphens. The desktop stores its own preferences. A fixed batch keeps the choices in its manifest.
+
+### When something goes wrong with the file
+
+- **Cut short by a crash or a full disk.** Ideate puts the version before the last change back, tells you, and keeps the damaged file next to it. A file that is whole but from a newer Ideate is never touched.
+- **Changed on two computers.** If your sync service keeps a second copy such as `collection-LAPTOP.json`, Collection says how many likes it has that you don't, and brings them in with one click. One Undo takes them out again. This recognizes the names used by Dropbox, OneDrive, Syncthing, iCloud and Google Drive.
+- **Changed in another window.** The second window catches up and asks you to press the button again.
+
+### Still want it?
+
+A thumbs-up says a card was fun to read. Wanting to build it days later says it was good. Collection asks once per like, after 48 hours, and shows how many still appealed, separately for raw cards and finished ideas. The answers are in `later.json`, stay on your computer, and never remove anything. What you no longer want stops being an example for the writers.
+
+### A long hunt
+
+`ideate hunt --kind game --path hunt.json --max-attempts 1000000` looks for a shiny card and writes down its place as it goes. Stop it whenever you like. Run `ideate hunt --path hunt.json` again and it goes on with the same seed and filters.
 
 The task paths above are implemented. The following sections also include design goals and experiments.
 

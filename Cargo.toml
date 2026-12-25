@@ -28,3 +28,11 @@ ureq = {version="3.5", optional=true, default-features=false}
 base64 = {version="0.22", optional=true}
 png = {version="0.18", optional=true}
 scraper = {version="0.24", optional=true, default-features=false}
+
+# The tests deal many thousands of cards. Light optimization makes them several times faster.
+[profile.test.package.ideate]
+opt-level = 1
+[profile.test.package.sha2]
+opt-level = 3
+[profile.test.package.serde_json]
+opt-level = 1

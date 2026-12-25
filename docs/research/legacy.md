@@ -19,7 +19,13 @@ The engine restricts these routes to an explicit subset of small grid games. Tes
 
 I compiled a minimal independent experiment with cl65 V2.19, Git 99b113d on Windows. A restaurant tilts and three units of soup approach the critic. Each bread basket absorbs one unit. In the right lane three times, the critic stays dry. Miss once and exactly one unit arrives. Both traces conserve mass.
 
-The sim6502 target passed both traces. The C64 build produced a **3,834-byte PRG**. The simulator exercised the game logic, not Commodore hardware. The C64 executable has not been playtested on a C64 or in VICE. This establishes a plausible build route for one mechanic only. The choice is deliberately trivial in this experiment. A worthwhile next test varies spill sources and lets the player preview competing routes.
+The sim6502 target passed both traces. The C64 build produced a **3,834-byte PRG**. The simulator exercised the game logic, not Commodore hardware.
+
+On 2026-12-25 the same program was played in [VICE 3.11](https://vice-emu.sourceforge.io/) with no source changes. It loads from a disk image, starts with RUN and reads the keyboard. Bread in row 3 three times ends with a dry critic. Starting in row 2 lets one unit through and ends with a wet one. The Plus/4 and PET builds gave the same two results. The C128 build runs on its 80-column display, which the screenshot tool could not capture, so its result is unknown. Nobody has tried it on a real machine.
+
+![Two finished rounds on an emulated C64, one with a dry critic and one with a wet one](../screenshots/c64-soup.png)
+
+This establishes a plausible build route for one mechanic only. The choice is deliberately trivial in this experiment. A worthwhile next test varies spill sources and lets the player preview competing routes.
 
 The following is the complete target-language experiment, separate from Ideate's Rust source. Save it as `soup.c` in a scratch directory.
 
@@ -83,7 +89,7 @@ int main(void) {
 
 ## Equivalent checks for current devices
 
-[Apple's submission requirements](https://developer.apple.com/support/upcoming-requirements/) list Xcode 26 or later and the iOS 26 SDK for current submissions at review time. The deployment target is a separate decision. Check the engine exporter, supported OS range, signing and real touch input. [Google Play policy](https://support.google.com/googleplay/android-developer/answer/16561298?hl=en) changes independently of Android runtime compatibility. Check [16 KB page sizes](https://developer.android.com/guide/practices/page-sizes) for all native libraries, including those packaged by an engine. Recheck these sources when building. The generator adds target checks offline and never promises store acceptance.
+[Apple's submission requirements](https://developer.apple.com/support/upcoming-requirements/) list Xcode 26 or later and the iOS 26 SDK for current submissions. Since September 9, 2026, uploads must also target iOS 13 or later. Google Play has asked for [Android 16, API level 36](https://support.google.com/googleplay/android-developer/answer/11926878?hl=en) in new apps and updates since August 31, 2026. Both rechecked on 2026-12-25. Check the engine exporter, supported OS range, signing and real touch input. [Google Play policy](https://support.google.com/googleplay/android-developer/answer/16561298?hl=en) changes independently of Android runtime compatibility. Check [16 KB page sizes](https://developer.android.com/guide/practices/page-sizes) for all native libraries, including those packaged by an engine. Recheck these sources when building. The generator adds target checks offline and never promises store acceptance.
 
 
 ## Retro games selector
@@ -94,4 +100,4 @@ The [additional routes](../../catalog/retro.json) list inputs, constraints and a
 - Handhelds include Game Boy, Game Boy Color, Game Boy Advance, Nintendo DS, Game Gear and Atari Lynx. See [GBDK targets](https://gbdk.org/docs/api/docs_supported_consoles.html), [GBA examples](https://github.com/devkitPro/gba-examples) and [DS examples](https://github.com/devkitPro/nds-examples).
 - Computers include Amiga, C64, classic Macintosh, Apple II, Atari 800XL, C128, Plus/4, PET, ZX Spectrum, MSX and Amstrad CPC. Check [cc65](https://cc65.github.io/doc/intro.html) and [z88dk](https://github.com/z88dk/z88dk) for individual targets.
 
-On December 23 we removed the success print from the TEST branch above and compiled with `cl65 -t TARGET -O -DTEST -m TARGET.map -o TARGET.rom soup.c`. Linked image sizes in bytes were NES 40,976, Apple II 1,092, Atari XL 3,491, C128 911, Plus/4 1,025, PET 910, Lynx 1,219 and PC Engine 8,192. sim6502 produced 857 bytes and sim65 returned zero on both traces together. The suffix is a scratch filename. The binaries prove linking only. No target graphics, controls, ROM boot or hardware playthrough was verified.
+On December 23 we removed the success print from the TEST branch above and compiled with `cl65 -t TARGET -O -DTEST -m TARGET.map -o TARGET.rom soup.c`. Linked image sizes in bytes were NES 40,976, Apple II 1,092, Atari XL 3,491, C128 911, Plus/4 1,025, PET 910, Lynx 1,219 and PC Engine 8,192. sim6502 produced 857 bytes and sim65 returned zero on both traces together. The suffix is a scratch filename. Apart from the Plus/4 and PET builds played above, the binaries prove linking only.

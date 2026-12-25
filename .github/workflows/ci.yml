@@ -40,6 +40,13 @@ jobs:
         env:
           IDEATE_TEST_NATIVE_CLIPBOARD: ${{ runner.os == 'Windows' && '1' || '' }}
       - run: cargo build --locked --release --all-features
+      - name: Check that the engine builds for phones
+        if: matrix.target == 'macos-arm64'
+        run: |
+          rustup target add aarch64-linux-android aarch64-apple-ios
+          for target in aarch64-linux-android aarch64-apple-ios; do
+            cargo check --locked --lib --no-default-features --target "$target"
+          done
       - name: Audit long sessions
         shell: bash
         run: ./target/release/ideate audit --seed 1 --count 200

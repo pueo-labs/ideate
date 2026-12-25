@@ -68,7 +68,7 @@ ideate audit --platform nes
 - By default, three grounded, five twisted and two wild cards in every ten.
 - One roll in 12,000 is shiny. It means nothing and you will want one anyway.
 
-The interface and decks are in English. [Languages](docs/research/languages.md) · [Culture and perspectives](docs/research/perspectives.md)
+The interface and decks are in English. With AI on, finished ideas can be written in 20 languages or any other your model knows. [Languages](docs/research/languages.md) · [Culture and perspectives](docs/research/perspectives.md)
 
 ## Turn AI on
 
@@ -83,6 +83,7 @@ Click **Turn AI on**. Ideate finds [Ollama](https://ollama.com) or llama.cpp on 
 - **Sort raw concepts** shows only the pairs. The ones you like get cooked first.
 - **Bring your own idea.** Type it on the first screen and it goes through the same workshop.
 - **Talk to whoever pitched it.** Ask a question or say what to change. They answer, rewrite the idea and can go one step back. You can also have them build a pitch that lost.
+- **Two days later** it asks once whether you still want to build what you liked. What faded stops being an example for the writers.
 - **Copy brief** copies everything there is about the card, so the whole write-up once there is one.
 
 Pictures need a separate download of 5.2 GB, offered under the AI button. Without it you still get everything else.

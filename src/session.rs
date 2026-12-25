@@ -90,6 +90,9 @@ pub struct Session {
     seen: Vec<Seen>,
     #[serde(skip)]
     path: Option<PathBuf>,
+    /// What to tell somebody whose collection had to be put back together.
+    #[serde(skip)]
+    pub recovered: Option<String>,
 }
 fn io_error(e: std::io::Error) -> String {
     format!("Collection storage: {e}")
@@ -113,6 +116,61 @@ fn storage_root(user: &Path) -> PathBuf {
 }
 
 const MAX_COLLECTION: u64 = 64 * 1024 * 1024;
+const BACKUP: &str = "backup.json";
+const CHANGED: &str =
+    "Your collection changed in another window. It is up to date here now, so try that again.";
+
+/// Held while one window writes. Dropping the file lets go.
+pub(crate) fn lock(path: &Path) -> Result<File, String> {
+    let lock = File::options()
+        .create(true)
+        .truncate(false)
+        .write(true)
+        .open(path.with_extension("lock"))
+        .map_err(io_error)?;
+    lock.try_lock()
+        .map_err(|_| "Another window is writing this file. Try again.")?;
+    Ok(lock)
+}
+/// Clear away half-written files from a run that was cut off. Only call it with the lock.
+fn sweep(path: &Path) {
+    let files = path.parent().and_then(|dir| fs::read_dir(dir).ok());
+    for file in files.into_iter().flatten().flatten() {
+        let name = file.file_name();
+        let name = name.to_string_lossy();
+        if name.starts_with("collection.") && name.ends_with(".tmp") {
+            let _ = fs::remove_file(file.path());
+        }
+    }
+}
+/// Swap in a whole new file or leave the old one alone.
+pub(crate) fn replace(path: &Path, data: &[u8]) -> Result<(), String> {
+    let tmp = path.with_extension(format!("{}-{}.tmp", std::process::id(), seed_now()));
+    let mut file = File::create_new(&tmp).map_err(io_error)?;
+    let result = file.write_all(data).and_then(|_| file.sync_all());
+    drop(file);
+    let result = result.and_then(|_| fs::rename(&tmp, path));
+    if result.is_err() {
+        let _ = fs::remove_file(tmp);
+    }
+    result.map_err(io_error)
+}
+/// The likes in an export, or in a whole collection file from another computer.
+fn portable(path: &Path) -> Result<Vec<Card>, String> {
+    #[derive(Deserialize)]
+    struct Collection {
+        saved: Vec<Card>,
+    }
+    let data = read_data(path, MAX_COLLECTION)?;
+    let data = data.strip_prefix(&[0xef, 0xbb, 0xbf]).unwrap_or(&data);
+    let whole = data.iter().find(|b| !b.is_ascii_whitespace()) == Some(&b'{');
+    let cards = if whole {
+        serde_json::from_slice::<Collection>(data).map(|c| c.saved)
+    } else {
+        serde_json::from_slice(data)
+    };
+    cards.map_err(|e| format!("Expected exported likes or a collection file. {e}"))
+}
 
 pub(crate) fn read_data(path: &Path, limit: u64) -> Result<Vec<u8>, String> {
     let meta = path.symlink_metadata().map_err(io_error)?;
@@ -142,6 +200,7 @@ impl Session {
             revision: 0,
             seen: vec![],
             path: None,
+            recovered: None,
         })
     }
     pub fn open() -> Result<Self, String> {
@@ -149,22 +208,50 @@ impl Session {
     }
     pub fn load(dir: &Path) -> Result<Self, String> {
         let path = dir.join("collection.json");
+        let recovered = Self::mend(&path)?;
         let mut s = if path.try_exists().map_err(io_error)? {
             Self::read(&path)?
         } else {
             Self::new(seed_now(), Filter::default())?
         };
-        s.current.validate()?;
-        for card in &s.saved {
-            card.validate()?;
-        }
-        for action in &s.undo {
-            if let Decision::Review { card, .. } | Decision::Remove { card, .. } = action {
-                card.validate()?;
-            }
-        }
+        let undo = s.undo.iter().filter_map(|action| match action {
+            Decision::Review { card, .. } | Decision::Remove { card, .. } => Some(card),
+            _ => None,
+        });
+        let cards = std::iter::once(&s.current).chain(&s.saved).chain(undo);
+        crate::engine::check_all(cards).map_err(|(_, e)| e)?;
         s.path = Some(path);
+        s.recovered = recovered;
         Ok(s)
+    }
+    /// A crash or a full disk can cut a file short. Put the version before it back and keep the
+    /// broken one. A file that is whole but unreadable, such as one from a newer Ideate, is not
+    /// broken and stays where it is.
+    fn mend(path: &Path) -> Result<Option<String>, String> {
+        let cut_short = |path: &Path| -> Result<bool, String> {
+            let data = read_data(path, MAX_COLLECTION)?;
+            Ok(serde_json::from_slice::<serde::de::IgnoredAny>(&data).is_err())
+        };
+        let backup = path.with_extension(BACKUP);
+        if !path.try_exists().map_err(io_error)?
+            || !cut_short(path)?
+            || !backup.try_exists().map_err(io_error)?
+            || Self::read(&backup).is_err()
+        {
+            return Ok(None);
+        }
+        let _lock = lock(path)?;
+        // Another window may have mended it in the meantime.
+        if !cut_short(path)? {
+            return Ok(None);
+        }
+        let broken = path.with_extension(format!("damaged-{}.json", seed_now()));
+        fs::copy(path, &broken).map_err(io_error)?;
+        replace(path, &fs::read(&backup).map_err(io_error)?)?;
+        Ok(Some(format!(
+            "Your collection file was damaged, so the version before the last change is back. The damaged one is kept as {}.",
+            broken.display()
+        )))
     }
     fn read(path: &Path) -> Result<Self, String> {
         let s: Self = serde_json::from_slice(&read_data(path, MAX_COLLECTION)?)
@@ -179,34 +266,58 @@ impl Session {
             return Ok(());
         };
         fs::create_dir_all(path.parent().unwrap()).map_err(io_error)?;
-        let lock = File::options()
-            .create(true)
-            .truncate(false)
-            .write(true)
-            .open(path.with_extension("lock"))
-            .map_err(io_error)?;
-        lock.try_lock().map_err(|_| "Collection busy. Try again.")?;
-        let old = if path.try_exists().map_err(io_error)? {
+        let _lock = lock(path)?;
+        let exists = path.try_exists().map_err(io_error)?;
+        let old = if exists {
             Self::read(path)?.revision
         } else {
             0
         };
         if Some(self.revision) != old.checked_add(1) {
-            return Err("Collection changed in another window. Reopen it before editing.".into());
+            return Err(CHANGED.into());
         }
-        let tmp = path.with_extension(format!("{}-{}.tmp", std::process::id(), seed_now()));
         let data = serde_json::to_vec(self).map_err(|e| e.to_string())?;
         if data.len() as u64 > MAX_COLLECTION {
             return Err("Collection full. Export before saving more.".into());
         }
-        let mut file = File::create_new(&tmp).map_err(io_error)?;
-        let result = file.write_all(&data).and_then(|_| file.sync_all());
-        drop(file);
-        let result = result.and_then(|_| fs::rename(&tmp, path));
-        if result.is_err() {
-            let _ = fs::remove_file(tmp);
+        sweep(path);
+        if exists {
+            // Without a backup there is still the file itself, so carry on.
+            let _ = fs::copy(path, path.with_extension(BACKUP));
         }
-        result.map_err(io_error)
+        replace(path, &data)
+    }
+
+    /// Copies a sync service left behind when two computers changed the collection, and how
+    /// many likes each has that are not here.
+    pub fn conflicts(&self) -> Vec<(PathBuf, usize)> {
+        let Some(dir) = self.path.as_ref().and_then(|p| p.parent()) else {
+            return vec![];
+        };
+        let have: BTreeSet<_> = self.saved.iter().map(|card| &card.id).collect();
+        let mut found: Vec<_> = fs::read_dir(dir)
+            .into_iter()
+            .flatten()
+            .flatten()
+            .map(|entry| entry.path())
+            .filter(|path| {
+                let name = path.file_name().unwrap_or_default().to_string_lossy();
+                let name = name.to_lowercase();
+                name.starts_with("collection")
+                    && name.ends_with(".json")
+                    && name != "collection.json"
+                    && name != "collection.backup.json"
+                    && !name.starts_with("collection.damaged-")
+            })
+            .filter_map(|path| {
+                let cards = portable(&path).ok()?;
+                let new: BTreeSet<_> = cards.iter().map(|c| &c.id).collect();
+                let new = new.difference(&have).count();
+                (new > 0).then_some((path, new))
+            })
+            .collect();
+        found.sort();
+        found
     }
 
     /// A portable export contains likes only. Never replace another file.
@@ -223,16 +334,13 @@ impl Session {
 
     /// Replay every receipt before committing the entire merge as one undo step.
     pub fn import_likes(&mut self, path: &Path) -> Result<usize, String> {
-        let data = read_data(path, MAX_COLLECTION)?;
-        let data = data.strip_prefix(&[0xef, 0xbb, 0xbf]).unwrap_or(&data);
-        let cards: Vec<Card> = serde_json::from_slice(data)
-            .map_err(|e| format!("Expected a JSON array of exported likes. {e}"))?;
+        let cards = portable(path)?;
+        crate::engine::check_all(&cards)
+            .map_err(|(n, e)| format!("Like {} failed replay. {e}", n + 1))?;
         let existing: BTreeSet<_> = self.saved.iter().map(|card| &card.id).collect();
         let mut ids = BTreeSet::new();
         let mut added = Vec::new();
-        for (index, card) in cards.into_iter().enumerate() {
-            card.validate()
-                .map_err(|e| format!("Like {} failed replay. {e}", index + 1))?;
+        for card in cards {
             if !existing.contains(&card.id) && ids.insert(card.id.clone()) {
                 added.push(card);
             }
@@ -249,7 +357,17 @@ impl Session {
     }
     fn commit(&mut self, mut next: Self) -> Result<(), String> {
         next.revision = next.revision.checked_add(1).ok_or("Invalid revision")?;
-        next.persist()?;
+        let result = next.persist();
+        if result.as_ref().is_err_and(|e| e == CHANGED) {
+            // Take in what the other window did, and leave the card on screen where it is.
+            let dir = self.path.as_ref().and_then(|p| p.parent());
+            if let Some(theirs) = dir.and_then(|dir| Self::load(dir).ok()) {
+                self.saved = theirs.saved;
+                self.undo = theirs.undo;
+                self.revision = theirs.revision;
+            }
+        }
+        result?;
         *self = next;
         Ok(())
     }
@@ -347,6 +465,7 @@ impl Session {
             saved: vec![],
             undo: vec![],
             path: None,
+            recovered: None,
             ..self.clone()
         };
         for _ in 0..AHEAD {

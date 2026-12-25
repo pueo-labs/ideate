@@ -185,8 +185,11 @@ fn session_history_and_conflicts() {
         before.push(s.current.clone());
         s.decide(i % 2 == 0).unwrap()
     }
-    assert!(stale.decide(true).is_err());
-    assert!(stale.saved.is_empty());
+    // The second window catches up, keeps its card and loses nothing.
+    let waiting = stale.current.clone();
+    assert!(stale.decide(true).unwrap_err().contains("another window"));
+    assert_eq!(stale.current, waiting);
+    assert_eq!(stale.saved, s.saved);
     let mut s = Session::load(&dir.0).unwrap();
     for i in (1..11).rev() {
         s.undo().unwrap();
@@ -207,8 +210,83 @@ fn session_history_and_conflicts() {
     let id = s.current.idea.clone();
     s.more().unwrap();
     assert_ne!(id, s.current.idea);
+    fs::remove_file(dir.0.join("collection.backup.json")).unwrap();
     fs::write(dir.0.join("collection.json"), "{").unwrap();
     assert!(Session::load(&dir.0).is_err());
+}
+#[test]
+fn a_file_cut_short_comes_back_and_one_from_the_future_is_left_alone() {
+    let dir = Sandbox::new("mend");
+    let store = dir.0.join("collection.json");
+    let mut s = Session::load(&dir.0).unwrap();
+    s.decide(true).unwrap();
+    s.decide(true).unwrap();
+    let whole = fs::read(&store).unwrap();
+    // Cut off anywhere, including a file of nothing but zeros after a power cut.
+    for broken in [vec![], vec![0; 900], whole[..whole.len() / 2].to_vec()] {
+        fs::write(&store, &broken).unwrap();
+        let mended = Session::load(&dir.0).unwrap();
+        assert_eq!(mended.saved, s.saved[1..]);
+        let note = mended.recovered.unwrap();
+        let kept = note.split("kept as ").nth(1).unwrap().trim_end_matches('.');
+        assert_eq!(fs::read(kept).unwrap(), broken);
+        assert!(Session::load(&dir.0).unwrap().recovered.is_none());
+    }
+    let newer = String::from_utf8(whole).unwrap().replace("0.1.5", "9.9.9");
+    fs::write(&store, &newer).unwrap();
+    assert!(Session::load(&dir.0).is_err());
+    assert_eq!(fs::read_to_string(&store).unwrap(), newer);
+}
+#[test]
+fn an_import_that_was_cut_off_leaves_nothing_behind() {
+    let dir = Sandbox::new("cut");
+    let mut s = Session::load(&dir.0).unwrap();
+    s.decide(true).unwrap();
+    let mut other = Session::new(5, Filter::default()).unwrap();
+    other.decide(true).unwrap();
+    let likes = dir.0.join("likes.json");
+    other.export_likes(&likes).unwrap();
+    // What is left when the program is killed between writing and renaming.
+    let half = dir.0.join("collection.4242-1.tmp");
+    fs::write(&half, "{\"current\":").unwrap();
+    let mut s = Session::load(&dir.0).unwrap();
+    assert_eq!(s.saved.len(), 1);
+    assert_eq!(s.import_likes(&likes).unwrap(), 1);
+    assert!(!half.exists());
+    assert_eq!(Session::load(&dir.0).unwrap().saved.len(), 2);
+}
+#[test]
+fn likes_from_a_sync_conflict_are_found_and_merged() {
+    let (here, there) = (Sandbox::new("here"), Sandbox::new("there"));
+    let mut a = Session::load(&here.0).unwrap();
+    a.decide(true).unwrap();
+    fs::copy(
+        here.0.join("collection.json"),
+        there.0.join("collection.json"),
+    )
+    .unwrap();
+    let mut b = Session::load(&there.0).unwrap();
+    b.decide(true).unwrap();
+    b.decide(true).unwrap();
+    a.decide(false).unwrap();
+    assert!(a.conflicts().is_empty());
+    // The names five sync services give the copy that lost.
+    for name in [
+        "collection (Desk's conflicted copy 2026-12-25).json",
+        "collection-LAPTOP.json",
+        "collection.sync-conflict-20261225-101010-ABCDEFG.json",
+        "collection 2.json",
+        "collection (1).json",
+    ] {
+        let copy = here.0.join(name);
+        fs::copy(there.0.join("collection.json"), &copy).unwrap();
+        assert_eq!(a.conflicts(), [(copy.clone(), 2)]);
+        assert_eq!(a.import_likes(&copy).unwrap(), 2);
+        assert!(a.conflicts().is_empty());
+        a.undo().unwrap();
+        assert_eq!(a.saved.len(), 1);
+        fs::remove_file(copy).unwrap();
+    }
 }
 #[test]
 fn cli_formats_and_new_repository() {
@@ -477,4 +555,28 @@ fn twists_split_cleanly_from_matched_cards() {
     }
     // About one card in six has a third concept.
     assert!((30..80).contains(&twisted), "{twisted}");
+}
+
+/// A shelf of 420 ideas, each from its own deck, once took seconds to open.
+#[test]
+fn a_full_collection_opens_quickly_and_one_bad_card_is_still_found() {
+    let dir = Sandbox::new("full");
+    let mut cards = Vec::new();
+    for seed in 0..60 {
+        let deck = Deck::new(Filter::default(), seed).unwrap();
+        cards.extend((0..7).map(|index| deck.at(index)));
+    }
+    let file = dir.0.join("likes.json");
+    fs::write(&file, serde_json::to_vec(&cards).unwrap()).unwrap();
+    let mut session = Session::load(&dir.0).unwrap();
+    assert_eq!(session.import_likes(&file).unwrap(), 420);
+    let start = std::time::Instant::now();
+    let session = Session::load(&dir.0).unwrap();
+    let took = start.elapsed();
+    assert_eq!(session.saved.len(), 420);
+    assert!(took.as_secs() < 5, "{took:?}");
+    cards[300].title.push('!');
+    cards[417].title.push('!');
+    let (place, _) = ideate::check_all(&cards).unwrap_err();
+    assert_eq!(place, 300);
 }

@@ -2,6 +2,17 @@
 
 [Overview](../README.md) | [Roadmap](../ROADMAP.md) | [Hosted runs](https://github.com/pueo-labs/ideate/actions/workflows/ci.yml)
 
+## Recovery, speed, screen readers and an emulated C64 on 2026-12-25
+
+- **Speed.** Opening a collection of 3,000 likes took 24 seconds, because every card dealt its whole deck again to prove itself. It now takes 0.2 seconds. 420 likes from 420 different decks take under half a second. One roll takes about 0.15 seconds, most of it starting the program. Measured on Windows with a release build. A test fails if 420 likes take five seconds to open.
+- **Recovery.** Tests cut the collection file off, fill it with zeros and leave a half-finished import behind. The version before the last change comes back and the damaged file is kept. Likes are merged from the file names five sync services use, made up for the test and not produced by the services themselves.
+- **Screen readers.** A test reads what each screen tells a screen reader. Everything that can be pressed has a name, and a save or a shiny card is announced. It found one empty label, now gone. Nobody has listened to it with a real screen reader yet.
+- **Themes.** All eight pass contrast checks in both modes, and switching the device between light and dark is followed at once.
+- **Emulated machines.** The soup experiment was played on a C64, Plus/4 and PET in VICE, winning and losing. [Details](research/legacy.md)
+- **Links.** 152 of the 153 source links behind the build routes answered. One Amiga manual mirror did not.
+- **Learning from likes.** The writers were shown somebody's six oldest likes and never the newer ones. Fixed.
+- The full test run on Windows went from about 110 to 28 seconds.
+
 ## Model files, a hard-to-please reader and tastes on 2026-12-25
 
 - Windows, all features: 121 tests. Without default features: 63. Formatting and lint are clean. Line coverage is 82.8%.

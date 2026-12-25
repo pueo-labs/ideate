@@ -869,13 +869,66 @@ impl Card {
         )
     }
     pub fn validate(&self) -> Result<(), String> {
-        let seed = u64::from_str_radix(&self.seed, 16).map_err(|_| "Invalid seed")?;
-        if Deck::for_catalog(self.filter.clone(), seed, &self.catalog)?.at(self.index) != *self {
-            return Err("Card differs from its receipt or needs its original catalog".into());
+        if self.deck()?.at(self.index) != *self {
+            return Err(UNLIKE.into());
         }
         Ok(())
     }
+    /// The deck this card says it came from.
+    fn deck(&self) -> Result<Deck, String> {
+        let seed = u64::from_str_radix(&self.seed, 16).map_err(|_| "Invalid seed")?;
+        Deck::for_catalog(self.filter.clone(), seed, &self.catalog)
+    }
 }
+
+/// Check many cards at once. Dealing the deck again is nearly all of the work, so cards from
+/// the same one share it, and the decks are split between threads. On failure this returns the
+/// place of the first bad card.
+pub fn check_all<'a>(cards: impl IntoIterator<Item = &'a Card>) -> Result<(), (usize, String)> {
+    let mut hands = BTreeMap::<_, Vec<(usize, &Card)>>::new();
+    for (n, card) in cards.into_iter().enumerate() {
+        let filter = serde_json::to_string(&card.filter).unwrap_or_default();
+        hands
+            .entry((&card.seed, &card.catalog, filter))
+            .or_default()
+            .push((n, card));
+    }
+    let hands: Vec<_> = hands.into_values().collect();
+    let check = |hand: &[(usize, &Card)]| -> Option<(usize, String)> {
+        let (first, card) = hand[0];
+        let deck = match card.deck() {
+            Ok(deck) => deck,
+            Err(e) => return Some((first, e)),
+        };
+        let bad = hand.iter().find(|(_, card)| deck.at(card.index) != **card);
+        bad.map(|(n, _)| (*n, UNLIKE.to_owned()))
+    };
+    let threads = std::thread::available_parallelism().map_or(1, |n| n.get().min(8));
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    let work = || {
+        let mut worst: Option<(usize, String)> = None;
+        while let Some(hand) = hands.get(next.fetch_add(1, std::sync::atomic::Ordering::Relaxed)) {
+            let bad = check(hand);
+            worst = worst.into_iter().chain(bad).min();
+        }
+        worst
+    };
+    let bad = if hands.len() < 2 {
+        work()
+    } else {
+        std::thread::scope(|scope| {
+            let hired: Vec<_> = (0..threads.min(hands.len()))
+                .map(|_| scope.spawn(work))
+                .collect();
+            hired
+                .into_iter()
+                .filter_map(|h| h.join().expect("a card check never panics"))
+                .min()
+        })
+    };
+    bad.map_or(Ok(()), Err)
+}
+const UNLIKE: &str = "Card differs from its receipt or needs its original catalog";
 
 // SplitMix64 with rejection sampling. No dependency on platform pointer width.
 struct Rng(u64);

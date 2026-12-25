@@ -53,21 +53,20 @@ Take three cards to working prototypes and write down what the card got wrong. T
 
 | Area | What is left |
 | --- | --- |
-| Engine [#1](https://github.com/pueo-labs/ideate/issues/1) | Performance budgets |
-| Build routes [#3](https://github.com/pueo-labs/ideate/issues/3) | Review stale versions and try real target builds |
-| Creative quality [#7](https://github.com/pueo-labs/ideate/issues/7) | Ask people what they still want to build after 48 hours |
-| Review and Collection [#4](https://github.com/pueo-labs/ideate/issues/4) | Interrupted imports and sync conflicts on each system |
-| Shiny cards [#8](https://github.com/pueo-labs/ideate/issues/8) | Cancel and resume a hunt, screen-reader tests |
-| Retro targets [#10](https://github.com/pueo-labs/ideate/issues/10) | Run on real hardware. Only a C64 build has run, in a simulator |
+| Build routes [#3](https://github.com/pueo-labs/ideate/issues/3) | Try real target builds for more routes |
+| Creative quality [#7](https://github.com/pueo-labs/ideate/issues/7) | Enough people answering "still want it?" after two days, which the app now asks |
+| Review and Collection [#4](https://github.com/pueo-labs/ideate/issues/4) | Watch people use it |
+| Shiny cards [#8](https://github.com/pueo-labs/ideate/issues/8) | Listen to it with a real screen reader |
+| Retro targets [#10](https://github.com/pueo-labs/ideate/issues/10) | Real hardware. One small game has been played on an emulated C64, Plus/4 and PET |
 | Overnight batches [#11](https://github.com/pueo-labs/ideate/issues/11) | Compare the shortlist with human picks |
-| Desktop app [#5](https://github.com/pueo-labs/ideate/issues/5) | Signing, packaging and assistive technology |
-| Languages [#12](https://github.com/pueo-labs/ideate/issues/12) | Reviewed translations, fonts and right-to-left text |
-| Appearance [#13](https://github.com/pueo-labs/ideate/issues/13) | Contrast and theme changes on each system |
-| Local AI [#9](https://github.com/pueo-labs/ideate/issues/9) | More models, cards from AMD and Intel, and image quality |
+| Desktop app [#5](https://github.com/pueo-labs/ideate/issues/5) | Signing, and real sessions on macOS and Linux |
+| Languages [#12](https://github.com/pueo-labs/ideate/issues/12) | A translated interface, native readers for the ideas, and right-to-left text |
+| Appearance [#13](https://github.com/pueo-labs/ideate/issues/13) | A look at the themes on real macOS and Linux screens |
+| Local AI [#9](https://github.com/pueo-labs/ideate/issues/9) | Cards from AMD and Intel, and lettering in pictures |
 
 ## Later, native mobile [#14](https://github.com/pueo-labs/ideate/issues/14)
 
-Explore a native Android and iOS edition of Ideate after the desktop review loop is stable. Share the Rust generator, support offline touch review and local export, and verify accessibility and receipt parity on physical phones. Generating ideas for phones already works independently of these planned interfaces.
+Explore a native Android and iOS edition of Ideate after the desktop review loop is stable. Share the Rust generator, support offline touch review and local export, and verify accessibility and receipt parity on physical phones. The engine already compiles for both, and CI keeps it that way. Generating ideas for phones works independently of these planned interfaces.
 
 ## Later, YOLO mode
 
