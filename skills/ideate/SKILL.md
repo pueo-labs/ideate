@@ -64,7 +64,7 @@ If a rule is broken, nothing is saved and the reasons are listed. Fix those note
 
 ## Discover
 
-Use the available CLI or discover the local MCP tools. Check exit status and parse JSON. If the engine is unavailable, say so. Work from an exported card if supplied. Never invent generated results, identifiers or rarity.
+Use the available CLI or discover the local MCP tools. Check exit status and parse JSON. If the engine is unavailable, say so. If it does not know a command or an option from this page, the installed program is older than the skill. Say so and suggest an update instead of working around it. Work from an exported card if supplied. Never invent generated results, identifiers or rarity.
 
 ```sh
 ideate routes --format json

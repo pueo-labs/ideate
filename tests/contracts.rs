@@ -359,6 +359,41 @@ fn cli_formats_and_new_repository() {
     assert!(bad.stdout.is_empty());
 }
 
+/// `ideate brief > card.json` in Windows PowerShell once made a file Ideate refused.
+#[test]
+fn a_card_saved_by_any_shell_opens_again() {
+    let dir = Sandbox::new("shell");
+    let file = dir.0.join("card.json");
+    let payload = cli("brief --seed 42 --index 1 --kind game --format json").unwrap();
+    let title = |json: &str| serde_json::from_str::<Card>(json).unwrap().title;
+    assert!(title(&payload).contains('×'));
+    let safe = ideate::ascii_json(&payload);
+    assert!(safe.is_ascii() && title(&safe) == title(&payload));
+    // An emoji takes two units, every line of JSONL counts and plain text is left alone.
+    assert_eq!(
+        ideate::ascii_json("\"🐋\"\n[\"é\"]"),
+        "\"\\ud83d\\udc0b\"\n[\"\\u00e9\"]"
+    );
+    assert_eq!(ideate::ascii_json("Packing × whales"), "Packing × whales");
+    let wide = |order: fn(u16) -> [u8; 2]| -> Vec<u8> {
+        "\u{feff}"
+            .encode_utf16()
+            .chain(payload.encode_utf16())
+            .flat_map(order)
+            .collect()
+    };
+    for bytes in [
+        wide(u16::to_le_bytes),
+        wide(u16::to_be_bytes),
+        format!("\u{feff}{payload}").into_bytes(),
+        safe.into_bytes(),
+    ] {
+        fs::write(&file, bytes).unwrap();
+        let args = ["validate", "--idea", file.to_str().unwrap()].map(String::from);
+        assert!(dispatch(&args).unwrap().contains("×"));
+    }
+}
+
 #[test]
 fn model_test_cards_still_replay() {
     let cards = include_str!("../evals/cards.jsonl").lines();

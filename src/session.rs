@@ -162,12 +162,11 @@ fn portable(path: &Path) -> Result<Vec<Card>, String> {
         saved: Vec<Card>,
     }
     let data = read_data(path, MAX_COLLECTION)?;
-    let data = data.strip_prefix(&[0xef, 0xbb, 0xbf]).unwrap_or(&data);
     let whole = data.iter().find(|b| !b.is_ascii_whitespace()) == Some(&b'{');
     let cards = if whole {
-        serde_json::from_slice::<Collection>(data).map(|c| c.saved)
+        serde_json::from_slice::<Collection>(&data).map(|c| c.saved)
     } else {
-        serde_json::from_slice(data)
+        serde_json::from_slice(&data)
     };
     cards.map_err(|e| format!("Expected exported likes or a collection file. {e}"))
 }
@@ -186,7 +185,22 @@ pub(crate) fn read_data(path: &Path, limit: u64) -> Result<Vec<u8>, String> {
     if data.len() as u64 > limit {
         return Err("File grew beyond the size limit".into());
     }
-    Ok(data)
+    Ok(plain(data))
+}
+
+/// Windows PowerShell writes `ideate brief > card.json` as UTF-16, and some editors put a mark
+/// in front of UTF-8. Both come back as the text that was meant.
+fn plain(data: Vec<u8>) -> Vec<u8> {
+    let wide = |rest: &[u8], unit: fn([u8; 2]) -> u16| {
+        let units: Vec<_> = rest.as_chunks().0.iter().map(|b| unit(*b)).collect();
+        String::from_utf16_lossy(&units).into_bytes()
+    };
+    match data.as_slice() {
+        [0xff, 0xfe, rest @ ..] => wide(rest, u16::from_le_bytes),
+        [0xfe, 0xff, rest @ ..] => wide(rest, u16::from_be_bytes),
+        [0xef, 0xbb, 0xbf, rest @ ..] => rest.to_vec(),
+        _ => data,
+    }
 }
 
 impl Session {

@@ -13,6 +13,26 @@ hunt --max-attempts N [--path HUNT.json keeps your place]   brief|validate --ide
 assist --asking \"YOUR IDEA\" workshops your own idea    talk --idea CARD.json --notes RESULT.json --say TEXT asks for a change
 annotate --idea CARD.json --notes NOTES.json --author NAME adds checked notes to a card
 collection --format markdown | export --path NEW.json | import --path LIKES.json\nreview opens an interactive local session";
+/// The same JSON in plain ASCII. Windows PowerShell reads what a program prints with an old code
+/// page and turns "×" into "├ù", after which a saved card no longer matches its receipt. Text
+/// that is not JSON comes back as it was.
+pub fn ascii_json(text: &str) -> String {
+    let is_json = |line: &str| serde_json::from_str::<serde::de::IgnoredAny>(line).is_ok();
+    if text.is_ascii() || !text.lines().all(is_json) {
+        return text.to_owned();
+    }
+    let mut out = String::with_capacity(text.len() + 64);
+    for c in text.chars() {
+        if c.is_ascii() {
+            out.push(c);
+        } else {
+            for unit in c.encode_utf16(&mut [0; 2]) {
+                out.push_str(&format!("\\u{unit:04x}"));
+            }
+        }
+    }
+    out
+}
 fn json<T: serde::Serialize>(v: &T) -> Result<String, String> {
     serde_json::to_string(v).map_err(|e| e.to_string())
 }

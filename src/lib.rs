@@ -14,7 +14,7 @@ pub mod projects;
 mod session;
 #[cfg(feature = "tui")]
 pub mod tui;
-pub use cli::dispatch;
+pub use cli::{ascii_json, dispatch};
 pub use engine::*;
 pub use session::{Session, home, relation};
 
