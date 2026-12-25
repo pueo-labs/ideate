@@ -2,16 +2,20 @@
 //!
 //! Only programs known to serve local models are looked up, and only on this computer.
 //! Nothing here runs until somebody turns AI on, and nothing is downloaded unasked.
-use crate::{local, projects::quietly};
+use crate::{
+    local,
+    projects::quietly,
+    weights::{self, Weights},
+};
 use serde_json::{Value, json};
 use std::{
     collections::BTreeSet,
     env,
     io::{BufRead, BufReader},
     net::{Ipv4Addr, TcpListener},
-    path::PathBuf,
+    path::{Path, PathBuf},
     process::{Child, Stdio},
-    sync::Mutex,
+    sync::{Mutex, OnceLock},
     time::{Duration, Instant},
 };
 
@@ -83,7 +87,8 @@ fn largest(list: &str) -> Option<u32> {
         .map(|mb| mb.div_ceil(1024))
 }
 /// Models that wrote usable notes in `evals`, best first.
-const PROVEN: [&str; 6] = [
+const PROVEN: [&str; 7] = [
+    "qwen4:35b-a3b",
     "gemma4:26b",
     "qwen3.8:27b",
     "gemma4:12b",
@@ -92,8 +97,32 @@ const PROVEN: [&str; 6] = [
     "gemma4",
 ];
 /// Models built for some other job.
-const UNSUITABLE: [&str; 10] = [
-    "embed", "guard", "coder", "code", "ocr", "rerank", "minilm", "bge", "math", "base",
+const UNSUITABLE: [&str; 16] = [
+    "embed",
+    "guard",
+    "coder",
+    "code",
+    "ocr",
+    "rerank",
+    "minilm",
+    "bge",
+    "math",
+    "base",
+    "translat",
+    "hy-mt",
+    "flux",
+    "image",
+    "diffusion",
+    "tts",
+];
+/// Somebody else's version of a proven model. It is there to be picked, never assumed.
+const ALTERED: [&str; 6] = [
+    "uncensored",
+    "abliterated",
+    "heretic",
+    "unbound",
+    "distill",
+    "lora",
 ];
 
 #[derive(Clone, Debug, PartialEq)]
@@ -116,7 +145,7 @@ impl Trouble {
         match self {
             Self::NotInstalled => "Install Ollama from ollama.com/download, then turn AI on again. Ideate handles the rest.".into(),
             Self::NoModels { .. } => "Ollama is running but has no model that can write. Download one to start.".into(),
-            Self::WouldNotStart(why) => format!("Ollama is installed but did not start. Open the Ollama app and turn AI on again. {why}"),
+            Self::WouldNotStart(why) => format!("The local model server did not start. Open Ollama or update llama.cpp, then turn AI on again. {why}"),
         }
     }
     /// Something to paste into an assistant that can run commands. It names no paths or people.
@@ -199,26 +228,22 @@ fn open_ports() -> BTreeSet<u16> {
     }
 }
 
-/// The first port with a model server behind it, with whatever models it offers.
-fn search(ports: impl IntoIterator<Item = u16>) -> Option<(u16, Vec<String>)> {
-    let mut empty = None;
-    for port in ports {
-        if let Some(models) = local::inventory_at(port) {
-            if !models.is_empty() {
-                return Some((port, models));
-            }
-            empty.get_or_insert((port, models));
-        }
-    }
-    empty
-}
-pub fn find() -> Option<(u16, Vec<String>)> {
+/// Every model server on this computer, with whatever it offers.
+fn servers() -> Vec<(u16, Vec<String>)> {
+    let ask = |ports: Vec<u16>| -> Vec<_> {
+        ports
+            .into_iter()
+            .filter_map(|port| Some((port, local::inventory_at(port)?)))
+            .collect()
+    };
     let asked = local::text_port();
     // An explicit choice wins. Only guess when nobody made one.
-    if asked != USUAL_PORT
-        && let Some(found) = search([asked])
-    {
-        return Some(found);
+    if asked != USUAL_PORT {
+        let own = own_port().filter(|p| *p != asked);
+        let found = ask([asked].into_iter().chain(own).collect());
+        if found.iter().any(|(port, _)| *port == asked) {
+            return found;
+        }
     }
     let mut ports: Vec<_> = open_ports().into_iter().collect();
     // Ask the usual port first when it is known to be open, and last when it is a guess.
@@ -226,19 +251,63 @@ pub fn find() -> Option<(u16, Vec<String>)> {
     if !ports.contains(&USUAL_PORT) {
         ports.push(USUAL_PORT);
     }
-    search(ports)
+    ask(ports)
+}
+/// The server with the best writer on it, or failing that one without any.
+pub fn find() -> Option<(u16, Vec<String>)> {
+    let mut found = servers();
+    let all: Vec<_> = found.iter().flat_map(|(_, m)| m).cloned().collect();
+    let best = choose(&all);
+    let at = found
+        .iter()
+        .position(|(_, m)| best.as_ref().is_some_and(|b| m.contains(b)))
+        .or_else(|| found.iter().position(|(_, m)| !m.is_empty()));
+    (!found.is_empty()).then(|| found.swap_remove(at.unwrap_or(0)))
 }
 
+/// What to call a model in front of people. Servers may announce a whole path.
+pub fn label(model: &str) -> &str {
+    let name = model.strip_prefix("llamacpp:").unwrap_or(model);
+    let name = name.rsplit(['/', '\\']).next().unwrap_or(name);
+    name.strip_suffix(".gguf").unwrap_or(name)
+}
+/// `gemma4:26b` and `gemma-4-26B-A4B-it-Q4_K_M` start with the same letters and digits.
+fn plain(name: &str) -> String {
+    name.chars()
+        .filter(char::is_ascii_alphanumeric)
+        .map(|c| c.to_ascii_lowercase())
+        .collect()
+}
+/// Where a model stands among the proven ones. Lower is better.
+fn rank(model: &str) -> Option<usize> {
+    let name = plain(label(model));
+    if !suits(model) || ALTERED.iter().any(|word| name.contains(word)) {
+        return None;
+    }
+    let at = PROVEN
+        .iter()
+        .position(|good| name.starts_with(&plain(good)))?;
+    // As a file, a third of Qwen4 waits on disk. Ollama wants all of it in memory, and where
+    // that does not fit it writes at a fifth of the speed.
+    let slow = at == 0 && !model.starts_with("llamacpp:") && !vast();
+    Some(if slow { PROVEN.len() } else { at })
+}
+/// Enough graphics memory for the largest pick. Asked once, because windows are drawn often.
+fn vast() -> bool {
+    static VAST: OnceLock<bool> = OnceLock::new();
+    *VAST.get_or_init(|| memory().is_some_and(|gb| gb >= PICKS[0].memory))
+}
+fn suits(model: &str) -> bool {
+    let name = label(model).to_ascii_lowercase();
+    !UNSUITABLE.iter().any(|bad| name.contains(bad))
+}
 /// The best installed writer. A known good one, or failing that the first general model.
 pub fn choose(models: &[String]) -> Option<String> {
-    let suits = |m: &&String| {
-        let name = m.to_ascii_lowercase();
-        !UNSUITABLE.iter().any(|bad| name.contains(bad))
-    };
-    PROVEN
+    models
         .iter()
-        .find_map(|good| models.iter().filter(suits).find(|m| m.starts_with(good)))
-        .or_else(|| models.iter().find(suits))
+        .filter(|m| rank(m).is_some())
+        .min_by_key(|m| rank(m))
+        .or_else(|| models.iter().find(|m| suits(m)))
         .cloned()
 }
 
@@ -266,9 +335,20 @@ fn free_port() -> Option<u16> {
     })
 }
 
-static SERVER: Mutex<Option<Child>> = Mutex::new(None);
+/// A server that Ideate started.
+struct Own {
+    port: u16,
+    /// Gone while a model file makes room for the artist.
+    child: Option<Child>,
+    file: Option<(PathBuf, Weights)>,
+}
+static SERVER: Mutex<Option<Own>> = Mutex::new(None);
+fn own_port() -> Option<u16> {
+    let server = SERVER.lock().ok()?;
+    server.as_ref().map(|own| own.port)
+}
 
-fn start(program: PathBuf) -> Result<u16, String> {
+fn start(program: &Path) -> Result<u16, String> {
     let port = free_port().ok_or("No free port.")?;
     let child = quietly(program)
         .arg("serve")
@@ -278,60 +358,181 @@ fn start(program: PathBuf) -> Result<u16, String> {
         .stdout(Stdio::null())
         .spawn()
         .map_err(|e| e.to_string())?;
-    if let Ok(mut server) = SERVER.lock() {
-        *server = Some(child);
+    own(port, child, None);
+    answered(port, 20)
+}
+fn load(program: &Path, weights: &Weights) -> Result<u16, String> {
+    // The usual port belongs to Ollama, which may still want it.
+    let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).map_err(|e| e.to_string())?;
+    let port = listener.local_addr().map_err(|e| e.to_string())?.port();
+    drop(listener);
+    // Two models do not fit on one card.
+    stop();
+    clear_easel(weights);
+    let child = weights::serve(program, weights, port)?;
+    own(port, child, Some((program.to_owned(), weights.clone())));
+    answered(port, 180)
+}
+/// The artist keeps 5 GB on the card. Most cards cannot hold both.
+fn clear_easel(weights: &Weights) {
+    if !memory().is_some_and(|gb| weights.fits(Some(gb.saturating_sub(5)))) {
+        crate::studio::stop();
     }
+}
+fn own(port: u16, child: Child, file: Option<(PathBuf, Weights)>) {
+    stop();
+    if let Ok(mut server) = SERVER.lock() {
+        *server = Some(Own {
+            port,
+            child: Some(child),
+            file,
+        });
+    }
+}
+/// Wait until a new server answers. Loading a big file takes a while.
+fn answered(port: u16, seconds: u64) -> Result<u16, String> {
     let began = Instant::now();
-    while began.elapsed() < Duration::from_secs(20) {
+    while began.elapsed() < Duration::from_secs(seconds) {
         if local::inventory_at(port).is_some() {
             return Ok(port);
         }
-        let ended = SERVER.lock().is_ok_and(|mut s| {
+        let running = SERVER.lock().is_ok_and(|mut s| {
             s.as_mut()
-                .is_some_and(|c| matches!(c.try_wait(), Ok(Some(_))))
+                .and_then(|own| own.child.as_mut())
+                .is_some_and(|c| matches!(c.try_wait(), Ok(None)))
         });
-        if ended {
+        if !running {
+            stop();
             return Err("It closed straight away.".into());
         }
         std::thread::sleep(Duration::from_millis(250));
     }
     stop();
-    Err("It did not answer within 20 seconds.".into())
+    Err(format!("It did not answer within {seconds} seconds."))
 }
-/// Stop a server that Ideate started. One that was already running is left alone.
-pub fn stop() {
-    if let Ok(mut server) = SERVER.lock()
-        && let Some(mut child) = server.take()
-    {
+fn end(child: &mut Option<Child>) {
+    if let Some(mut child) = child.take() {
         let _ = child.kill();
         let _ = child.wait();
     }
 }
+/// Stop a server that Ideate started. One that was already running is left alone.
+pub fn stop() {
+    if let Ok(mut server) = SERVER.lock()
+        && let Some(mut own) = server.take()
+    {
+        end(&mut own.child);
+    }
+}
+/// Give back the graphics memory of a model file that Ideate loaded.
+pub(crate) fn park(port: u16) {
+    if let Ok(mut server) = SERVER.lock()
+        && let Some(own) = server.as_mut().filter(|o| o.port == port)
+        && own.file.is_some()
+    {
+        end(&mut own.child);
+    }
+}
+/// Load a parked model again. Anything else is ready as it is.
+pub fn ready(port: u16) -> Result<(), String> {
+    {
+        let mut server = SERVER.lock().map_err(|e| e.to_string())?;
+        let Some(own) = server.as_mut().filter(|o| o.port == port) else {
+            return Ok(());
+        };
+        let Some((program, weights)) = own.file.as_ref().filter(|_| own.child.is_none()) else {
+            return Ok(());
+        };
+        clear_easel(weights);
+        own.child = Some(weights::serve(program, weights, port)?);
+    }
+    answered(port, 180).map(|_| ())
+}
+
+/// Model files that could write here, and the program to run them. `prefer` may be too big.
+pub fn files(prefer: &str) -> Option<(PathBuf, Vec<Weights>)> {
+    let (program, mut files) = weights::look()?;
+    let room = memory();
+    files.retain(|f| f.model() == prefer || (f.fits(room) && suits(&f.name)));
+    Some((program, files))
+}
 
 /// Everything "AI on" needs. `prefer` keeps an earlier choice of model if it is still there.
 pub fn connect(prefer: &str) -> Result<Link, Trouble> {
+    let mut servers = servers();
+    let (program, mut files) = files(prefer).unwrap_or_default();
     let mut started = false;
-    let (port, models) = match find() {
-        Some(found) => found,
-        None => {
-            let program = installed().ok_or(Trouble::NotInstalled)?;
-            let port = start(program).map_err(Trouble::WouldNotStart)?;
-            started = true;
-            (port, local::inventory_at(port).unwrap_or_default())
-        }
-    };
-    let model = models
+    // A proven file is enough. Otherwise see what Ollama has.
+    let enough = files
         .iter()
-        .find(|m| *m == prefer)
-        .cloned()
-        .or_else(|| choose(&models))
-        .ok_or(Trouble::NoModels { port })?;
-    Ok(Link {
-        port,
-        models,
-        model,
-        started,
-    })
+        .any(|f| f.model() == prefer || rank(&f.name).is_some());
+    if servers.is_empty() && !enough {
+        match installed() {
+            Some(ollama) => {
+                let port = start(&ollama).map_err(Trouble::WouldNotStart)?;
+                started = true;
+                servers.push((port, local::inventory_at(port).unwrap_or_default()));
+            }
+            None if files.is_empty() => return Err(Trouble::NotInstalled),
+            None => {}
+        }
+    }
+    let empty = servers.first().map(|(port, _)| *port);
+    let mut wanted = prefer.to_owned();
+    loop {
+        let mut models: Vec<String> = servers.iter().flat_map(|(_, m)| m).cloned().collect();
+        for file in &files {
+            if !models.contains(&file.model()) {
+                models.push(file.model());
+            }
+        }
+        let model = models
+            .iter()
+            .find(|m| **m == wanted)
+            .cloned()
+            .or_else(|| choose(&models))
+            .ok_or(empty.map_or(Trouble::NotInstalled, |port| Trouble::NoModels { port }))?;
+        let link = |port, started| Link {
+            port,
+            models: models.clone(),
+            model: model.clone(),
+            started,
+        };
+        if let Some((port, _)) = servers.iter().find(|(_, m)| m.contains(&model)) {
+            return Ok(link(*port, started));
+        }
+        let at = files.iter().position(|f| f.model() == model);
+        let file = files.remove(at.unwrap_or_default());
+        match load(&program, &file) {
+            Ok(port) => return Ok(link(port, true)),
+            // Too old a llama.cpp or a damaged file. There may be something else.
+            Err(why) if servers.is_empty() && files.is_empty() => {
+                return Err(Trouble::WouldNotStart(why));
+            }
+            Err(_) => wanted.clear(),
+        }
+    }
+}
+
+/// A model that is already here and has done better than the one in use.
+pub fn better<'a>(models: &'a [String], model: &str) -> Option<&'a String> {
+    let best = models
+        .iter()
+        .filter(|m| rank(m).is_some())
+        .min_by_key(|m| rank(m))?;
+    rank(model)
+        .is_none_or(|now| rank(best) < Some(now))
+        .then_some(best)
+}
+
+/// Where to ask for downloads. The current model may be a file with a server of its own.
+pub fn downloader(port: u16) -> Result<u16, String> {
+    [port]
+        .into_iter()
+        .chain(open_ports())
+        .chain([USUAL_PORT])
+        .find(|p| local::is_ollama(*p))
+        .ok_or_else(|| "Downloads go through Ollama. Open it and try again.".into())
 }
 
 /// Fetch a model somebody asked for. Ollama keeps partial downloads, so trying again resumes.
@@ -405,6 +606,22 @@ node      901 me      3u  IPv4 0x3      0t0  TCP 127.0.0.1:3000 (LISTEN)";
         assert_eq!(pick(&["granite3-guardian:8b", "mistral:7b"]), "mistral:7b");
         assert_eq!(pick(&["llamacpp:studio"]), "llamacpp:studio");
         assert_eq!(pick(&["nomic-embed-text", "qwen2.5-coder:32b"]), "");
+        // A file counts the same as the model it holds, wherever it is kept.
+        let file = "llamacpp:D:\\codebase\\gemma-4-26B-A4B-it-UD-Q4_K_M.gguf";
+        assert_eq!(pick(&["mistral:7b", file]), file);
+        assert_eq!(label(file), "gemma-4-26B-A4B-it-UD-Q4_K_M");
+        assert_eq!(label("gemma4:26b"), "gemma4:26b");
+        assert_eq!(
+            pick(&["llamacpp:flux-2-klein-9b", "llamacpp:Hy-MT3-7B"]),
+            ""
+        );
+        let altered = "llamacpp:gemma-4-26B-A4B-uncensored";
+        assert_eq!(pick(&[altered, "gemma4:12b"]), "gemma4:12b");
+        let here = [altered, file].map(str::to_owned);
+        assert_eq!(better(&here, "mistral:7b"), Some(&here[1]));
+        assert_eq!(better(&here, "gemma4:26b"), None);
+        let qwen = "llamacpp:Qwen4-35B-A3B-UD-IQ4_XS";
+        assert_eq!(pick(&["gemma4:26b", qwen]), qwen);
     }
 
     #[test]
@@ -419,6 +636,20 @@ node      901 me      3u  IPv4 0x3      0t0  TCP 127.0.0.1:3000 (LISTEN)";
             assert!(!prompt.contains(":\\") && !prompt.contains("/home"));
         }
         assert!(free_port().is_some_and(|p| p > 0));
+
+        // A program that does not know the options closes at once, as an old llama.cpp does.
+        let weights = Weights {
+            name: "broken".into(),
+            path: "nowhere.gguf".into(),
+            needs: 1,
+        };
+        let began = Instant::now();
+        let result = load(&env::current_exe().unwrap(), &weights);
+        assert_eq!(result, Err("It closed straight away.".into()));
+        assert!(began.elapsed() < Duration::from_secs(15) && own_port().is_none());
+        // Nothing of ours is there, so there is nothing to put away or fetch back.
+        park(1);
+        assert_eq!(ready(1), Ok(()));
         stop();
     }
 
@@ -428,7 +659,7 @@ node      901 me      3u  IPv4 0x3      0t0  TCP 127.0.0.1:3000 (LISTEN)";
         if env::var("IDEATE_TEST_START_OLLAMA").as_deref() != Ok("1") {
             return;
         }
-        let port = start(installed().unwrap()).unwrap();
+        let port = start(&installed().unwrap()).unwrap();
         println!("started on {port}");
         assert!(local::inventory_at(port).is_some());
         stop();

@@ -230,12 +230,17 @@ pub(super) fn body(
         ("Biggest risk", &notes.risk),
         ("Build this first", &notes.next),
     );
+    if let Some(doubt) = sheet.saved["review"]["breaks"].as_str() {
+        note(ui, "What a fresh reader worried about", doubt);
+    }
     if let Some(pitcher) = sheet.pitcher() {
         wish = talk(ui, sheet, pitcher, bench, say).or(wish);
         wish = others(ui, sheet, pitcher, bench).or(wish);
         research(ui, card, sheet);
     }
     let author = sheet.saved["model"].as_str().unwrap_or("A local model");
+    // A model that came as a file goes by its name alone.
+    let author = author.strip_prefix("llamacpp:").unwrap_or(author);
     ui.weak(format!("Written by {author}. Nobody has checked it yet."));
     wish
 }

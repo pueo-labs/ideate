@@ -136,6 +136,8 @@ pub(super) struct Panel {
     failed: BTreeSet<String>,
     /// What this person liked and passed on, for the writers.
     taste: String,
+    /// What somebody says they are into. Empty means a bit of everything.
+    pub(super) likes: String,
     misses: u32,
     dry: Option<Filter>,
     port: u16,
@@ -151,6 +153,8 @@ pub(super) struct Panel {
     current: Option<Order>,
     stop: Arc<AtomicBool>,
     fetch: Option<Fetch>,
+    /// Another model was picked. It may be on another server or not loaded yet.
+    swap: bool,
 }
 impl Default for Panel {
     fn default() -> Self {
@@ -173,6 +177,7 @@ impl Default for Panel {
             orders: VecDeque::new(),
             failed: BTreeSet::new(),
             taste: String::new(),
+            likes: String::new(),
             misses: 0,
             dry: None,
             port: local::text_port(),
@@ -188,6 +193,7 @@ impl Default for Panel {
             current: None,
             stop: Arc::default(),
             fetch: None,
+            swap: false,
         }
     }
 }
@@ -259,7 +265,7 @@ impl Panel {
         self.trouble = None;
         self.misses = 0;
         self.failed.clear();
-        self.status = "Looking for a local model...".into();
+        self.status = "Finding and loading a local model...".into();
         let (connector, look) = (self.connector, self.look);
         let (model, port) = (self.model.trim().to_owned(), self.image_port);
         self.start(ctx, move || {
@@ -334,7 +340,7 @@ impl Panel {
         self.wanted = true;
         self.model = model.into();
         self.fetch(ctx, false, move |tell, _| {
-            connect::download(port, model, tell)
+            connect::download(connect::downloader(port)?, model, tell)
         });
     }
     fn poll_fetch(&mut self, ctx: &egui::Context) {
@@ -571,6 +577,15 @@ impl Panel {
         if !self.automatic {
             return;
         }
+        if self.swap {
+            if self.working() {
+                self.stop.store(true, Ordering::Relaxed);
+            } else {
+                self.swap = false;
+                self.connect(ctx);
+            }
+            return;
+        }
         let raw = shown.filter(|c| {
             ahead
                 && !self.failed.contains(&c.id)
@@ -668,7 +683,7 @@ impl Panel {
         }
         self.current = Some(order.clone());
         self.dry = None;
-        let taste = self.taste.clone();
+        let (taste, likes) = (self.taste.clone(), self.likes.clone());
         // A bare shelf takes what is decent. A stocked one can hold out for better.
         let stocked = self.pantry.as_ref().map_or(0, Pantry::stocked);
         let bar = if stocked < FIRST_FEW { DECENT } else { GOOD };
@@ -686,6 +701,7 @@ impl Panel {
                 stop: &stop,
                 warm: true,
                 taste: &taste,
+                likes: &likes,
                 ..Refinement::new(&model, port, &locale)
             };
             let mut dealt = None;
@@ -694,6 +710,10 @@ impl Panel {
                 dealt = Some(Box::new(card.clone()));
                 card
             };
+            // It may have made room for the artist.
+            if let Err(error) = connect::ready(port) {
+                return Reply::Written(order, None, Err(error));
+            }
             let result = match &order {
                 Order::Card(card) | Order::Wanted(card) => {
                     local::refine(&deal((**card).clone()), with, stage)
@@ -770,9 +790,17 @@ impl Panel {
         ui.set_width((ui.ctx().content_rect().width() - 52.).clamp(200., 338.));
         ui.strong("Local AI");
         if self.automatic {
-            ui.label(format!("{} · {}", self.model, self.locale));
+            ui.label(format!("{} · {}", connect::label(&self.model), self.locale));
             if ui.button("Turn AI off").clicked() {
                 self.switch_off();
+            }
+            if let Some(model) = connect::better(&self.models, &self.model).cloned() {
+                ui.weak("A better writer is already on this computer.");
+                let name = format!("Switch to {}", connect::label(&model));
+                if ui.button(name).clicked() {
+                    self.model = model;
+                    self.swap = true;
+                }
             }
             let mut ahead = self.ahead;
             if ui
@@ -790,10 +818,29 @@ impl Panel {
             self.switch(ui);
         }
         ui.separator();
+        self.interests(ui);
+        ui.separator();
         self.artist(ui);
         ui.separator();
         ui.add_enabled_ui(self.pending.is_none() || self.automatic, |ui| {
             self.inputs(ui, card)
+        });
+    }
+    /// Whose ideas these are. The writers, the judge and the choice of tools all go by it.
+    fn interests(&mut self, ui: &mut Ui) {
+        let label = ui.strong("What are you into?");
+        ui.add(
+            egui::TextEdit::multiline(&mut self.likes)
+                .hint_text("Rust, puzzle games, tools for small shops. No social networks.")
+                .desired_rows(2)
+                .desired_width(f32::INFINITY)
+                .char_limit(300),
+        )
+        .labelled_by(label.id);
+        ui.weak(if self.likes.trim().is_empty() {
+            "Leave it empty for a bit of everything."
+        } else {
+            "Ideas that go against this are dropped. It stays on this computer."
         });
     }
     /// One button. Everything it needs, it finds, and when it can't it says what to do.
@@ -904,17 +951,26 @@ impl Panel {
             return;
         }
         ui.strong("Model");
+        let mut picked = None;
         if !self.models.is_empty() {
             egui::ScrollArea::vertical()
                 .max_height(114.)
                 .id_salt("models")
                 .show(ui, |ui| {
                     for model in &self.models {
-                        if ui.selectable_label(self.model == *model, model).clicked() {
-                            self.model.clone_from(model);
+                        if ui
+                            .selectable_label(self.model == *model, connect::label(model))
+                            .on_hover_text(model)
+                            .clicked()
+                        {
+                            picked = Some(model.clone());
                         }
                     }
                 });
+        }
+        if let Some(model) = picked.filter(|m| *m != self.model) {
+            self.model = model;
+            self.swap = self.wanted;
         }
         let label = ui.label("Local model");
         ui.add(

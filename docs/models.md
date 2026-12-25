@@ -9,20 +9,34 @@ No model is needed for generation, recommendations, variations, review, export o
 **Click Turn AI on.** In the desktop app that is normally all of it. Ideate:
 
 1. Looks for a server at `OLLAMA_HOST`, then on ports opened by `ollama` or `llama-server`, then on 11434. Any port works.
-2. Starts Ollama on a free port if it is installed and not running. It only stops a server it started itself, when you close Ideate.
-3. Picks an installed model it has been tried with, or the nearest thing that can write. Change it under **AI settings**.
-4. Remembers the choice and reconnects next time you open the app.
+2. Looks for model files you already have, and a llama.cpp to run them with. [Where it looks](#model-files-you-already-have)
+3. Picks the best model it has been tried with that fits your graphics memory, or the nearest thing that can write. Change it under **AI settings**.
+4. Loads the file, or starts Ollama if that is all there is and it is not running. It only stops a server it started itself, when you close Ideate.
+5. Remembers the choice and reconnects next time you open the app.
 
 If that fails, the panel says what is missing. With Ollama running and no suitable model, it lists the models below and marks the one that fits your graphics memory. Nothing is downloaded until you click. **Copy a request for an AI assistant** puts what Ideate found on your clipboard, so a coding agent can help fix it.
 
 In a terminal, `ideate models` shows the server it found and its models. `ideate assist --idea card.json` needs no port or model name.
 
-- Point `IDEATE_MODELS` to one directory containing GGUF files. For a split model, choose its shard directory. `IDEATE_LLAMA_CPP` accepts an executable or bin directory. Detection lists names only. Loading and managing weights remains the runtime's job.
 - For [Ollama](https://docs.ollama.com/api/tags), use an exact installed tag. Run a local-only instance with [cloud disabled](https://docs.ollama.com/faq). Ideate reads a custom port from a local `OLLAMA_HOST` such as `http://127.0.0.1:18426`. It ignores remote addresses and only ever connects to 127.0.0.1. Override the port with `--port` or under AI settings.
 - For [llama.cpp](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md), serve a compatible GGUF with a short alias such as `studio` on 127.0.0.1. Supply `--model llamacpp:studio --port 8080`. The alias must appear in the server's model list. Verify support for chat and JSON output before curation.
 - For Pi, Hermes, Codex, Antigravity, Claude Code or Grok Build, use [the portable skill](harness-adapters.md) with your host. Host subscriptions, model APIs, web tools and image quotas may be billed separately. Ideate neither borrows credentials nor assumes remaining allowance.
 
 **No surprise spend.** Model and image adapters accept only loopback, disable HTTP proxies and redirects, and never switch providers. A local endpoint can itself forward requests. Use only a trusted, local-only service, preferably with outbound access blocked. For hosted work use a host with an enforceable zero additional spend limit. If the host cannot enforce that, keep the task offline. An external provider's billing policy is outside Ideate's control.
+
+### Model files you already have
+
+Ideate can load GGUF files itself, with no server to set up. It looks for files in a `models` folder in your home directory or at the top of a Windows drive, and where LM Studio, llama.cpp and Hugging Face keep theirs. Set `IDEATE_MODELS` to look in one folder only.
+
+It runs them with `llama-server` from your PATH, or from a folder whose name starts with `llama.cpp` in your home directory, beside the models or in `runtime` beside them. If there are several it takes the newest build, because new models need one. `IDEATE_LLAMA_CPP` names an exact one. No other program is started.
+
+- Files are read where they are. Nothing is moved, changed or downloaded.
+- A split model counts when all its parts are there.
+- Only files that fit are offered, with 3 GB to spare. This needs a graphics card Ideate can measure.
+- Altered versions, such as uncensored ones, are listed but never picked for you.
+- The server listens on 127.0.0.1 on a free port. It makes room when pictures are drawn, and gives its memory back five minutes after the last request.
+
+`ideate models` lists what it found.
 
 ## Which model for which computer
 
@@ -32,9 +46,12 @@ In a terminal, `ideate models` shows the server it found and its models. `ideate
 | 8 GB | `qwen3.5:9b` | 6.6 GB | 25 to 27 s | Two of three were good ideas. The third made no practical sense |
 | 11 to 16 GB | `gemma4:12b` | 7.7 GB | 30 to 40 s | Three complete, consistent ideas. Fonder of jargon than the next one |
 | 20 to 32 GB | `gemma4:26b` | 16 GB | 23 to 35 s | The one the workshop was tuned with, on about 40 results |
-| 40 GB or more | `qwen4:35b-a3b` | 37 GB | not measured | Not tried here. Offered because it is the next size up |
+| 24 GB, as a file | [Qwen4-35B-A3B-UD-IQ4_XS](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF) | 32 GB | about 55 s, all twenty ideas included | **The best so far.** Beat gemma4:26b on 8 of 12 cards and lost 1. Needs a llama.cpp from December 2026 or later |
+| 40 GB or more | `qwen4:35b-a3b` | 37 GB | not measured | The same model through Ollama, which wants all of it in graphics memory |
 
-Times are from one RTX 4090 with the workshop as it was before twenty ideas went on the table. Expect about twice as long now, and longer still on a smaller card. The small models had two or three cards each, read only by the author of the prompts, on 2026-12-24 and 25. `gemma4:e2b` was tried and dropped: it turns most ingredients into a dashboard. With `qwen3.5:9b` loaded for a workshop, Ollama reported 6.2 GB of graphics memory in use.
+Qwen4 comes in two parts. About 20 GB goes on the graphics card, and an 11.5 GB table of word pairs is read from disk when needed. llama.cpp can split it that way, so it fits a 24 GB card. [Reported speeds](https://github.com/adeism/qwen4-35b-a3b-rtx4090-audit) through Ollama's defaults on the same card are far lower, so there Ideate keeps to gemma.
+
+The other times are from one RTX 4090 with the workshop as it was before twenty ideas went on the table. Expect about twice as long now, and longer still on a smaller card. The small models had two or three cards each, read only by the author of the prompts, on 2026-12-24 and 25. `gemma4:e2b` was tried and dropped: it turns most ingredients into a dashboard. With `qwen3.5:9b` loaded for a workshop, Ollama reported 6.2 GB of graphics memory in use.
 
 Ideate reads graphics memory with `nvidia-smi`, or takes two thirds of the shared memory on a Mac. On other cards it cannot tell, so it assumes 8 GB and leaves the choice to you. A model that does not fit still runs, only much slower. Sizes are the downloads listed on [ollama.com](https://ollama.com/library) on 2026-12-24.
 
@@ -123,10 +140,11 @@ ideate assist --idea card.json --model gemma4:26b --writer sterling
 
 1. **Study.** What is true and surprising about each concept, from the model's own knowledge or from the articles if you allowed online checks.
 2. **Pitch.** Glitch, Sterling, Morse and Riff each work alone, with a method and an audience of their own, and bring five ideas.
-3. **Argue.** All twenty are marked one at a time, with the place where each would break. The best from each writer goes on the table, and the best of those wins. [Why it works this way](research/workshop.md)
+3. **Argue.** All twenty are read one at a time, with the place where each would break. Gimmicks and nonsense are out. The best from each writer goes on the table, and the best of those wins. [Why it works this way](research/workshop.md)
 4. **Work it out.** The exact rules or steps, what is left after a month, and straight answers to the three hardest questions. Then it checks whether the tools the card was dealt suit the design, and trades them if not.
 5. **Write it up.** A name, how it works from start to finish, the full product, why it lasts, the biggest risk and what to build first. The writer you choose changes what it looks for.
 6. **Fill in the card.** One line that sums it up, who it is for, what is in it, how it looks, what already exists and which facts it grew out of.
+7. **Read it again.** The same hard-to-please reader looks at the finished product. What it worried about is on the card. If it is not a whole product after all, an idea nobody asked for is dropped.
 
 Cards from earlier decks already have an idea, so they skip most of this and get four short notes. Both kinds then go through the same check.
 

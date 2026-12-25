@@ -50,6 +50,10 @@ fn valid(id: &str) -> bool {
 }
 
 fn marks(value: &Value) -> u64 {
+    // Somebody read the finished thing. That says more than the pitch did.
+    if let Some(total) = value["review"]["total"].as_u64() {
+        return total;
+    }
     let verdict = &value["workshop"]["verdict"];
     let pick = verdict["pick"].as_u64().unwrap_or(1).max(1) as usize - 1;
     verdict["doubts"][pick]["total"]

@@ -31,16 +31,21 @@ fn render(cards: &[Card], fmt: &str) -> Result<String, String> {
             .join("\n")),
     }
 }
-/// Fill in whichever of the port and the model was left out.
+/// Fill in whichever of the port and the model was left out. Without a port this may start a
+/// server, which [`Quit`] ends.
 #[cfg(feature = "local-ai")]
 fn find_model(port: &str, model: &str) -> Result<(u16, String), String> {
-    let (port, models) = if port.is_empty() {
-        crate::connect::find()
-            .ok_or("No local model server is running. Start Ollama, or turn AI on in Ideate.")?
-    } else {
-        let port = port.parse().map_err(|_| "Invalid port")?;
-        (port, crate::local::detect(port))
-    };
+    if port.is_empty() {
+        let link = crate::connect::connect(model).map_err(|e| e.to_string())?;
+        if !model.is_empty() && link.model != model {
+            return Err(format!(
+                "{model} is not on this computer. `ideate models` lists what is."
+            ));
+        }
+        return Ok((link.port, link.model));
+    }
+    let port = port.parse().map_err(|_| "Invalid port")?;
+    let models = crate::local::detect(port);
     if !model.is_empty() {
         return Ok((port, model.into()));
     }
@@ -48,7 +53,18 @@ fn find_model(port: &str, model: &str) -> Result<(u16, String), String> {
         .map(|model| (port, model))
         .ok_or_else(|| crate::connect::Trouble::NoModels { port }.to_string())
 }
+/// Ends a model server that one command started.
+#[cfg(feature = "local-ai")]
+struct Quit;
+#[cfg(feature = "local-ai")]
+impl Drop for Quit {
+    fn drop(&mut self) {
+        crate::connect::stop();
+    }
+}
 pub fn dispatch(args: &[String]) -> Result<String, String> {
+    #[cfg(feature = "local-ai")]
+    let _quit = Quit;
     let cmd = args.first().map(String::as_str).unwrap_or("help");
     if matches!(cmd, "help" | "-h" | "--help") {
         return Ok(HELP.into());
@@ -139,6 +155,11 @@ pub fn dispatch(args: &[String]) -> Result<String, String> {
         #[cfg(feature = "local-ai")]
         {
             let tools = crate::local::installed_runtimes();
+            let files: Vec<_> = crate::connect::files("")
+                .into_iter()
+                .flat_map(|(_, files)| files)
+                .map(|f| f.model())
+                .collect();
             let (port, models) = if opts.contains_key("port") {
                 let port = number("port", 0)?.try_into().map_err(err)?;
                 (port, crate::local::detect(port))
@@ -146,11 +167,16 @@ pub fn dispatch(args: &[String]) -> Result<String, String> {
                 crate::connect::find().unwrap_or((crate::local::text_port(), vec![]))
             };
             if fmt == "json" {
-                return json(&json!({"runtimes":tools,"models":models,"port":port}));
+                return json(&json!({"runtimes":tools,"models":models,"port":port,"files":files}));
             }
             return Ok(format!(
-                "Installed tools and files\n{}\n\nOllama on 127.0.0.1:{port}\n{}",
+                "Installed tools and files\n{}\n\nModel files that fit this graphics card\n{}\n\nModel server on 127.0.0.1:{port}\n{}",
                 tools.join("\n"),
+                if files.is_empty() {
+                    "None found. Files also need llama.cpp, and IDEATE_MODELS can name their folder.".into()
+                } else {
+                    files.join("\n")
+                },
                 if models.is_empty() {
                     "No local model answered. Offline generation is ready. Open Ideate and turn AI on, or start Ollama yourself.".into()
                 } else {

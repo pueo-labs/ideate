@@ -22,3 +22,5 @@ pub mod connect;
 pub mod local;
 #[cfg(feature = "local-ai")]
 pub mod studio;
+#[cfg(feature = "local-ai")]
+pub mod weights;

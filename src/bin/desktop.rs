@@ -463,6 +463,9 @@ struct Appearance {
     on_break: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     no_art: bool,
+    /// What the ideas should be about, in their own words.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    likes: String,
     // Read old profiles without keeping the retired switch.
     #[serde(default, skip_serializing, rename = "smoke")]
     legacy_smoke: bool,
@@ -1513,6 +1516,10 @@ impl Desktop {
             no_art: !self.local.art,
             #[cfg(not(feature = "local-ai"))]
             no_art: false,
+            #[cfg(feature = "local-ai")]
+            likes: self.local.likes.clone(),
+            #[cfg(not(feature = "local-ai"))]
+            likes: String::new(),
             writer: self.cast.selected.clone(),
             legacy_smoke: false,
             mode: MODES
@@ -1576,6 +1583,7 @@ impl Desktop {
             self.local.wanted = state.ai;
             self.local.ahead = !state.on_break;
             self.local.art = !state.no_art;
+            self.local.likes = state.likes.chars().take(300).collect();
         }
         self.mode = self.palette.effective_mode(self.mode);
         ctx.set_theme(self.mode);

@@ -72,12 +72,13 @@ The interface and decks are in English. [Languages](docs/research/languages.md) 
 
 ## Turn AI on
 
-Click **Turn AI on**. Ideate finds [Ollama](https://ollama.com) or llama.cpp on whatever port it is using, starts Ollama if it is installed but not running, and picks a model you already have. If you have none, it suggests one that fits your graphics memory. If something is missing, it says what, and can copy a request for an AI assistant to sort it out with you.
+Click **Turn AI on**. Ideate finds [Ollama](https://ollama.com) or llama.cpp on whatever port it is using, and model files you have already downloaded. It picks the best one that fits your graphics card and starts whatever it needs. If you have none, it suggests one that fits your graphics memory. If something is missing, it says what, and can copy a request for an AI assistant to sort it out with you.
 
 ![The top of a finished card. Chain Shift, a cycling game that grew out of bicycles and islands that disappear, with a drawn screenshot](docs/screenshots/finished-idea.png)
 
 - **Every finished idea has the same layout.** A name, a picture of the product itself, who it's for, how it works, what's in it, the full version, what already exists, the biggest risk and what to build first.
-- **They work ahead.** Up to 420 finished ideas wait on the shelf, best first. Ingredients that lead nowhere good are dropped. This keeps your graphics card busy, so there is a **Take a break** button.
+- **They work ahead.** Up to 420 finished ideas wait on the shelf, best first. A hard-to-please reader looks at every idea twice, and gimmicks and things that make no sense are dropped before you see them. This keeps your graphics card busy, so there is a **Take a break** button.
+- **Say what you are into**, or leave it empty for a bit of everything. "Rust, puzzle games, tools for small shops, no social networks" steers the writers, the reader and the choice of tools.
 - **They learn what you like.** After three likes, two of the writers and the judge go by what you kept and passed on. The other two keep surprising you. This stays on your computer.
 - **Sort raw concepts** shows only the pairs. The ones you like get cooked first.
 - **Bring your own idea.** Type it on the first screen and it goes through the same workshop.
@@ -86,7 +87,7 @@ Click **Turn AI on**. Ideate finds [Ollama](https://ollama.com) or llama.cpp on 
 
 Pictures need a separate download of 5.2 GB, offered under the AI button. Without it you still get everything else.
 
-A card takes about a minute with gemma4:26b on an RTX 4090. Results vary, and games come out strongest. Plain rules catch filler, repair it or take it out, but they cannot tell a good idea from a bad one. Nothing a model writes has been checked by anyone.
+A card takes about a minute on an RTX 4090. Results vary, and games come out strongest. Plain rules catch filler, repair it or take it out, but they cannot tell a good idea from a bad one. Nothing a model writes has been checked by anyone.
 
 Everything runs on your own computer unless you ask it to check documentation online, and it never falls back to a paid service. [Models, sizes and pictures](docs/models.md)
 

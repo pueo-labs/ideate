@@ -17,7 +17,32 @@ Until now one request scored four pitches in a list and chose one. We showed the
 
 The hidden pitches were written by us, so that column measures whether the judge shares our taste. Studies of model judges report the same [order effect](https://www.mdpi.com/2078-2489/16/8/652) for larger models too.
 
-A single score out of 100 put half the ideas on 84. Four marks out of ten separate them: is it new, does somebody want it, does it work, and is it clear from one sentence.
+A single score out of 100 put half the ideas on 84. Four marks out of ten separate them better. What they ask changed later the same day.
+
+## Culling what a person would cull
+
+A person flicking through ideas says no in seconds, mostly for two reasons: it would be done in two minutes, or it sounds lovely and makes no sense. The first set of marks missed both. "Press a button and a goose honks" got 9 out of 10 for being clear, which made up for everything else.
+
+The reader now answers four questions, always about one idea at a time:
+
+1. **How much is there?** Enough for a small team to work on for months, or over in two minutes. This counts double.
+2. **Does it hang together?** Each step leads to the next, or it is a mood and a metaphor.
+3. **Is it new**, and a pleasure to hear about?
+4. **Would it make an ordinary week better**, or would somebody play one more round?
+
+Only the better of the last two counts, so plainly useful is enough and so is strange. Too low on either of the first two, or on both of the others, and the idea is out. An old or unusual platform is never a reason against it.
+
+We tested this on 42 ideas written for the purpose. The rule was settled on the first 22. The other 20 had not been seen before.
+
+| Let through, in two rounds | Settled on | Not seen before |
+| --- | ---: | ---: |
+| Two-minute gimmicks | 0 and 0 of 8 | 0 and 0 of 6 |
+| Nonsense that sounds good | 0 and 0 of 6 | 0 and 0 of 6 |
+| Whole products, plain ones and retro games among them | 8 and 6 of 8 | 7 and 7 of 8 |
+
+We wrote both the good and the bad ones, and real ones are less clear cut. The same reader looks twice: at each of the twenty pitches, and at the finished write-up. When the app is working ahead, a finished idea that fails is dropped. One you asked for is always shown, with what the reader worried about.
+
+If you say what you are into, a fifth mark asks how well an idea suits you, and what you said you do not want is dropped too.
 
 ## Many ideas, few survivors
 
@@ -38,6 +63,8 @@ So each writer now works alone, with a method and an audience of their own, and 
 | Telling writers that people use it in a browser | Ideas about software instead of ideas about people |
 | Asking for the choice that hurts | Several games contained the words "the choice that hurts is" |
 | Letting the model think in private first | 6,000 to 7,000 tokens and over a minute for one table, and one answer never arrived |
+| Letting Qwen4 think for at most 1,200 tokens before it pitches | Lost to not thinking, 3 to 6 with 3 undecided, and took longer |
+| Starting each idea from something people do, hide or argue over | Lost to leaving it out, 1 to 5 with 6 undecided |
 | A second round when nothing was good | 40 more seconds for the same marks |
 
 Keep prompts short, give each request only what it needs, and put a few different examples where a rule would go. Anthropic describes the same approach as [context engineering](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents).
@@ -56,5 +83,9 @@ A different local model, qwen3.8:27b, compared the winners for the same 19 cards
 | Games, apps and tools | 4 | 1 | 4 |
 
 About half of these cards were also used while changing the prompts, so expect less on new ones. It compares pitches and not finished cards, and no person has done the same comparison yet.
+
+### A newer writer
+
+On the same day Qwen4 35B A3B, released this month, wrote for the same 12 new cards as gemma4:26b, with the same prompts. Gemma 4 31B compared the winners blind, so any family feeling would have helped the other side. Qwen4 won 8, lost 1 and 3 were undecided. It is now the first choice when it runs from a file. Before that we tried devstral-small-2 as the judge. It chose by position every single time, so its verdicts were thrown out.
 
 The price is time. Twenty ideas and twenty readings take about twice as long as before.

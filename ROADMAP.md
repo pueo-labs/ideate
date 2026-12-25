@@ -20,6 +20,8 @@ A card is now raw material: what kind of thing to make, and two concepts that do
 ## 3. A workshop turns it into a product · on main
 
 - **Done:** one switch finds a local server on any port, starts Ollama if it has to, picks a model that fits and reconnects next time.
+- **Done:** model files that are already on the computer load by themselves with llama.cpp, and the best one that fits is used.
+- **Done:** every idea is read twice by a hard-to-please reader, which drops gimmicks and nonsense, and goes by what you say you are into.
 - **Done:** four writers research, pitch, argue and write up a full product with a picture of it, always in the same layout.
 - **Done:** they work ahead while the app is open, take your own ideas, and change an idea when you talk to them.
 - **Done:** an idea becomes a local project folder with its research in it.

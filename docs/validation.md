@@ -2,6 +2,13 @@
 
 [Overview](../README.md) | [Roadmap](../ROADMAP.md) | [Hosted runs](https://github.com/pueo-labs/ideate/actions/workflows/ci.yml)
 
+## Model files, a hard-to-please reader and tastes on 2026-12-25
+
+- Windows, all features: 120 tests. Without default features: 63. Formatting and lint are clean. Line coverage is 82.8%.
+- On one Windows computer with three llama.cpp builds and several model folders, Ideate found the Qwen4 files, chose the newest build, loaded the model in 25 seconds and wrote finished ideas in 55 to 73 seconds each. Nothing was configured. File discovery on macOS and Linux has only been tested with made-up folders.
+- The reader let through none of 12 planted gimmicks and pieces of nonsense it had not seen, twice, and kept 7 of 8 whole products. [How it was measured](research/workshop.md#culling-what-a-person-would-cull)
+- Sorting by a typed taste was checked for what it tells the model. Whether it brings people ideas they like better has not been measured.
+
 ## Twenty ideas and a fair judge on 2026-12-25
 
 - The old judge gave its best mark to whichever pitch it read last in 10 of 12 readings. Marked one at a time, the same winner came out in 9 of 10 tables read in both orders. [Method and numbers](research/workshop.md)
