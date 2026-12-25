@@ -666,6 +666,62 @@ impl Card {
         }
     }
 
+    /// Every documented way to build this kind of thing on this card's platform, starting with
+    /// the one it was dealt. Languages and stacks somebody ruled out stay out.
+    pub fn ways(&self) -> Vec<(&Route, &str)> {
+        let mut ways = vec![(&self.route, self.language.as_str())];
+        // An old machine is the whole point of its card.
+        if self.route.legacy() {
+            return ways;
+        }
+        let special = |r: &Route, tag: &str| r.capabilities.iter().any(|c| c == tag);
+        // These only make sense for a card that was about them from the start.
+        let odd = [
+            "shared-core",
+            "custom-renderer",
+            "wearable",
+            "android-tv",
+            "android-xr",
+            "home-screen-widget",
+            "console",
+        ];
+        for route in routes() {
+            let fits = route.id != self.route.id
+                && !route.legacy()
+                && route.kinds.contains(&self.kind)
+                && self.filter.matches(route)
+                && values(&self.platform).all(|p| route.targets.iter().any(|t| t == p))
+                && !odd.iter().any(|tag| special(route, tag));
+            let language = route
+                .languages
+                .iter()
+                .find(|l| **l == self.language)
+                .or_else(|| {
+                    let mut all = route.languages.iter();
+                    all.find(|l| allows(&self.filter.language, l))
+                });
+            if let (true, Some(language)) = (fits, language) {
+                ways.push((route, language));
+            }
+        }
+        ways
+    }
+    /// The same card with the tools its finished idea was matched with. For showing and
+    /// copying only: the receipt is still the card that was dealt.
+    pub fn built(&self, saved: Option<&serde_json::Value>) -> Self {
+        let mut card = self.clone();
+        let build = saved.map_or(&serde_json::Value::Null, |s| &s["build"]);
+        if let Some((route, language)) = self
+            .ways()
+            .into_iter()
+            .find(|(r, _)| build["route"].as_str() == Some(&r.id))
+        {
+            card.language = language.into();
+            card.route = route.clone();
+        }
+        card
+    }
+
     /// Whether the card is only a starting point, with the idea itself still to be worked out.
     pub fn is_seed(&self) -> bool {
         matches!(self.engine.as_str(), ENGINE_VERSION | MASH_VERSION)
@@ -1353,6 +1409,36 @@ mod tests {
             .unwrap();
     }
 
+    #[test]
+    fn a_finished_idea_can_trade_its_tools_within_the_filter() {
+        let deal = |language: &str, stack: &str| {
+            let filter = Filter {
+                kind: "game".into(),
+                platform: "windows,macos,linux".into(),
+                language: language.into(),
+                stack: stack.into(),
+                era: "modern".into(),
+                ..Default::default()
+            };
+            Deck::new(filter, 3).unwrap().at(0)
+        };
+        let card = deal("", "");
+        let ways = card.ways();
+        assert_eq!(ways[0].0.id, card.route.id);
+        let ids: BTreeSet<_> = ways.iter().map(|(r, _)| r.id.as_str()).collect();
+        assert_eq!(ids.len(), ways.len(), "nothing is offered twice");
+        assert!(ids.contains("godot-4-gdscript") && !ids.contains("phaser"));
+        let rust = deal("rust", "");
+        assert!(rust.ways().iter().all(|(_, language)| *language == "rust"));
+        assert_eq!(deal("", "love2d").ways().len(), 1);
+
+        let saved = serde_json::json!({"build":{"route":"godot-4-gdscript"}});
+        let built = card.built(Some(&saved));
+        assert_eq!((built.language.as_str(), &built.id), ("gdscript", &card.id));
+        // Notes from elsewhere cannot name something the filter ruled out.
+        assert_eq!(rust.built(Some(&saved)), rust);
+        assert_eq!(card.built(None), card);
+    }
     #[test]
     fn full_pass_before_repeats() {
         for kind in ["", "game", "app", "firmware", "service", "tool"] {

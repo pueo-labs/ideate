@@ -23,7 +23,10 @@ A card is now raw material: what kind of thing to make, and two concepts that do
 - **Done:** four writers research, pitch, argue and write up a full product with a picture of it, always in the same layout.
 - **Done:** they work ahead while the app is open, take your own ideas, and change an idea when you talk to them.
 - **Done:** an idea becomes a local project folder with its research in it.
-- **Next:** services and tools still come out weaker than games.
+- **Done:** twenty ideas per card, each judged alone. The judge used to favor whatever it read last. [What we measured](docs/research/workshop.md)
+- **Done:** weak ingredients are dropped, the best idea comes first, and the writers learn from what you like.
+- **Done:** the language and tools are checked against the finished design.
+- **Next:** apps and tools still come out weaker than games and services. The judge's taste needs checking against real people.
 - **Next:** talk to them out loud. Speech to text goes into the same box, and each writer gets a voice. It has to be local, small and native like the rest.
 - **Next:** a blind comparison by a person who did not write the prompts, and a check on macOS and Linux.
 - **Done when** readers prefer a finished idea to the raw card.

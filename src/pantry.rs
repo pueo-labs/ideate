@@ -36,6 +36,8 @@ pub struct Pantry {
     /// The ones that started as somebody's own idea.
     mine: BTreeSet<String>,
     drawn: BTreeSet<String>,
+    /// What the workshop thought of each idea, out of 40. Older notes have none.
+    marks: BTreeMap<String, u64>,
     /// Cards with notes of any kind, including ones an agent left.
     noted: BTreeSet<String>,
 }
@@ -47,6 +49,13 @@ fn valid(id: &str) -> bool {
     (1..=128).contains(&id.len()) && id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
 }
 
+fn marks(value: &Value) -> u64 {
+    let verdict = &value["workshop"]["verdict"];
+    let pick = verdict["pick"].as_u64().unwrap_or(1).max(1) as usize - 1;
+    verdict["doubts"][pick]["total"]
+        .as_u64()
+        .unwrap_or_default()
+}
 fn asked(value: &Value) -> bool {
     value["asked"].as_str().is_some_and(|a| !a.is_empty())
 }
@@ -84,6 +93,7 @@ impl Pantry {
             shelf: vec![],
             mine: BTreeSet::new(),
             drawn: BTreeSet::new(),
+            marks: BTreeMap::new(),
             noted: BTreeSet::new(),
         };
         let mut found = BTreeMap::new();
@@ -106,6 +116,7 @@ impl Pantry {
                     if asked(&value) {
                         pantry.mine.insert(id.into());
                     }
+                    pantry.marks.insert(id.into(), marks(&value));
                     let card = serde_json::from_value::<Card>(value["card"].take()).ok();
                     if let Some(card) = card.filter(|c| c.id == id) {
                         let when = entry.metadata().and_then(|m| m.modified()).ok();
@@ -156,17 +167,20 @@ impl Pantry {
             .iter()
             .filter(|c| self.mine.contains(&c.id) && !self.gone.contains(&c.id))
     }
-    /// The next one to read. One with a picture goes first, since it is complete.
+    /// Best first, and the oldest of equals. The longer it cooks, the better the next one gets.
+    fn best<'a>(&self, cards: impl Iterator<Item = &'a Card>) -> Vec<&'a Card> {
+        let mut cards: Vec<_> = cards.collect();
+        cards.sort_by_key(|c| std::cmp::Reverse(self.marks.get(&c.id).copied()));
+        cards
+    }
+    /// The next one to read. Your own go first, then the ones with a picture, since those are
+    /// complete.
     pub fn next(&self, filter: &crate::Filter, not: &str) -> Option<Card> {
-        let queue = || {
-            self.mine()
-                .chain(self.ready(filter))
-                .filter(|c| c.id != not)
-        };
-        queue()
-            .find(|c| self.drawn(&c.id))
-            .or_else(|| queue().next())
-            .cloned()
+        let mut queue: Vec<_> = self.mine().collect();
+        queue.extend(self.best(self.ready(filter)));
+        queue.retain(|c| c.id != not);
+        let complete = queue.iter().find(|c| self.drawn(&c.id));
+        complete.or(queue.first()).map(|c| (*c).clone())
     }
     /// Everything finished that nobody has judged.
     pub fn stocked(&self) -> usize {
@@ -177,9 +191,11 @@ impl Pantry {
     }
     /// Finished cards without a picture, the next ones to be read first.
     pub fn bare(&self) -> impl Iterator<Item = &Card> {
-        self.shelf
+        let bare = self
+            .shelf
             .iter()
-            .filter(|c| !self.gone.contains(&c.id) && !self.drawn.contains(&c.id))
+            .filter(|c| !self.gone.contains(&c.id) && !self.drawn.contains(&c.id));
+        self.best(bare).into_iter()
     }
 
     /// Keep a finished card. Replaces an earlier version of the same one, and nothing else.
@@ -197,7 +213,7 @@ impl Pantry {
         let mut kept = json!({"card":card,"verified":false});
         for key in [
             "parent", "asked", "model", "text", "scene", "notes", "sources", "workshop", "chat",
-            "before",
+            "before", "build",
         ] {
             if !result[key].is_null() {
                 kept[key] = result[key].clone();
@@ -205,6 +221,7 @@ impl Pantry {
         }
         self.store(&path, &kept)?;
         self.noted.insert(card.id.clone());
+        self.marks.insert(card.id.clone(), marks(&kept));
         if asked(&kept) {
             self.mine.insert(card.id.clone());
         }
@@ -243,6 +260,40 @@ impl Pantry {
             let _ = fs::remove_file(self.picture(id));
             self.drawn.remove(id);
         }
+    }
+
+    /// What somebody has liked and passed on lately, for the people coming up with the next
+    /// ones. Says nothing until there are a few likes to go by.
+    pub fn taste(&self, liked: &[Card]) -> String {
+        const LATEST: usize = 6;
+        let line = |id: &str| {
+            let notes = self.read(id)?["notes"].take();
+            let (name, tagline) = (notes["name"].as_str()?, notes["tagline"].as_str()?);
+            (!name.is_empty() && !tagline.is_empty()).then(|| format!("{name} ({tagline})"))
+        };
+        let kept: Vec<_> = liked
+            .iter()
+            .rev()
+            .filter_map(|c| line(&c.id))
+            .take(LATEST)
+            .collect();
+        if kept.len() < 3 {
+            return String::new();
+        }
+        let passed: Vec<_> = self
+            .ledger
+            .passed
+            .iter()
+            .rev()
+            .filter(|id| !liked.iter().any(|c| c.id == **id))
+            .filter_map(|id| line(id))
+            .take(LATEST)
+            .collect();
+        let mut out = format!("Kept: {}", kept.join("; "));
+        if !passed.is_empty() {
+            out.push_str(&format!("\nPassed on: {}", passed.join("; ")));
+        }
+        out
     }
 
     pub fn wanted(&self) -> &[Card] {
@@ -284,6 +335,7 @@ impl Pantry {
         self.noted.remove(id);
         self.mine.remove(id);
         self.drawn.remove(id);
+        self.marks.remove(id);
     }
     /// Undo brought this one back.
     pub fn back(&mut self, id: &str) -> Result<(), String> {
@@ -299,6 +351,29 @@ impl Pantry {
 mod tests {
     use super::*;
     use crate::{Deck, Filter};
+
+    #[test]
+    fn taste_needs_a_few_likes_and_leaves_out_what_was_only_passed_by_accident() {
+        let dir = std::env::temp_dir().join(format!("ideate-taste-{}", crate::session::seed_now()));
+        let deck = Deck::new(Filter::default(), 9).unwrap();
+        let cards: Vec<_> = (0..5).map(|n| deck.at(n)).collect();
+        let mut pantry = Pantry::open(&dir);
+        for (n, card) in cards.iter().enumerate() {
+            let notes = json!({"name":format!("Idea {n}"),"tagline":format!("Line {n}.")});
+            let result = json!({"parent":card.id,"text":"A · b","notes":notes});
+            pantry.put(card, &result).unwrap();
+        }
+        let liked: BTreeSet<_> = cards[..3].iter().map(|c| c.id.as_str()).collect();
+        for card in &cards[..4] {
+            pantry.pass(&card.id, &liked).unwrap();
+        }
+        assert_eq!(pantry.taste(&cards[..2]), "", "too early to tell");
+        assert_eq!(
+            pantry.taste(&cards[..3]),
+            "Kept: Idea 2 (Line 2.); Idea 1 (Line 1.); Idea 0 (Line 0.)\nPassed on: Idea 3 (Line 3.)"
+        );
+        fs::remove_dir_all(dir).unwrap();
+    }
 
     #[test]
     fn finished_ideas_wait_survive_a_restart_and_leave_after_a_no() {
@@ -320,6 +395,11 @@ mod tests {
             .put(&cards[0], &result(&cards[0], "Changed"))
             .unwrap();
         fs::write(pantry.picture(&cards[0].id), "png").unwrap();
+        let mut better = result(&cards[9], "Best");
+        better["workshop"] = json!({"verdict":{"pick":2,"doubts":[{"total":9},{"total":33}]}});
+        pantry.put(&cards[9], &better).unwrap();
+        assert_eq!(pantry.next(&filter, "").unwrap(), cards[9]);
+        assert_eq!(pantry.bare().next().unwrap(), &cards[9]);
         // An agent's notes are never replaced.
         let theirs = deck.at(30);
         let note = json!({"parent":theirs.id,"text":"Mine"}).to_string();

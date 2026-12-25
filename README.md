@@ -12,7 +12,7 @@ Ideate deals you ingredients for games, apps, services and gadgets, one card at 
 
 Peanut butter and jelly has been done. This is peanut butter and ants. A card is not the idea, it is where to start looking.
 
-If your computer can run a local model, one switch puts four **writers** to work. They read up on both concepts, pitch, argue, write up the winner as a whole product and draw what it could look like. While Ideate is open they keep going, so the next finished idea is already waiting when you turn one down.
+If your computer can run a local model, one switch puts four **writers** to work. They read up on both concepts, come up with twenty ideas, judge each one alone, write up the winner as a whole product and draw what it could look like. While Ideate is open they keep going, so the next finished idea is already waiting when you turn one down.
 
 ![The workshop: four pixel-art writers around a steaming pot, working on the next idea](docs/screenshots/workshop.png)
 
@@ -77,7 +77,8 @@ Click **Turn AI on**. Ideate finds [Ollama](https://ollama.com) or llama.cpp on 
 ![The top of a finished card. Chain Shift, a cycling game that grew out of bicycles and islands that disappear, with a drawn screenshot](docs/screenshots/finished-idea.png)
 
 - **Every finished idea has the same layout.** A name, a picture of the product itself, who it's for, how it works, what's in it, the full version, what already exists, the biggest risk and what to build first.
-- **They work ahead.** Up to 420 finished ideas wait on the shelf. This keeps your graphics card busy, so there is a **Take a break** button.
+- **They work ahead.** Up to 420 finished ideas wait on the shelf, best first. Ingredients that lead nowhere good are dropped. This keeps your graphics card busy, so there is a **Take a break** button.
+- **They learn what you like.** After three likes, two of the writers and the judge go by what you kept and passed on. The other two keep surprising you. This stays on your computer.
 - **Sort raw concepts** shows only the pairs. The ones you like get cooked first.
 - **Bring your own idea.** Type it on the first screen and it goes through the same workshop.
 - **Talk to whoever pitched it.** Ask a question or say what to change. They answer, rewrite the idea and can go one step back. You can also have them build a pitch that lost.
@@ -85,7 +86,7 @@ Click **Turn AI on**. Ideate finds [Ollama](https://ollama.com) or llama.cpp on 
 
 Pictures need a separate download of 5.2 GB, offered under the AI button. Without it you still get everything else.
 
-A card takes about 25 seconds with gemma4:26b on an RTX 4090. Results vary. Games come out strongest, and services sometimes drift toward something ordinary. Plain rules catch filler, repair it or take it out, but they cannot tell a good idea from a bad one. Nothing a model writes has been checked by anyone.
+A card takes about a minute with gemma4:26b on an RTX 4090. Results vary, and games come out strongest. Plain rules catch filler, repair it or take it out, but they cannot tell a good idea from a bad one. Nothing a model writes has been checked by anyone.
 
 Everything runs on your own computer unless you ask it to check documentation online, and it never falls back to a paid service. [Models, sizes and pictures](docs/models.md)
 

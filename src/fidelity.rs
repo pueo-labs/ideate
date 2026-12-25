@@ -214,7 +214,7 @@ fn numbers(text: &str) -> BTreeSet<u64> {
 
 const FILLER: &str = "about above after again against all also although always and any are around as at away back be because been before being below between but by can come could day did do does doing done down during each else even ever every few find first for from get give go goes gone got had has have having he her here hers him his how if in inside into is it its just keep keeps know last leave let like look made make makes many may me might more most much must my need new next now of off on once one onto or other our out over own part past put rather real same say see seen set she should show side so some something still such take tell than that the their them then there these they thing this those though through to together too toward try turn two under until up upon us use used using very want was way we well were what when where which while who whose why will with within would yet you your someone somebody anyone person people";
 
-fn content(text: &str) -> Vec<String> {
+pub(crate) fn content(text: &str) -> Vec<String> {
     let filler: BTreeSet<_> = FILLER.split(' ').collect();
     let mut found: Vec<String> = Vec::new();
     for word in words(text) {
@@ -226,7 +226,7 @@ fn content(text: &str) -> Vec<String> {
 }
 
 /// "mirrors" and "mirrored" are the same word here. So are "cancel" and "cancellation".
-fn same(a: &str, b: &str) -> bool {
+pub(crate) fn same(a: &str, b: &str) -> bool {
     let shared = a.chars().zip(b.chars()).take_while(|(a, b)| a == b).count();
     let (a, b) = if a.len() < b.len() { (a, b) } else { (b, a) };
     let ending = b.strip_prefix(a);
@@ -592,6 +592,7 @@ pub fn annotate(
 /// Everything there is about a card, for pasting somewhere else. Finished ideas come first and
 /// the card they grew out of follows. A card nobody worked on is only itself.
 pub fn brief(card: &Card, saved: Option<&Value>) -> String {
+    let card = &card.built(saved);
     let mut own = card.markdown();
     let Some(saved) = saved else { return own };
     let text = saved["text"].as_str().unwrap_or_default().trim();
@@ -630,6 +631,15 @@ pub fn brief(card: &Card, saved: Option<&Value>) -> String {
     let asked = saved["asked"].as_str().unwrap_or_default();
     if !asked.is_empty() {
         out.push_str(&format!("## What was asked for\n\n{asked}\n\n"));
+    }
+    if let Some(why) = saved["build"]["why"].as_str()
+        && !why.is_empty()
+    {
+        own = own.replacen(
+            "## Before you build\n\n",
+            &format!("## Before you build\n\n{why}\n\n"),
+            1,
+        );
     }
     // The steps for working a pair into an idea have been taken. Somebody's own idea never
     // had ingredients, only a platform.

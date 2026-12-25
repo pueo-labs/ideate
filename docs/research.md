@@ -5,6 +5,7 @@ Ideate pairs original pitches with implementation routes that have explicit cons
 ## Research library
 
 - [What makes an idea generator good](research/generators.md) is the research behind the current deck, and what we got wrong first.
+- [How the workshop finds a good idea](research/workshop.md) shows why the old judge picked by position, and what replaced it.
 - [100-draw editorial review](research/quality.md) covers offline revisions, local model critique and an image trial.
 
 - [Creative teams](research/creativity.md) compares independent work, critique and prototyping. It includes a 20-minute session and a proposed study of which ideas still matter two days later.

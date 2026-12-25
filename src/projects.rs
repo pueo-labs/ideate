@@ -131,7 +131,7 @@ fn research(card: &Card, saved: Option<&Value>) -> String {
     }
     out.push_str(&format!(
         "## Official sources\n\n{}\n\n## First experiment\n\n{}\n",
-        card.route.sources.join("\n\n"),
+        card.built(saved).route.sources.join("\n\n"),
         card.test
     ));
     out

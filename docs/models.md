@@ -34,7 +34,7 @@ In a terminal, `ideate models` shows the server it found and its models. `ideate
 | 20 to 32 GB | `gemma4:26b` | 16 GB | 23 to 35 s | The one the workshop was tuned with, on about 40 results |
 | 40 GB or more | `qwen4:35b-a3b` | 37 GB | not measured | Not tried here. Offered because it is the next size up |
 
-Times are from one RTX 4090, so a smaller card takes longer. The small models had two or three cards each, read only by the author of the prompts, on 2026-12-24 and 25. `gemma4:e2b` was tried and dropped: it turns most ingredients into a dashboard. With `qwen3.5:9b` loaded for a workshop, Ollama reported 6.2 GB of graphics memory in use.
+Times are from one RTX 4090 with the workshop as it was before twenty ideas went on the table. Expect about twice as long now, and longer still on a smaller card. The small models had two or three cards each, read only by the author of the prompts, on 2026-12-24 and 25. `gemma4:e2b` was tried and dropped: it turns most ingredients into a dashboard. With `qwen3.5:9b` loaded for a workshop, Ollama reported 6.2 GB of graphics memory in use.
 
 Ideate reads graphics memory with `nvidia-smi`, or takes two thirds of the shared memory on a Mac. On other cards it cannot tell, so it assumes 8 GB and leaves the choice to you. A model that does not fit still runs, only much slower. Sizes are the downloads listed on [ollama.com](https://ollama.com/library) on 2026-12-24.
 
@@ -122,9 +122,9 @@ ideate assist --idea card.json --model gemma4:26b --writer sterling
 ```
 
 1. **Study.** What is true and surprising about each concept, from the model's own knowledge or from the articles if you allowed online checks.
-2. **Pitch.** Glitch, Sterling, Morse and Riff each pitch a different product that has to grow out of those facts.
-3. **Argue.** Every pitch is scored alone, with the strongest reason it would fail. The best one wins and may get one fix.
-4. **Work it out.** The exact rules or steps, what is left after a month, and straight answers to the three hardest questions.
+2. **Pitch.** Glitch, Sterling, Morse and Riff each work alone, with a method and an audience of their own, and bring five ideas.
+3. **Argue.** All twenty are marked one at a time, with the place where each would break. The best from each writer goes on the table, and the best of those wins. [Why it works this way](research/workshop.md)
+4. **Work it out.** The exact rules or steps, what is left after a month, and straight answers to the three hardest questions. Then it checks whether the tools the card was dealt suit the design, and trades them if not.
 5. **Write it up.** A name, how it works from start to finish, the full product, why it lasts, the biggest risk and what to build first. The writer you choose changes what it looks for.
 6. **Fill in the card.** One line that sums it up, who it is for, what is in it, how it looks, what already exists and which facts it grew out of.
 
@@ -134,7 +134,7 @@ Cards from earlier decks already have an idea, so they skip most of this and get
 - **Repair.** If something broke, the model gets the list and rewrites only those notes, at most twice.
 - **Remove.** A note that still fails is left out. If fewer than two survive, nothing is shown and the card stays as it was.
 
-The JSON output includes the research, all four pitches, the scores, the first draft, every problem found and what was removed.
+The JSON output includes the research, the best pitch from each writer with its marks, the tools it chose, the first draft, every problem found and what was removed.
 
 **The rules cannot understand the idea.** They will miss a note that sounds right and takes a joke literally. In one trial a voice memo app that "works like a wishing well" became an actual well. The original is always shown above the notes.
 
@@ -146,7 +146,8 @@ The workshop was tuned on 2026-12-24 with gemma4:26b, by reading about 40 result
 | --- | --- |
 | Submarines and jet lag became a lighting service for basil growers | An ingredient has to stay visible in the idea |
 | Services turned into sensors, logistics and Slack filters | Pitches start from a moment in somebody's life, and the host is no longer mentioned |
-| The first pitch usually won | Each one is scored alone before choosing |
+| The judge preferred whatever it read last. Scoring each pitch before choosing, in one request, did not fix that | Since 2026-12-25 every idea gets a request of its own |
+| A strategy game was dealt a tool for visual novels | The tools are checked against the finished design |
 | The fix replaced the idea with a subscription | It may change one rule, or nothing |
 
 Games are now regularly worth reading. Apps and services are uneven. Nobody outside the project has judged them. A larger model or a coding agent with web access should do better, but that has not been measured.

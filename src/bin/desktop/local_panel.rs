@@ -21,6 +21,11 @@ const EASEL: usize = 8;
 const ENOUGH_BARE: usize = 3;
 /// Give up on working ahead after this many failures in a row.
 const PATIENCE: u32 = 4;
+/// Marks out of 40 before an idea is written up without anybody asking for it.
+const DECENT: u64 = 26;
+const GOOD: u64 = 28;
+/// How many decent ones go on an empty shelf before it gets picky.
+const FIRST_FEW: usize = 12;
 
 /// What there is on this computer besides the text model.
 #[derive(Clone, Copy, Default)]
@@ -129,6 +134,8 @@ pub(super) struct Panel {
     copied: bool,
     orders: VecDeque<Order>,
     failed: BTreeSet<String>,
+    /// What this person liked and passed on, for the writers.
+    taste: String,
     misses: u32,
     dry: Option<Filter>,
     port: u16,
@@ -165,6 +172,7 @@ impl Default for Panel {
             copied: false,
             orders: VecDeque::new(),
             failed: BTreeSet::new(),
+            taste: String::new(),
             misses: 0,
             dry: None,
             port: local::text_port(),
@@ -481,6 +489,11 @@ impl Panel {
             }
             return;
         }
+        // Most ingredients lead nowhere special. That is what the bar is for.
+        if error == local::WEAK {
+            self.failed.insert(id);
+            return;
+        }
         self.misses += 1;
         if order.waited_for() {
             self.failure = Some((id.clone(), error));
@@ -589,6 +602,7 @@ impl Panel {
             self.write(ctx, Order::Card(card.into()));
         } else {
             let Some(pantry) = &self.pantry else { return };
+            self.taste = pantry.taste(&session.saved);
             let bare: Vec<_> = pantry.bare().take(EASEL).cloned().collect();
             let shown = shown.filter(|c| pantry.has(&c.id) && !pantry.drawn(&c.id));
             let shown = shown.filter(|c| !self.failed.contains(&c.id)).cloned();
@@ -654,6 +668,10 @@ impl Panel {
         }
         self.current = Some(order.clone());
         self.dry = None;
+        let taste = self.taste.clone();
+        // A bare shelf takes what is decent. A stocked one can hold out for better.
+        let stocked = self.pantry.as_ref().map_or(0, Pantry::stocked);
+        let bar = if stocked < FIRST_FEW { DECENT } else { GOOD };
         self.start(ctx, move || {
             let watch = |key: &'static str, value: &Value| {
                 let _ = tx.send(News::Found(key, value.clone()));
@@ -667,6 +685,7 @@ impl Panel {
                 watch: &watch,
                 stop: &stop,
                 warm: true,
+                taste: &taste,
                 ..Refinement::new(&model, port, &locale)
             };
             let mut dealt = None;
@@ -682,7 +701,7 @@ impl Panel {
                 Order::Ahead(session, filter, taken) => session
                     .upcoming(filter, |c| c.is_seed() && !taken.contains(&c.id))
                     .ok_or_else(|| DRY.to_owned())
-                    .and_then(|card| local::refine(&deal(card), with, stage)),
+                    .and_then(|card| local::refine(&deal(card), Refinement { bar, ..with }, stage)),
                 Order::Own(idea, filter) => {
                     let with = Refinement {
                         asked: idea,
@@ -1133,6 +1152,13 @@ mod tests {
             Err(local::STOPPED.into()),
         );
         assert!(panel.misses == 0 && panel.failed.is_empty());
+        // Dropping a weak one is the bar at work and not a miss.
+        let weak = Some(Box::new(session.current.clone()));
+        deliver(
+            &mut panel,
+            Reply::Written(ahead(), weak, Err(local::WEAK.into())),
+        );
+        assert!(panel.misses == 0 && panel.failed.remove(&session.current.id));
         deliver(&mut panel, Reply::Written(ahead(), None, Err(DRY.into())));
         assert_eq!(panel.dry, Some(Filter::default()));
         for _ in 0..PATIENCE {
@@ -1177,6 +1203,14 @@ mod tests {
             ideate::fidelity::brief(&session.current, saved.as_ref())
         );
         assert!(saved.is_some(), "{:?}", panel.failure);
+        // Then by itself, until something clears the bar.
+        while panel.pantry.as_ref().unwrap().stocked() < 2 && std::time::Instant::now() < until {
+            panel.advance(&ctx, &session, &filter, None, true);
+            panel.poll(&ctx);
+            std::thread::sleep(std::time::Duration::from_millis(50));
+        }
+        println!("Dropped {} on the way to a second", panel.failed.len());
+        assert!(panel.on() && panel.pantry.as_ref().unwrap().stocked() == 2);
         std::fs::remove_dir_all(dir).unwrap();
     }
 }

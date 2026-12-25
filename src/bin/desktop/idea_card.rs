@@ -62,7 +62,7 @@ pub(super) fn top(ui: &mut Ui, card: &Card, sheet: &Sheet, large: bool) {
         ui.weak(format!(
             "{}   /   {}",
             display_name(&card.platform),
-            display_name(&card.language)
+            display_name(&card.built(Some(&sheet.saved)).language)
         ));
         if card.shiny {
             shiny(ui);

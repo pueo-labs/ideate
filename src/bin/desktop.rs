@@ -786,7 +786,8 @@ fn shiny(ui: &mut Ui) {
     tag(ui, "Shiny");
 }
 
-fn details(ui: &mut Ui, card: &Card) {
+fn details(ui: &mut Ui, card: &Card, saved: Option<&serde_json::Value>) {
+    let card = &card.built(saved);
     let short = card.is_seed();
     if !short && !card.lens.trim().is_empty() {
         ui.strong("Creative lens");
@@ -804,6 +805,12 @@ fn details(ui: &mut Ui, card: &Card) {
         }
         ui.strong(heading);
         ui.label(text);
+    }
+    if let Some(why) = saved.and_then(|s| s["build"]["why"].as_str())
+        && !why.is_empty()
+    {
+        ui.strong(format!("Why {}", display_name(&card.language)));
+        ui.label(why);
     }
     ui.strong(format!("Requirements and tradeoffs · {}", card.route.id));
     for note in card.route.requires.iter().chain(&card.route.limits) {
@@ -880,7 +887,7 @@ fn pitch(ui: &mut Ui, card: &Card, compact: bool) {
         if !compact {
             ui.add_space(20.);
         } else if show_more(ui, ("build", &card.id), "Build details and sources") {
-            details(ui, card);
+            details(ui, card, None);
         }
         return;
     }
@@ -891,7 +898,7 @@ fn pitch(ui: &mut Ui, card: &Card, compact: bool) {
         if !compact {
             ui.add_space(20.);
         } else if show_more(ui, ("build", &card.id), "Build details and sources") {
-            details(ui, card);
+            details(ui, card, None);
         }
         return;
     }
@@ -909,7 +916,7 @@ fn pitch(ui: &mut Ui, card: &Card, compact: bool) {
         ui.add_space(20.);
     }
     if compact && show_more(ui, ("build", &card.id), "Build details and sources") {
-        details(ui, card);
+        details(ui, card, None);
     }
 }
 
@@ -2475,7 +2482,7 @@ impl Desktop {
             }
             ui.add_space(14.);
             if show_more(ui, ("build", &card.id), "Build details and sources") {
-                details(ui, card);
+                details(ui, card, self.preview.value.as_ref());
             }
         });
         #[cfg(feature = "local-ai")]
@@ -3139,7 +3146,7 @@ mod tests {
                         assert!(contrast(v.hyperlink_color, bg) >= 4.5);
                         assert!(contrast(v.weak_text_color(), bg) >= 4.5);
                     }
-                    details(ui, &app.session.current);
+                    details(ui, &app.session.current, None);
                 })
                 .textures_delta
                 .clear();

@@ -2,6 +2,14 @@
 
 [Overview](../README.md) | [Roadmap](../ROADMAP.md) | [Hosted runs](https://github.com/pueo-labs/ideate/actions/workflows/ci.yml)
 
+## Twenty ideas and a fair judge on 2026-12-25
+
+- The old judge gave its best mark to whichever pitch it read last in 10 of 12 readings. Marked one at a time, the same winner came out in 9 of 10 tables read in both orders. [Method and numbers](research/workshop.md)
+- qwen3.8:27b compared winners for 19 cards without knowing which version made them. The new workshop won 13, the old one won 1, and 5 changed with the order.
+- Two games that were dealt visual novel tools finished as a puzzle game on Godot and a typing game on Phaser.
+- The desktop workshop finished one card and then a second by itself in 91 seconds against a local Ollama server.
+- The learned taste has only been tested with made-up likes.
+
 ## Working ahead, pictures and talking back on 2026-12-25
 
 - The desktop app cooked on its own for six minutes in an isolated folder with gemma4:26b on an RTX 4090. It finished ten ideas with pictures. Sorting, liking, the project panel and Collection were stepped through by a script with screenshots.
