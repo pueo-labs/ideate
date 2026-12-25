@@ -20,6 +20,10 @@ The library and both binaries share one generator and local state model. All app
 | [connect.rs](../src/connect.rs) | Finds or starts a local model server and picks a model |
 | [audit.rs](../src/audit.rs) | Measures repeats and broken sentences over long sessions |
 | [fidelity.rs](../src/fidelity.rs) | Checks model notes against the card they were written for |
+| [pantry.rs](../src/pantry.rs) | The shelf of finished ideas, as plain files in the previews folder |
+| [studio.rs](../src/studio.rs) | Downloads, checks, starts and stops the image program |
+| [projects.rs](../src/projects.rs) | Turns an idea into a local Git repository |
+| [local_panel.rs](../src/bin/desktop/local_panel.rs) | Decides which one job the models do next |
 | [local.rs](../src/local.rs) | Opt-in loopback assistance, optional HTTPS reads of catalog sources and local image requests |
 
 ## Replay contract
@@ -36,6 +40,6 @@ Random access replays at most one ten-card block. Rarity uses a separate stream.
 
 New profiles use Documents/Ideate under the user home. Existing .ideate directories take priority. IDEATE_HOME overrides both. Use that override for a redirected Documents folder or a local-only location. Projects stores validated card receipts without absolute repository paths. A decision prepares a new snapshot, acquires a file lock, checks the previous revision, syncs a temporary file and renames it before committing the in-memory change. A competing writer gets a conflict. Invalid JSON is preserved and reported. The snapshot limit is 64 MiB. Collection > Backups and the CLI export a portable JSON array of likes. Import replays all receipts before committing, skips existing IDs and records a single undo decision. Project history, settings, previews and the active deck stay separate. This does not synchronize concurrent edits across devices.
 
-Raw batch files are separate from Collection. [Batch format](models.md) uses checksummed chunks and hard links for no-overwrite publication. The UI reads the selected card and optional preview. Model results remain separate and unverified. Never execute card contents. Only explicit `init` runs Git, and only for a new local folder. A skill, uploaded content or an MCP call cannot itself authorize remote writes, installations or spend.
+Raw batch files are separate from Collection. [Batch format](models.md) uses checksummed chunks and hard links for no-overwrite publication. The UI reads the selected card and optional preview. Model results remain separate and unverified. Never execute card contents. Only explicit `init` or **Start this project** runs Git, and only for a new local folder. A skill, uploaded content or an MCP call cannot itself authorize remote writes, installations or spend.
 
 Exit 0 means success, 3 means no compatible route, and 2 covers other CLI errors. A hunt reaching its budget is a successful query with a limit reason. The MCP server has no build, publish, model or write tool.

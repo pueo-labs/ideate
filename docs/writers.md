@@ -2,7 +2,7 @@
 
 [Overview](../README.md) | [Discovery](discovery.md) | [Roadmap](../ROADMAP.md)
 
-All four writers are included in the Rust desktop build. Choose one in Settings or turn them off. The original design sheet below shows the characters side by side. [Current native screen](screenshots/native-writers.png).
+All four writers are included in the Rust desktop build. Choose one in Settings or turn them off. The original design sheet below shows the characters side by side. [Current native screen](screenshots/workshop.png).
 
 ![Four pixel writers pitching their ideas. Glitch is a cream CRT robot, Sterling is a gray-haired man in a suit, Morse is an owl with round spectacles and Riff is a landscape painter showing a miniature sunset.](screenshots/writers-draft.png)
 

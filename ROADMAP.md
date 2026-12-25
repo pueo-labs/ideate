@@ -17,13 +17,16 @@ A card is now raw material: what kind of thing to make, and two concepts that do
 - **Done:** filters for what an idea is for, and for whether it runs locally or in the cloud. Each one narrows the lists to things that suit it.
 - **Next:** more concepts, and cut the ones that keep making dull pairs.
 
-## 3. A workshop turns it into a product · partly on main
+## 3. A workshop turns it into a product · on main
 
-- **Done:** one switch finds a local server on any port, starts Ollama if it has to, picks an installed model and reconnects next time.
-- **Done:** a local model researches the concepts, makes four pitches, argues, picks one and writes it up as a full product under the card. The losing pitches are kept.
+- **Done:** one switch finds a local server on any port, starts Ollama if it has to, picks a model that fits and reconnects next time.
+- **Done:** four writers research, pitch, argue and write up a full product with a picture of it, always in the same layout.
+- **Done:** they work ahead while the app is open, take your own ideas, and change an idea when you talk to them.
+- **Done:** an idea becomes a local project folder with its research in it.
 - **Next:** services and tools still come out weaker than games.
+- **Next:** talk to them out loud. Speech to text goes into the same box, and each writer gets a voice. It has to be local, small and native like the rest.
 - **Next:** a blind comparison by a person who did not write the prompts, and a check on macOS and Linux.
-- **Done when** readers prefer a card with notes to one without.
+- **Done when** readers prefer a finished idea to the raw card.
 
 ## 4. AI helps write the offline deck
 
@@ -55,7 +58,7 @@ Take three cards to working prototypes and write down what the card got wrong. T
 | Desktop app [#5](https://github.com/pueo-labs/ideate/issues/5) | Signing, packaging and assistive technology |
 | Languages [#12](https://github.com/pueo-labs/ideate/issues/12) | Reviewed translations, fonts and right-to-left text |
 | Appearance [#13](https://github.com/pueo-labs/ideate/issues/13) | Contrast and theme changes on each system |
-| Local AI [#9](https://github.com/pueo-labs/ideate/issues/9) | More models, timeouts and image quality |
+| Local AI [#9](https://github.com/pueo-labs/ideate/issues/9) | More models, cards from AMD and Intel, and image quality |
 
 ## Later, native mobile [#14](https://github.com/pueo-labs/ideate/issues/14)
 

@@ -12,13 +12,9 @@ Ideate deals you ingredients for games, apps, services and gadgets, one card at 
 
 Peanut butter and jelly has been done. This is peanut butter and ants. A card is not the idea, it is where to start looking.
 
-If you have a local model, one switch puts a small **workshop** on it. It reads up on both concepts, makes four pitches, argues over them and writes up the winner as a whole product. From *waiting in line × hibernation*, gemma4:26b came up with this.
+If your computer can run a local model, one switch puts four **writers** to work. They read up on both concepts, pitch, argue, write up the winner as a whole product and draw what it could look like. While Ideate is open they keep going, so the next finished idea is already waiting when you turn one down.
 
-> **Frozen Paths.** This is a resource management strategy game for people who like slow, thoughtful planning. The unique part is that your units physically change the map. When you hibernate workers to survive the cold, they turn into permanent, frozen terrain that alters how you move next season.
-
-The same card gave a different game on another run, shown here.
-
-![Ideate showing the card Waiting in line × hibernation, with the workshop's game Slow Breath written up underneath](docs/screenshots/native-writers.png)
+![The workshop: four pixel-art writers around a steaming pot, working on the next idea](docs/screenshots/workshop.png)
 
 ## Install the latest release
 
@@ -76,22 +72,33 @@ The interface and decks are in English. [Languages](docs/research/languages.md) 
 
 ## Turn AI on
 
-Click **Turn AI on**. Ideate finds [Ollama](https://ollama.com) or llama.cpp on whatever port it is using, starts Ollama if it is installed but not running, and picks a model you already have. It remembers the choice next time. If something is missing, it says what, offers to download a starter model, and can copy a request for an AI assistant to sort it out with you.
+Click **Turn AI on**. Ideate finds [Ollama](https://ollama.com) or llama.cpp on whatever port it is using, starts Ollama if it is installed but not running, and picks a model you already have. If you have none, it suggests one that fits your graphics memory. If something is missing, it says what, and can copy a request for an AI assistant to sort it out with you.
 
-The card always comes first, and it never changes. The workshop's version appears below it with a name, how it plays or works from start to finish, the full product, why it would last, the biggest risk and what to build first. The three pitches that lost are listed too, in case you like one of them better.
+![The top of a finished card. Chain Shift, a cycling game that grew out of bicycles and islands that disappear, with a drawn screenshot](docs/screenshots/finished-idea.png)
 
-It takes about 20 seconds a card with gemma4:26b on an RTX 4090. Results vary. Games come out strongest, and services sometimes drift toward something ordinary. Plain rules catch filler, repair it or take it out, but they cannot tell a good idea from a bad one.
+- **Every finished idea has the same layout.** A name, a picture of the product itself, who it's for, how it works, what's in it, the full version, what already exists, the biggest risk and what to build first.
+- **They work ahead.** Up to 420 finished ideas wait on the shelf. This keeps your graphics card busy, so there is a **Take a break** button.
+- **Sort raw concepts** shows only the pairs. The ones you like get cooked first.
+- **Bring your own idea.** Type it on the first screen and it goes through the same workshop.
+- **Talk to whoever pitched it.** Ask a question or say what to change. They answer, rewrite the idea and can go one step back. You can also have them build a pitch that lost.
+- **Copy brief** copies everything there is about the card, so the whole write-up once there is one.
 
-Everything runs on your own computer unless you ask it to check documentation online, and it never falls back to a paid service. [Models, setup and image previews](docs/models.md)
+Pictures need a separate download of 5.2 GB, offered under the AI button. Without it you still get everything else.
+
+A card takes about 25 seconds with gemma4:26b on an RTX 4090. Results vary. Games come out strongest, and services sometimes drift toward something ordinary. Plain rules catch filler, repair it or take it out, but they cannot tell a good idea from a bad one. Nothing a model writes has been checked by anyone.
+
+Everything runs on your own computer unless you ask it to check documentation online, and it never falls back to a paid service. [Models, sizes and pictures](docs/models.md)
 
 ## Build the one you like
+
+In the app, **Start this project** makes a folder with the write-up, the research, the picture and a new local Git repository, and gives you a first prompt for a coding agent. In a terminal:
 
 ```sh
 ideate brief --seed 42 --index 0 --format json > idea.json
 ideate init --idea idea.json --path my-new-project
 ```
 
-This creates a new local Git repository with the card, a README and a research plan. It pushes nothing and installs nothing. **Copy brief** puts the ingredients and the workshop steps on your clipboard, ready to paste into any assistant. The [portable skill](skills/ideate/SKILL.md) tells a coding agent how to build from it or leave checked notes under it, and a read-only MCP server lets one deal cards. Work with specific agents is [still being tested](docs/harness-adapters.md).
+It pushes nothing and installs nothing. The [portable skill](skills/ideate/SKILL.md) tells a coding agent how to build from it or leave checked notes under it, and a read-only MCP server lets one deal cards. Work with specific agents is [still being tested](docs/harness-adapters.md).
 
 ## Build from source
 

@@ -1,12 +1,146 @@
 //! Historical project starts. Store the idea receipt only, never a machine-specific path.
 use crate::Card;
+use serde_json::Value;
 use std::{
     fs,
     io::{Read, Write},
     path::Path,
+    process::{Command, Stdio},
 };
 
-pub(crate) fn record(root: &Path, card: &Card) -> Result<(), String> {
+/// A folder name for a finished idea.
+pub fn slug(name: &str) -> String {
+    let plain: String = name
+        .to_lowercase()
+        .chars()
+        .map(|c| if c.is_alphanumeric() { c } else { ' ' })
+        .collect();
+    let slug = plain.split_whitespace().collect::<Vec<_>>().join("-");
+    let slug: String = slug.chars().take(48).collect();
+    if slug.is_empty() {
+        "new-idea".into()
+    } else {
+        slug.trim_end_matches('-').into()
+    }
+}
+
+/// Turn a card into a local Git repository. A finished idea brings its write-up, its research
+/// and its picture along. Returns a remark when only the bookkeeping failed.
+pub fn start(
+    dir: &Path,
+    card: &Card,
+    saved: Option<&Value>,
+    picture: Option<&Path>,
+) -> Result<Option<String>, String> {
+    card.validate()?;
+    let text = |e: std::io::Error| e.to_string();
+    if let Some(parent) = dir.parent() {
+        fs::create_dir_all(parent).map_err(text)?;
+    }
+    fs::create_dir(dir).map_err(|e| match e.kind() {
+        std::io::ErrorKind::AlreadyExists => {
+            "That folder already exists. Choose another name.".into()
+        }
+        _ => e.to_string(),
+    })?;
+    let receipt = serde_json::to_vec(card).map_err(err)?;
+    fs::write(dir.join("idea.json"), receipt).map_err(text)?;
+    let mut readme = crate::fidelity::brief(card, saved);
+    if let Some(picture) = picture.filter(|p| p.is_file()) {
+        fs::copy(picture, dir.join("concept.png")).map_err(text)?;
+        if let Some(end) = readme.find("\n\n") {
+            readme.insert_str(end, "\n\n![Concept art](concept.png)");
+        }
+    }
+    fs::write(dir.join("README.md"), readme).map_err(text)?;
+    fs::write(dir.join("RESEARCH.md"), research(card, saved)).map_err(text)?;
+    let status = quietly("git")
+        .current_dir(dir)
+        .args(["init", "--quiet"])
+        .status()
+        .map_err(|e| format!("The files are ready, but Git did not start. {e}"))?;
+    if !status.success() {
+        return Err("Files created but Git initialization failed".into());
+    }
+    Ok(crate::home()
+        .and_then(|root| record(&root, card))
+        .err()
+        .map(|e| format!("Could not record the project in Hall of Fame. {e}")))
+}
+
+/// Show a folder in the system's file manager.
+pub fn reveal(dir: &Path) -> Result<(), String> {
+    let program = if cfg!(windows) {
+        "explorer"
+    } else if cfg!(target_os = "macos") {
+        "open"
+    } else {
+        "xdg-open"
+    };
+    if !dir.is_dir() {
+        return Err("That folder is gone".into());
+    }
+    let opened = Command::new(program).arg(dir).spawn();
+    opened.map(drop).map_err(|e| e.to_string())
+}
+/// Run a system tool without flashing a console window.
+pub(crate) fn quietly(program: impl AsRef<std::ffi::OsStr>) -> Command {
+    let mut command = Command::new(program);
+    command.stdin(Stdio::null()).stderr(Stdio::null());
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        command.creation_flags(CREATE_NO_WINDOW);
+    }
+    command
+}
+
+fn research(card: &Card, saved: Option<&Value>) -> String {
+    let mut out = format!("# Research for {}\n\n", card.title);
+    if !card.why.is_empty() {
+        out.push_str(&format!("Preserve this interaction: {}\n\n", card.why));
+    }
+    out.push_str("Before building, check current supported versions, target hardware, costs, licensing and alternatives. Record dates and source links.\n\n");
+    let work = saved.map_or(&Value::Null, |s| &s["workshop"]);
+    let list = |key: &str| work[key].as_array().into_iter().flatten();
+    if work["study"].is_array() {
+        out.push_str("## What the workshop knew\n\nA model recalled this without looking it up. Check anything the design depends on.\n\n");
+    }
+    for row in list("study") {
+        out.push_str(&format!("### {}\n\n", line(&row["concept"])));
+        for (label, key) in [
+            ("How it works", "how_it_works"),
+            ("Surprises", "surprises"),
+            ("What people want", "wants"),
+        ] {
+            out.push_str(&format!("{label}. {}\n\n", line(&row[key])));
+        }
+    }
+    if work["pitches"].is_array() {
+        out.push_str("## What was pitched\n\n");
+    }
+    for (n, row) in list("pitches").enumerate() {
+        let doubt = &work["verdict"]["doubts"][n];
+        out.push_str(&format!(
+            "### {}\n\n{}\n\nDoubt. {}\n\n",
+            line(&row["title"]),
+            line(&row["idea"]),
+            line(&doubt["doubt"])
+        ));
+    }
+    out.push_str(&format!(
+        "## Official sources\n\n{}\n\n## First experiment\n\n{}\n",
+        card.route.sources.join("\n\n"),
+        card.test
+    ));
+    out
+}
+fn line(value: &Value) -> &str {
+    value.as_str().unwrap_or("Nothing noted.").trim()
+}
+
+fn record(root: &Path, card: &Card) -> Result<(), String> {
     card.validate()?;
     let dir = root.join("projects");
     fs::create_dir_all(&dir).map_err(err)?;
@@ -74,4 +208,42 @@ pub fn list(root: &Path) -> Result<Vec<Card>, String> {
     }
     cards.sort_by(|a, b| (&a.title, &a.id).cmp(&(&b.title, &b.id)));
     Ok(cards)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn a_finished_idea_becomes_a_repository_with_everything_in_it() {
+        assert_eq!(slug("Good Boy: Tax & Dogs!"), "good-boy-tax-dogs");
+        assert_eq!(slug("..\\.."), "new-idea");
+        let card = crate::Deck::new(Default::default(), 9).unwrap().at(0);
+        let saved = json!({"model":"small","asked":"dogs","notes":{"name":"Good Boy"},
+            "text":"Good Boy · It sniffs.\n\nWhat's in it · Nose: Finds paper.\nTail: Wags.",
+            "workshop":{"study":[{"concept":"dogs","how_it_works":"They sniff."}],
+                "pitches":[{"title":"Good Boy","idea":"Sniffs."}],"verdict":{"doubts":[]}}});
+        let brief = crate::fidelity::brief(&card, Some(&saved));
+        assert!(
+            brief.starts_with("# Good Boy\n\nIt sniffs.\n\n## What's in it\n\n- **Nose.** Finds")
+        );
+        assert!(brief.contains("What was asked for\n\ndogs"));
+        assert!(
+            brief.contains("\n## Platform\n\n### Before you build"),
+            "{brief}"
+        );
+        assert!(
+            !brief.contains(&card.title),
+            "an own idea has no ingredients"
+        );
+        let mut dealt = saved.clone();
+        dealt["asked"] = json!("");
+        let brief = crate::fidelity::brief(&card, Some(&dealt));
+        assert!(brief.contains(&format!("\n## {}", card.title)) && !brief.contains("Workshop\n"));
+        assert_eq!(crate::fidelity::brief(&card, None), card.markdown());
+        let notes = research(&card, Some(&saved));
+        assert!(notes.contains("### dogs\n\nHow it works. They sniff."));
+        assert!(!research(&card, None).contains("workshop knew"));
+    }
 }

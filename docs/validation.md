@@ -2,6 +2,16 @@
 
 [Overview](../README.md) | [Roadmap](../ROADMAP.md) | [Hosted runs](https://github.com/pueo-labs/ideate/actions/workflows/ci.yml)
 
+## Working ahead, pictures and talking back on 2026-12-25
+
+- The desktop app cooked on its own for six minutes in an isolated folder with gemma4:26b on an RTX 4090. It finished ten ideas with pictures. Sorting, liking, the project panel and Collection were stepped through by a script with screenshots.
+- An idea typed in by hand came back as a finished card in about 35 seconds. One request to a writer changed it everywhere, including the name.
+- Every file of the image download was fetched once and matched its SHA-256 sum. The picture program has only been run on Windows with an NVIDIA card.
+- Four smaller models went through the workshop with two or three cards each. [Results](models.md#which-model-for-which-computer). Two of them returned the example from the prompt as if it were the idea. Such answers are now detected and asked for again without the example.
+- Ideate now sets how much text Ollama keeps in mind. Before, graphics cards under 24 GB got Ollama's shorter default, which can cut off a long prompt.
+- 60 new cards validate against the [card schema](../schema/card-v1.json). `ideate audit` with 200 cards found no writing problems.
+- Windows, all features: 112 tests. Without default features: 61. Formatting and lint are clean. Line coverage is 83.2%.
+
 ## Concept cards and the workshop on 2026-12-24
 
 - `ideate audit` with 100 cards and three seeds per filter found no repeats and no writing problems.
@@ -86,4 +96,4 @@ The engine first chooses a compatible idea and platform. With no platform filter
 
 ## Known limits
 
-Use the CLI for overnight batch creation and repository initialization. A first slice describes observable behavior to implement. Ideate itself does not create a finished product automatically. Filter coverage is finite and requirements outside the catalog still need research. UI strings and standard cards are English. Terminal layouts, accessibility and text shaping need hardware and language-specific review. Checksum files protect against corrupt downloads. They are not independent publisher signatures.
+Use the CLI for overnight batch creation. A first slice describes observable behavior to implement. Ideate itself does not create a finished product automatically. Filter coverage is finite and requirements outside the catalog still need research. UI strings and standard cards are English. Terminal layouts, accessibility and text shaping need hardware and language-specific review. Checksum files protect against corrupt downloads. They are not independent publisher signatures.

@@ -2,7 +2,7 @@
 //!
 //! Only programs known to serve local models are looked up, and only on this computer.
 //! Nothing here runs until somebody turns AI on, and nothing is downloaded unasked.
-use crate::local;
+use crate::{local, projects::quietly};
 use serde_json::{Value, json};
 use std::{
     collections::BTreeSet,
@@ -10,17 +10,87 @@ use std::{
     io::{BufRead, BufReader},
     net::{Ipv4Addr, TcpListener},
     path::PathBuf,
-    process::{Child, Command, Stdio},
+    process::{Child, Stdio},
     sync::Mutex,
     time::{Duration, Instant},
 };
 
 const USUAL_PORT: u16 = 11434;
-/// Offered when Ollama has nothing installed. Small enough for an ordinary computer.
-pub const STARTER: &str = "gemma4:e4b";
-pub const STARTER_SIZE: &str = "about 9.5 GB";
+/// A model worth downloading, for a computer with at least this much graphics memory in GB.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Pick {
+    pub memory: u32,
+    pub model: &'static str,
+    pub size: &'static str,
+}
+/// Largest first. Sizes are downloads from ollama.com, checked 2026-12-24. Each leaves room for
+/// what a workshop needs to keep in mind.
+pub const PICKS: [Pick; 5] = [
+    Pick {
+        memory: 40,
+        model: "qwen4:35b-a3b",
+        size: "37 GB",
+    },
+    Pick {
+        memory: 20,
+        model: "gemma4:26b",
+        size: "16 GB",
+    },
+    Pick {
+        memory: 11,
+        model: "gemma4:12b",
+        size: "7.7 GB",
+    },
+    Pick {
+        memory: 7,
+        model: "qwen3.5:9b",
+        size: "6.6 GB",
+    },
+    Pick {
+        memory: 0,
+        model: "qwen3.5:4b",
+        size: "3.3 GB",
+    },
+];
+/// What to offer somebody who has nothing installed.
+pub fn pick(memory: Option<u32>) -> Pick {
+    let memory = memory.unwrap_or(8);
+    *PICKS
+        .iter()
+        .find(|p| memory >= p.memory)
+        .unwrap_or(&PICKS[PICKS.len() - 1])
+}
+/// Graphics memory in GB, if the system says. Apple shares one pool, and part of it stays free.
+pub fn memory() -> Option<u32> {
+    if cfg!(target_os = "macos") {
+        let bytes: u64 = output("sysctl", &["-n", "hw.memsize"])
+            .trim()
+            .parse()
+            .ok()?;
+        return u32::try_from((bytes >> 30) * 2 / 3).ok();
+    }
+    let list = output(
+        "nvidia-smi",
+        &["--query-gpu=memory.total", "--format=csv,noheader,nounits"],
+    );
+    largest(&list)
+}
+/// The biggest card counts. A 24 GB card reports slightly less than that.
+fn largest(list: &str) -> Option<u32> {
+    list.lines()
+        .filter_map(|l| l.trim().parse::<u32>().ok())
+        .max()
+        .map(|mb| mb.div_ceil(1024))
+}
 /// Models that wrote usable notes in `evals`, best first.
-const PROVEN: [&str; 4] = ["gemma4:26b", "qwen3.8:27b", "gemma4:e4b", "gemma4"];
+const PROVEN: [&str; 6] = [
+    "gemma4:26b",
+    "qwen3.8:27b",
+    "gemma4:12b",
+    "qwen3.5:9b",
+    "gemma4:e4b",
+    "gemma4",
+];
 /// Models built for some other job.
 const UNSUITABLE: [&str; 10] = [
     "embed", "guard", "coder", "code", "ocr", "rerank", "minilm", "bge", "math", "base",
@@ -45,17 +115,19 @@ impl Trouble {
     pub fn next_step(&self) -> String {
         match self {
             Self::NotInstalled => "Install Ollama from ollama.com/download, then turn AI on again. Ideate handles the rest.".into(),
-            Self::NoModels { .. } => format!("Ollama is running but has no model that can write. Download {STARTER} to start. It needs {STARTER_SIZE} of space."),
+            Self::NoModels { .. } => "Ollama is running but has no model that can write. Download one to start.".into(),
             Self::WouldNotStart(why) => format!("Ollama is installed but did not start. Open the Ollama app and turn AI on again. {why}"),
         }
     }
     /// Something to paste into an assistant that can run commands. It names no paths or people.
     pub fn help_prompt(&self) -> String {
         format!(
-            "Help me connect a local model to Ideate, an offline idea generator.\nComputer: {} {}\nWhat Ideate found: {}\nWhat it needs: Ollama or llama.cpp answering on 127.0.0.1, on any port, with at least one model that writes text. {STARTER} is a good first one, {STARTER_SIZE}.\nIdeate looks at OLLAMA_HOST, then at ports opened by ollama or llama-server, then at {USUAL_PORT}. If something else holds that port, Ollama can use another through OLLAMA_HOST.\nCheck with `ideate models`. Keep the server on 127.0.0.1, ask me before downloading anything, and do not change reserved ports or firewall rules.",
+            "Help me connect a local model to Ideate, an offline idea generator.\nComputer: {} {}\nWhat Ideate found: {}\nWhat it needs: Ollama or llama.cpp answering on 127.0.0.1, on any port, with at least one model that writes text. {} is a good first one here, {}.\nIdeate looks at OLLAMA_HOST, then at ports opened by ollama or llama-server, then at {USUAL_PORT}. If something else holds that port, Ollama can use another through OLLAMA_HOST.\nCheck with `ideate models`. Keep the server on 127.0.0.1, ask me before downloading anything, and do not change reserved ports or firewall rules.",
             env::consts::OS,
             env::consts::ARCH,
-            self.next_step()
+            self.next_step(),
+            pick(memory()).model,
+            pick(memory()).size
         )
     }
 }
@@ -65,18 +137,6 @@ impl std::fmt::Display for Trouble {
     }
 }
 
-/// Run a system tool without flashing a console window.
-fn quietly(program: impl AsRef<std::ffi::OsStr>) -> Command {
-    let mut command = Command::new(program);
-    command.stdin(Stdio::null()).stderr(Stdio::null());
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-        command.creation_flags(CREATE_NO_WINDOW);
-    }
-    command
-}
 fn output(program: &str, args: &[&str]) -> String {
     quietly(program)
         .args(args)

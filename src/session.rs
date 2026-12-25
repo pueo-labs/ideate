@@ -41,6 +41,8 @@ impl Seen {
 /// Fewer than the thinnest filter offers, so there is always something left to deal.
 const RECENT: usize = 30;
 const LOOK_AHEAD: u64 = 40;
+/// More than the shelf holds, so there is always another card to work on.
+const AHEAD: usize = 700;
 /// Cards to look through for "More like this".
 const SEARCH: u64 = 400;
 
@@ -294,6 +296,15 @@ impl Session {
         self.decide_filtered(keep, filter)
     }
     pub fn decide_filtered(&mut self, keep: bool, filter: Filter) -> Result<(), String> {
+        self.decide_to(keep, filter, None)
+    }
+    /// Decide, then go to a card that is already finished instead of the next in the deck.
+    pub fn decide_to(
+        &mut self,
+        keep: bool,
+        filter: Filter,
+        ready: Option<Card>,
+    ) -> Result<(), String> {
         let mut next = self.clone();
         let added = keep && !self.saved.iter().any(|c| c.id == self.current.id);
         if added {
@@ -307,8 +318,46 @@ impl Session {
         next.filter = filter;
         next.leave();
         let start = self.current.index.checked_add(1).ok_or("End of deck")?;
-        next.current = next.fresh(&Deck::new(next.filter.clone(), seed)?, start);
+        next.current = match ready {
+            Some(card) => {
+                card.validate()?;
+                next.filter = card.filter.clone();
+                card
+            }
+            None => next.fresh(&Deck::new(next.filter.clone(), seed)?, start),
+        };
         self.commit(next)
+    }
+    /// Put a finished card on screen without judging the one that was there.
+    pub fn show(&mut self, card: Card) -> Result<(), String> {
+        card.validate()?;
+        let mut next = self.clone();
+        next.filter = card.filter.clone();
+        next.current = card;
+        self.commit(next)
+    }
+    /// Look ahead for the first card nobody has dealt with, the way the deck would deal them.
+    pub fn upcoming(&self, filter: &Filter, open: impl Fn(&Card) -> bool) -> Option<Card> {
+        if open(&self.current) && self.current.filter == *filter {
+            return Some(self.current.clone());
+        }
+        let seed = u64::from_str_radix(&self.current.seed, 16).ok()?;
+        let deck = Deck::new(filter.clone(), seed).ok()?;
+        let mut ahead = Self {
+            saved: vec![],
+            undo: vec![],
+            path: None,
+            ..self.clone()
+        };
+        for _ in 0..AHEAD {
+            ahead.leave();
+            let start = ahead.current.index.checked_add(1)?;
+            ahead.current = ahead.fresh(&deck, start);
+            if open(&ahead.current) {
+                return Some(ahead.current);
+            }
+        }
+        None
     }
     pub fn keep_card(&mut self, card: Card) -> Result<(), String> {
         card.validate()?;

@@ -1,6 +1,6 @@
 use crate::{Card, Deck, Filter, Session, routes, session::seed_now};
 use serde_json::json;
-use std::{collections::BTreeMap, fs, path::Path, process::Command};
+use std::{collections::BTreeMap, path::Path};
 const HELP:&str="ideate roll | review | projects | routes | hunt | brief | collection | validate | init | mcp
 batch --path DIR --seed N --count 1000 --top 12    --era mixed|modern|retro --family grid
 curate --path DIR --model NAME:TAG --take 3 [--images N] [--locale TAG]
@@ -9,7 +9,8 @@ With local-ai: assist --idea CARD.json [--model NAME:TAG] [--port N] [--locale T
 --scope quick|complex --die d6|d20 --prefer FAMILY --favorites LIST --exclude LIST --tone grounded|twisted|wild --stack ID --capability TAG --start language|platform|stack|name|constraint
 --seed N --index N --count 1..100 --format text|markdown|json|jsonl
 audit [filters] --seed N --count 200 checks for repeats and broken sentences
-hunt --max-attempts N   brief|validate --idea CARD.json   init --idea CARD.json --path NEW_DIR
+hunt --max-attempts N   brief|validate --idea CARD.json   init --idea CARD.json --path NEW_DIR [--notes RESULT.json]
+assist --asking \"YOUR IDEA\" workshops your own idea    talk --idea CARD.json --notes RESULT.json --say TEXT asks for a change
 annotate --idea CARD.json --notes NOTES.json --author NAME adds checked notes to a card
 collection --format markdown | export --path NEW.json | import --path LIKES.json\nreview opens an interactive local session";
 fn json<T: serde::Serialize>(v: &T) -> Result<String, String> {
@@ -86,14 +87,16 @@ pub fn dispatch(args: &[String]) -> Result<String, String> {
             "max-attempts" => cmd == "hunt",
             "idea" => matches!(
                 cmd,
-                "validate" | "brief" | "init" | "assist" | "preview" | "annotate"
+                "validate" | "brief" | "init" | "assist" | "preview" | "annotate" | "talk"
             ),
-            "writer" => cmd == "assist",
+            "writer" | "asking" => cmd == "assist",
+            "say" => cmd == "talk",
             "research" => cmd == "assist" && opts[key] == "docs",
-            "notes" | "author" => cmd == "annotate",
-            "model" => matches!(cmd, "assist" | "curate"),
-            "locale" => matches!(cmd, "assist" | "curate" | "annotate"),
-            "port" => matches!(cmd, "assist" | "preview" | "curate" | "models"),
+            "notes" => matches!(cmd, "annotate" | "talk" | "init" | "brief"),
+            "author" => cmd == "annotate",
+            "model" => matches!(cmd, "assist" | "curate" | "talk"),
+            "locale" => matches!(cmd, "assist" | "curate" | "annotate" | "talk"),
+            "port" => matches!(cmd, "assist" | "preview" | "curate" | "models" | "talk"),
             "output" | "scene" => cmd == "preview",
             "path" => matches!(cmd, "init" | "batch" | "curate" | "import" | "export"),
             "format" => cmd != "review" && cmd != "init",
@@ -257,6 +260,32 @@ pub fn dispatch(args: &[String]) -> Result<String, String> {
         #[cfg(not(feature = "tui"))]
         return Err("Rebuild with the tui feature".into());
     }
+    #[cfg(feature = "local-ai")]
+    if cmd == "assist" && opts.contains_key("asking") {
+        if opts.contains_key("idea") {
+            return Err("Use --asking for your own idea or --idea for a card".into());
+        }
+        let (port, model) = find_model(get("port"), get("model"))?;
+        let with = crate::local::Refinement {
+            writer: get("writer"),
+            asked: get("asking"),
+            warm: true,
+            ..crate::local::Refinement::new(
+                &model,
+                port,
+                opts.get("locale").copied().unwrap_or("en"),
+            )
+        };
+        let card = crate::local::place(with.asked, &filter, with)?;
+        let with = crate::local::Refinement {
+            warm: false,
+            ..with
+        };
+        let result = crate::local::refine(&card, with, |_| {})?;
+        let mut result: serde_json::Value = serde_json::from_str(&result).map_err(err)?;
+        result["card"] = json!(card);
+        return json(&result);
+    }
     if opts.contains_key("idea") {
         if opts.keys().any(|k| {
             !matches!(
@@ -273,6 +302,7 @@ pub fn dispatch(args: &[String]) -> Result<String, String> {
                     | "writer"
                     | "notes"
                     | "author"
+                    | "say"
             )
         }) {
             return Err("A saved card already contains its constraints".into());
@@ -297,7 +327,22 @@ pub fn dispatch(args: &[String]) -> Result<String, String> {
             crate::fidelity::annotate(&dir, &card, &notes, get("author"), locale)?;
             return json(&json!({"saved": card.id}));
         }
-        if matches!(cmd, "assist" | "preview") {
+        #[cfg(feature = "local-ai")]
+        if cmd == "talk" {
+            if get("notes").is_empty() || get("say").is_empty() {
+                return Err("Supply --notes RESULT.json from assist, and --say TEXT".into());
+            }
+            let saved = crate::session::read_data(Path::new(get("notes")), 256 * 1024)?;
+            let saved = serde_json::from_slice(&saved).map_err(err)?;
+            let (port, model) = find_model(get("port"), get("model"))?;
+            let with = crate::local::Refinement::new(
+                &model,
+                port,
+                opts.get("locale").copied().unwrap_or("en"),
+            );
+            return crate::local::talk(&card, with, &saved, get("say"), |_| {});
+        }
+        if matches!(cmd, "assist" | "preview" | "talk") {
             #[cfg(feature = "local-ai")]
             {
                 let link = if cmd == "assist" && (get("port").is_empty() || get("model").is_empty())
@@ -314,11 +359,14 @@ pub fn dispatch(args: &[String]) -> Result<String, String> {
                     return crate::local::refine(
                         &card,
                         crate::local::Refinement {
-                            model: &model,
-                            port,
-                            locale: opts.get("locale").copied().unwrap_or("en"),
                             read_docs: opts.contains_key("research"),
                             writer: get("writer"),
+                            asked: get("asking"),
+                            ..crate::local::Refinement::new(
+                                &model,
+                                port,
+                                opts.get("locale").copied().unwrap_or("en"),
+                            )
                         },
                         |_| {},
                     );
@@ -328,7 +376,14 @@ pub fn dispatch(args: &[String]) -> Result<String, String> {
             #[cfg(not(feature = "local-ai"))]
             return Err("Rebuild with --features local-ai".into());
         }
-        return single(cmd, &card, fmt, get("path"));
+        let saved = match get("notes") {
+            "" => None,
+            path => {
+                let data = crate::session::read_data(Path::new(path), 256 * 1024)?;
+                Some(serde_json::from_slice(&data).map_err(err)?)
+            }
+        };
+        return single(cmd, &card, fmt, get("path"), saved.as_ref());
     }
     let deck = Deck::new(filter, seed)?;
     match cmd {
@@ -352,9 +407,11 @@ pub fn dispatch(args: &[String]) -> Result<String, String> {
             }
             render(&cards, fmt)
         }
-        "brief" => single(cmd, &deck.at(index), fmt, ""),
+        "brief" => single(cmd, &deck.at(index), fmt, "", None),
         "init" => Err("Select a card first with --idea CARD.json".into()),
-        "validate" | "assist" | "preview" | "annotate" => Err("Use --idea CARD.json".into()),
+        "validate" | "assist" | "preview" | "annotate" | "talk" => {
+            Err("Use --idea CARD.json".into())
+        }
         "hunt" => {
             let n = number("max-attempts", 12000)?;
             if !(1..=1_000_000).contains(&n) {
@@ -373,35 +430,26 @@ pub fn dispatch(args: &[String]) -> Result<String, String> {
 fn err(e: impl std::fmt::Display) -> String {
     e.to_string()
 }
-fn single(cmd: &str, card: &Card, fmt: &str, path: &str) -> Result<String, String> {
+fn single(
+    cmd: &str,
+    card: &Card,
+    fmt: &str,
+    path: &str,
+    saved: Option<&serde_json::Value>,
+) -> Result<String, String> {
     if cmd == "init" {
         if path.is_empty() {
             return Err("Supply --path NEW_DIR".into());
         }
-        let dir = Path::new(path);
-        fs::create_dir(dir).map_err(err)?;
-        fs::write(dir.join("idea.json"), json(card)?).map_err(err)?;
-        fs::write(dir.join("README.md"), card.markdown()).map_err(err)?;
-        fs::write(dir.join("RESEARCH.md"),format!("# Research plan for {}\n\nPreserve this interaction: {}\n\nBefore building, check current supported versions, target hardware, costs, licensing and alternatives. Record dates and source links.\n\n{}\n\nFirst experiment: {}\n",card.title,card.why,card.route.sources.join("\n\n"),card.test)).map_err(err)?;
-        let status = Command::new("git")
-            .current_dir(dir)
-            .args(["init", "--quiet"])
-            .status()
-            .map_err(err)?;
-        if !status.success() {
-            return Err("Files created but Git initialization failed".into());
-        }
         let mut result = format!("Initialized {path} locally");
-        if let Err(error) = crate::home().and_then(|root| crate::projects::record(&root, card)) {
-            result.push_str(&format!(
-                "\nCould not record the project in Hall of Fame. {error}"
-            ));
+        if let Some(remark) = crate::projects::start(Path::new(path), card, saved, None)? {
+            result.push_str(&format!("\n{remark}"));
         }
         return Ok(result);
     }
     if matches!(fmt, "json" | "jsonl") {
         json(card)
     } else {
-        Ok(card.markdown())
+        Ok(crate::fidelity::brief(card, saved))
     }
 }

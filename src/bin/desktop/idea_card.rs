@@ -1,0 +1,403 @@
+//! The finished idea, always laid out the same way: a name, a picture, how it works, what is in
+//! it, what could go wrong and where to start.
+use super::*;
+use ideate::fidelity::Notes;
+use serde_json::Value;
+
+/// What the workshop saved for a card.
+#[derive(Clone)]
+pub(super) struct Sheet {
+    pub notes: Notes,
+    pub saved: Value,
+}
+impl Sheet {
+    pub fn new(saved: Value) -> Option<Self> {
+        let notes: Notes = serde_json::from_value(saved["notes"].clone()).ok()?;
+        // Older notes explain a card. They do not replace it.
+        (!notes.name.trim().is_empty() && !notes.moment.is_empty()).then_some(Self { notes, saved })
+    }
+    /// Which of the four pitched it. Notes from somewhere else have no pitcher.
+    pub fn pitcher(&self) -> Option<usize> {
+        self.saved["workshop"]["pitches"].is_array().then(|| {
+            let pick = self.saved["workshop"]["verdict"]["pick"].as_u64();
+            (pick.unwrap_or(1).max(1) as usize - 1).min(3)
+        })
+    }
+    pub fn name(&self) -> &str {
+        self.notes.name.trim()
+    }
+    fn rows(&self, key: &str) -> impl Iterator<Item = &Value> {
+        self.saved["workshop"][key].as_array().into_iter().flatten()
+    }
+    pub fn asked(&self) -> &str {
+        self.saved["asked"].as_str().unwrap_or_default()
+    }
+}
+
+/// Something somebody asked for on the card.
+#[derive(Debug, PartialEq)]
+pub(super) enum Wish {
+    Say(String),
+    Back,
+    Instead(usize),
+    Redraw,
+}
+
+/// What the workshop is doing with this card right now.
+#[derive(Default)]
+pub(super) struct Bench<'a> {
+    pub stage: Option<&'a str>,
+    /// Why there is no picture yet, when one is coming.
+    pub art: Option<&'a str>,
+    /// Somebody is there to answer.
+    pub open: bool,
+}
+
+pub(super) const NAMES: [&str; 4] = ["Glitch", "Sterling", "Morse", "Riff"];
+
+/// Name, one line and where it came from.
+pub(super) fn top(ui: &mut Ui, card: &Card, sheet: &Sheet, large: bool) {
+    ui.horizontal_wrapped(|ui| {
+        tag(ui, &display_name(&card.kind));
+        ui.weak(format!(
+            "{}   /   {}",
+            display_name(&card.platform),
+            display_name(&card.language)
+        ));
+        if card.shiny {
+            shiny(ui);
+        }
+    });
+    ui.label(headline(ui, sheet.name(), if large { 42. } else { 24. }));
+    if !sheet.notes.tagline.is_empty() {
+        ui.label(RichText::new(&sheet.notes.tagline).size(if large { 20. } else { 15. }));
+    }
+    if sheet.asked().is_empty() {
+        ui.weak(format!("Grew out of {}", card.title.to_lowercase()));
+    } else {
+        ui.weak(format!("You asked for: {}", sheet.asked()));
+    }
+}
+
+fn section(ui: &mut Ui, title: &str, body: impl FnOnce(&mut Ui)) {
+    let accent = ui.visuals().hyperlink_color;
+    Frame::new()
+        .fill(ui.visuals().window_fill)
+        .stroke(ui.visuals().widgets.noninteractive.bg_stroke)
+        .corner_radius(12)
+        .inner_margin(16)
+        .show(ui, |ui| {
+            ui.set_min_width(ui.available_width());
+            ui.spacing_mut().item_spacing.y = 6.;
+            ui.label(
+                RichText::new(title.to_uppercase())
+                    .size(12.)
+                    .monospace()
+                    .color(accent),
+            );
+            body(ui);
+        });
+}
+fn note(ui: &mut Ui, title: &str, text: &str) {
+    if !text.is_empty() {
+        section(ui, title, |ui| {
+            ui.label(text);
+        });
+    }
+}
+/// Two notes next to each other when there is room, and below each other when there is not.
+fn pair(ui: &mut Ui, left: (&str, &str), right: (&str, &str)) {
+    let both = !left.1.is_empty() && !right.1.is_empty();
+    if both && ui.available_width() > 560. {
+        ui.columns(2, |sides| {
+            // Columns stretch every line to the edge, which is hard to read.
+            for (side, (title, text)) in sides.iter_mut().zip([left, right]) {
+                side.vertical(|ui| note(ui, title, text));
+            }
+        });
+    } else {
+        note(ui, left.0, left.1);
+        note(ui, right.0, right.1);
+    }
+}
+
+fn picture(ui: &mut Ui, image: Option<&egui::TextureHandle>, bench: &Bench) -> Option<Wish> {
+    let wide = ui.available_width();
+    let Some(image) = image else {
+        if let Some(why) = bench.art {
+            let size = vec2(wide, (wide / 3.).min(150.));
+            let (rect, _) = ui.allocate_exact_size(size, egui::Sense::hover());
+            ui.painter()
+                .rect_filled(rect, 12, ui.visuals().widgets.inactive.weak_bg_fill);
+            ui.painter().text(
+                rect.center(),
+                egui::Align2::CENTER_CENTER,
+                why,
+                egui::FontId::proportional(14.),
+                ui.visuals().weak_text_color(),
+            );
+        }
+        return None;
+    };
+    ui.add(
+        egui::Image::new(image)
+            .max_size(vec2(wide, 480.))
+            .corner_radius(14)
+            .alt_text("Concept art"),
+    );
+    ui.horizontal(|ui| {
+        ui.weak("What it could look like");
+        (bench.open && ui.add(quiet("Draw it again")).clicked()).then_some(Wish::Redraw)
+    })
+    .inner
+}
+
+/// Everything below the buttons.
+pub(super) fn body(
+    ui: &mut Ui,
+    card: &Card,
+    sheet: &Sheet,
+    image: Option<&egui::TextureHandle>,
+    bench: &Bench,
+    say: &mut String,
+) -> Option<Wish> {
+    let notes = &sheet.notes;
+    ui.spacing_mut().item_spacing.y = 10.;
+    // A tall phone screen leaves room for the pitch beside it.
+    let tall = image.is_some_and(|i| i.resolution_vec2().y > i.resolution_vec2().x);
+    let beside = tall && ui.available_width() > 560.;
+    let mut wish = None;
+    if beside {
+        ui.horizontal_top(|ui| {
+            ui.vertical(|ui| {
+                ui.set_width(320.);
+                wish = picture(ui, image, bench);
+            });
+            ui.add_space(12.);
+            ui.vertical(|ui| {
+                ui.label(RichText::new(&notes.moment).size(17.));
+                ui.add_space(4.);
+                note(ui, "Who it's for", &notes.who);
+                note(ui, "Why it lasts", &notes.hook);
+            });
+        });
+    } else {
+        wish = picture(ui, image, bench);
+        ui.label(RichText::new(&notes.moment).size(17.));
+    }
+    ui.add_space(4.);
+    let (plays, full) = match card.kind.as_str() {
+        "game" => ("How it plays", "The full game"),
+        "app" => ("How it works", "The full app"),
+        "service" => ("How it works", "The full service"),
+        _ => ("How it works", "The full version"),
+    };
+    if !beside {
+        pair(
+            ui,
+            ("Who it's for", &notes.who),
+            ("Why it lasts", &notes.hook),
+        );
+    }
+    note(ui, plays, &notes.example);
+    if !notes.parts.is_empty() {
+        section(ui, "What's in it", |ui| {
+            for part in notes.parts.lines() {
+                let (name, does) = part.split_once(": ").unwrap_or(("", part));
+                ui.horizontal_top(|ui| {
+                    ui.allocate_ui_with_layout(
+                        vec2(130., 18.),
+                        egui::Layout::top_down(egui::Align::Min),
+                        |ui| {
+                            ui.set_width(130.);
+                            ui.strong(name);
+                        },
+                    );
+                    ui.add(egui::Label::new(does).wrap());
+                });
+            }
+        });
+    }
+    note(ui, full, &notes.full);
+    note(ui, "Look and sound", &notes.look);
+    pair(
+        ui,
+        ("What's out there", &notes.rivals),
+        ("Where it came from", &notes.roots),
+    );
+    pair(
+        ui,
+        ("Biggest risk", &notes.risk),
+        ("Build this first", &notes.next),
+    );
+    if let Some(pitcher) = sheet.pitcher() {
+        wish = talk(ui, sheet, pitcher, bench, say).or(wish);
+        wish = others(ui, sheet, pitcher, bench).or(wish);
+        research(ui, card, sheet);
+    }
+    let author = sheet.saved["model"].as_str().unwrap_or("A local model");
+    ui.weak(format!("Written by {author}. Nobody has checked it yet."));
+    wish
+}
+
+fn talk(
+    ui: &mut Ui,
+    sheet: &Sheet,
+    pitcher: usize,
+    bench: &Bench,
+    say: &mut String,
+) -> Option<Wish> {
+    let name = NAMES[pitcher];
+    let mut wish = None;
+    section(ui, &format!("Talk to {name}"), |ui| {
+        let chat = sheet.saved["chat"].as_array();
+        if chat.is_none_or(Vec::is_empty) {
+            ui.weak(format!(
+                "{name} pitched this one. Ask a question, or say what you would change."
+            ));
+        }
+        for line in chat.into_iter().flatten() {
+            let said = |key: &str| line[key].as_str().unwrap_or_default();
+            ui.horizontal_wrapped(|ui| {
+                ui.weak("You");
+                ui.label(said("you"));
+            });
+            if !said("reply").is_empty() {
+                ui.horizontal_wrapped(|ui| {
+                    ui.strong(said("name"));
+                    ui.label(said("reply"));
+                });
+            }
+        }
+        if let Some(stage) = bench.stage {
+            ui.horizontal(|ui| {
+                ui.spinner();
+                ui.weak(stage);
+            });
+        }
+        let label = format!("What do you want to tell {name}?");
+        let field = ui.add(
+            egui::TextEdit::multiline(say)
+                .desired_width(f32::INFINITY)
+                .desired_rows(2)
+                .char_limit(600)
+                .hint_text(
+                    "Make it two players. My grandma has no tablet. What if it ran on a watch?",
+                ),
+        );
+        field.widget_info(|| egui::WidgetInfo::labeled(egui::Role::TextInput, true, &label));
+        let enter = field.has_focus()
+            && ui.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, Key::Enter));
+        ui.horizontal_wrapped(|ui| {
+            let ready = bench.open && bench.stage.is_none() && !say.trim().is_empty();
+            let send = ui
+                .add_enabled(ready, Button::new(format!("Tell {name}")))
+                .on_hover_text("Ctrl+Enter")
+                .on_disabled_hover_text(if bench.open {
+                    "Say something first"
+                } else {
+                    "Turn AI on first"
+                })
+                .clicked();
+            if ready && (send || enter) {
+                wish = Some(Wish::Say(std::mem::take(say)));
+            }
+            if sheet.saved["before"].is_object()
+                && ui
+                    .add_enabled(bench.stage.is_none(), quiet("Undo the last change"))
+                    .clicked()
+            {
+                wish = Some(Wish::Back);
+            }
+        });
+    });
+    wish
+}
+
+/// The ones that lost are often somebody else's favorite.
+fn others(ui: &mut Ui, sheet: &Sheet, pitcher: usize, bench: &Bench) -> Option<Wish> {
+    let mut wish = None;
+    section(ui, "Also pitched", |ui| {
+        for (n, pitch) in sheet.rows("pitches").enumerate().take(4) {
+            let (Some(title), Some(idea)) = (pitch["title"].as_str(), pitch["idea"].as_str())
+            else {
+                continue;
+            };
+            if n == pitcher {
+                continue;
+            }
+            ui.horizontal_wrapped(|ui| {
+                ui.strong(title);
+                ui.weak(NAMES[n]);
+            });
+            ui.label(idea);
+            if ui
+                .add_enabled(
+                    bench.open && bench.stage.is_none(),
+                    quiet("Make this one instead"),
+                )
+                .clicked()
+            {
+                wish = Some(Wish::Instead(n));
+            }
+        }
+    });
+    wish
+}
+
+fn research(ui: &mut Ui, card: &Card, sheet: &Sheet) {
+    if !show_more(ui, ("study", &card.id), "What they found out") {
+        return;
+    }
+    section(ui, "What they found out", |ui| {
+        ui.weak("From the model's memory. Check anything you plan to build on.");
+        for row in sheet.rows("study") {
+            let text = |key: &str| row[key].as_str().unwrap_or_default();
+            ui.strong(text("concept"));
+            for key in ["how_it_works", "surprises", "wants"] {
+                ui.label(text(key));
+            }
+        }
+        for url in sheet.saved["sources"].as_array().into_iter().flatten() {
+            ui.weak(url["url"].as_str().unwrap_or_default());
+        }
+    });
+}
+
+#[cfg(test)]
+pub(super) mod tests {
+    use super::*;
+    use serde_json::json;
+
+    /// A folder no other test uses.
+    #[cfg(feature = "local-ai")]
+    pub fn folder(name: &str) -> PathBuf {
+        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH);
+        std::env::temp_dir().join(format!("ideate-{name}-{}", now.unwrap().as_nanos()))
+    }
+    pub fn finished(card: &Card, name: &str) -> Value {
+        let line = |s: &str| format!("{s} for {name}.");
+        let pitch = |n: usize| json!({"title":format!("Pitch {n}"),"idea":format!("Idea {n}.")});
+        json!({"parent":card.id,"model":"small","scene":"A lamp.",
+            "text":format!("{name} · It opens late."),
+            "notes":{"name":name,"moment":"It opens late.","example":line("Turn, look"),
+                "full":line("Nine places"),"hook":line("It remembers"),"risk":line("Too quiet"),
+                "next":line("One place"),"scene":"A lamp.","tagline":"Open late.",
+                "who":line("Night people"),"parts":"Lamp: Shows where you were.\nDoor: Opens."},
+            "workshop":{"study":[{"concept":"Lamps","how_it_works":"They glow."}],
+                "pitches":(1..=4).map(pitch).collect::<Vec<_>>(),"verdict":{"pick":3}}})
+    }
+
+    #[test]
+    fn a_sheet_needs_a_name_and_knows_who_pitched_it() {
+        let card = Session::new(8, Filter::default()).unwrap().current;
+        let sheet = Sheet::new(finished(&card, "Late Start")).unwrap();
+        assert_eq!((sheet.name(), sheet.pitcher()), ("Late Start", Some(2)));
+        assert!(Sheet::new(json!({"text":"An old note"})).is_none());
+        let mut old = finished(&card, "");
+        assert!(Sheet::new(old.clone()).is_none());
+        old = finished(&card, "By hand");
+        old["workshop"] = Value::Null;
+        assert_eq!(Sheet::new(old).unwrap().pitcher(), None);
+    }
+}

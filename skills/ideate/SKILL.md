@@ -42,7 +42,17 @@ When the user wants it in the app, write a JSON file with these strings. The car
 - `example`: one session from start to finish, with a real choice and what it causes. Up to 90 words.
 - `full`: the finished product. For a game, how it builds up, gets harder and ends. For anything else, its main parts and how they feed each other. Up to 110 words.
 - `hook`: why it lasts, and what people do now instead. Up to 50 words.
-- `risk`, `next` and `scene`: what would sink it and how to find out this week, what to build first, and what a still picture of it shows. Up to 45 words each.
+- `risk` and `next`: what would sink it and how to find out this week, and what to build first. Up to 45 words each.
+- `scene`: a picture of the product itself. For software, what is on its main screen, with no person or device around it. For a game, the screen in the middle of play. Up to 60 words.
+
+These are optional and fill out the card in the app. Add them when you have done the research.
+
+- `tagline`: the idea in one line of at most 12 words.
+- `who`: who it is for and when they reach for it. Up to 35 words.
+- `parts`: four to six parts, one to a line, each as `Name: what it does`.
+- `look`: colors, shapes, view and sound. Up to 60 words.
+- `rivals`: the closest things that exist, and what is different here. Up to 55 words.
+- `roots`: which facts it grew out of. Up to 50 words.
 
 ```sh
 ideate annotate --idea card.json --notes notes.json --author "your name and model"

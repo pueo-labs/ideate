@@ -1,0 +1,373 @@
+//! Ideas that are already worked out, waiting to be read.
+//!
+//! Reading a card takes seconds and working one out takes a minute, so Ideate works ahead while
+//! nobody is looking. Everything is a plain file next to the notes and pictures of liked cards.
+use crate::Card;
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
+use std::{
+    collections::{BTreeMap, BTreeSet, VecDeque},
+    fs,
+    path::{Path, PathBuf},
+};
+
+/// As many as anybody could want for one evening.
+pub const FULL: usize = 420;
+/// Undo reaches back ten decisions, so files outlive a no for a little longer than that.
+const GRACE: usize = 12;
+const REMEMBERED: usize = 4000;
+const LIMIT: u64 = 256 * 1024;
+
+#[derive(Default, Serialize, Deserialize)]
+#[serde(default)]
+struct Ledger {
+    /// Seeds somebody asked for by hand. They go first.
+    wanted: Vec<Card>,
+    /// Decided cards, oldest first.
+    passed: VecDeque<String>,
+}
+
+pub struct Pantry {
+    dir: PathBuf,
+    ledger: Ledger,
+    gone: BTreeSet<String>,
+    /// Finished cards in the order they were finished.
+    shelf: Vec<Card>,
+    /// The ones that started as somebody's own idea.
+    mine: BTreeSet<String>,
+    drawn: BTreeSet<String>,
+    /// Cards with notes of any kind, including ones an agent left.
+    noted: BTreeSet<String>,
+}
+
+fn text(e: impl std::fmt::Display) -> String {
+    e.to_string()
+}
+fn valid(id: &str) -> bool {
+    (1..=128).contains(&id.len()) && id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
+}
+
+fn asked(value: &Value) -> bool {
+    value["asked"].as_str().is_some_and(|a| !a.is_empty())
+}
+/// A filter without the settings that only tilt the odds.
+pub fn goal(filter: &crate::Filter) -> crate::Filter {
+    crate::Filter {
+        die: String::new(),
+        prefer: String::new(),
+        favorites: String::new(),
+        ..filter.clone()
+    }
+}
+
+/// What was saved for one card, if it can be read.
+pub fn read(dir: &Path, id: &str) -> Option<Value> {
+    if !valid(id) {
+        return None;
+    }
+    let data = crate::session::read_data(&dir.join(format!("{id}.json")), LIMIT).ok()?;
+    let value: Value = serde_json::from_slice(&data).ok()?;
+    let ours = value.get("parent").is_none_or(|p| p.as_str() == Some(id));
+    ours.then_some(value)
+}
+
+impl Pantry {
+    pub fn open(dir: &Path) -> Self {
+        let ledger: Ledger = crate::session::read_data(&dir.join("pantry.list"), 16 << 20)
+            .ok()
+            .and_then(|data| serde_json::from_slice(&data).ok())
+            .unwrap_or_default();
+        let mut pantry = Self {
+            dir: dir.into(),
+            gone: ledger.passed.iter().cloned().collect(),
+            ledger,
+            shelf: vec![],
+            mine: BTreeSet::new(),
+            drawn: BTreeSet::new(),
+            noted: BTreeSet::new(),
+        };
+        let mut found = BTreeMap::new();
+        for entry in fs::read_dir(dir).into_iter().flatten().flatten() {
+            let path = entry.path();
+            let Some(id) = path
+                .file_stem()
+                .and_then(|s| s.to_str())
+                .filter(|s| valid(s))
+            else {
+                continue;
+            };
+            match path.extension().and_then(|e| e.to_str()) {
+                Some("png") => {
+                    pantry.drawn.insert(id.into());
+                }
+                Some("json") => {
+                    pantry.noted.insert(id.into());
+                    let mut value = read(dir, id).unwrap_or_default();
+                    if asked(&value) {
+                        pantry.mine.insert(id.into());
+                    }
+                    let card = serde_json::from_value::<Card>(value["card"].take()).ok();
+                    if let Some(card) = card.filter(|c| c.id == id) {
+                        let when = entry.metadata().and_then(|m| m.modified()).ok();
+                        found.insert((when, card.id.clone()), card);
+                    }
+                }
+                _ => {}
+            }
+        }
+        pantry.shelf = found.into_values().collect();
+        pantry
+    }
+    pub fn dir(&self) -> &Path {
+        &self.dir
+    }
+    pub fn read(&self, id: &str) -> Option<Value> {
+        read(&self.dir, id)
+    }
+    /// Are there notes for this card already?
+    pub fn has(&self, id: &str) -> bool {
+        self.noted.contains(id)
+    }
+    pub fn drawn(&self, id: &str) -> bool {
+        self.drawn.contains(id)
+    }
+    /// Cards there is no point in dealing again.
+    pub fn taken(&self) -> BTreeSet<String> {
+        self.noted.union(&self.gone).cloned().collect()
+    }
+    /// Would working on this card be useful to anybody?
+    pub fn open_seat(&self, card: &Card) -> bool {
+        card.is_seed() && !self.has(&card.id) && !self.gone.contains(&card.id)
+    }
+    /// Finished cards nobody has judged, that suit these filters. Taste settings such as the
+    /// writer only steer what gets made, so they do not hide what is already there.
+    pub fn ready<'a>(&'a self, filter: &crate::Filter) -> impl Iterator<Item = &'a Card> {
+        let wanted = goal(filter);
+        let open = wanted == crate::Filter::default();
+        self.shelf.iter().filter(move |c| {
+            !self.gone.contains(&c.id)
+                && !self.mine.contains(&c.id)
+                && (open || goal(&c.filter) == wanted)
+        })
+    }
+    /// Somebody's own ideas, finished and not judged yet.
+    pub fn mine(&self) -> impl Iterator<Item = &Card> {
+        self.shelf
+            .iter()
+            .filter(|c| self.mine.contains(&c.id) && !self.gone.contains(&c.id))
+    }
+    /// The next one to read. One with a picture goes first, since it is complete.
+    pub fn next(&self, filter: &crate::Filter, not: &str) -> Option<Card> {
+        let queue = || {
+            self.mine()
+                .chain(self.ready(filter))
+                .filter(|c| c.id != not)
+        };
+        queue()
+            .find(|c| self.drawn(&c.id))
+            .or_else(|| queue().next())
+            .cloned()
+    }
+    /// Everything finished that nobody has judged.
+    pub fn stocked(&self) -> usize {
+        self.shelf
+            .iter()
+            .filter(|c| !self.gone.contains(&c.id))
+            .count()
+    }
+    /// Finished cards without a picture, the next ones to be read first.
+    pub fn bare(&self) -> impl Iterator<Item = &Card> {
+        self.shelf
+            .iter()
+            .filter(|c| !self.gone.contains(&c.id) && !self.drawn.contains(&c.id))
+    }
+
+    /// Keep a finished card. Replaces an earlier version of the same one, and nothing else.
+    pub fn put(&mut self, card: &Card, result: &Value) -> Result<(), String> {
+        if !valid(&card.id) || result["parent"].as_str() != Some(&card.id) {
+            return Err("These notes belong to another card".into());
+        }
+        if self.dir.is_symlink() {
+            return Err("Choose a real preview folder instead of a symbolic link.".into());
+        }
+        let path = self.dir.join(format!("{}.json", card.id));
+        if path.exists() && self.read(&card.id).is_none_or(|old| old["card"].is_null()) {
+            return Err("This card already has notes from somebody else".into());
+        }
+        let mut kept = json!({"card":card,"verified":false});
+        for key in [
+            "parent", "asked", "model", "text", "scene", "notes", "sources", "workshop", "chat",
+            "before",
+        ] {
+            if !result[key].is_null() {
+                kept[key] = result[key].clone();
+            }
+        }
+        self.store(&path, &kept)?;
+        self.noted.insert(card.id.clone());
+        if asked(&kept) {
+            self.mine.insert(card.id.clone());
+        }
+        self.ledger.wanted.retain(|c| c.id != card.id);
+        match self.shelf.iter_mut().find(|c| c.id == card.id) {
+            Some(old) => *old = card.clone(),
+            None => self.shelf.push(card.clone()),
+        }
+        self.write()
+    }
+    fn store(&self, path: &Path, value: &Value) -> Result<(), String> {
+        let data = value.to_string();
+        if data.len() as u64 > LIMIT && path.extension() == Some("json".as_ref()) {
+            return Err("These notes are too long to keep".into());
+        }
+        fs::create_dir_all(&self.dir).map_err(text)?;
+        let tmp = path.with_extension(format!("{}.tmp", std::process::id()));
+        fs::write(&tmp, data).map_err(text)?;
+        fs::rename(&tmp, path).map_err(|e| {
+            let _ = fs::remove_file(&tmp);
+            text(e)
+        })
+    }
+    fn write(&self) -> Result<(), String> {
+        self.store(&self.dir.join("pantry.list"), &json!(self.ledger))
+    }
+    pub fn picture(&self, id: &str) -> PathBuf {
+        self.dir.join(format!("{id}.png"))
+    }
+    pub fn hung(&mut self, id: &str) {
+        self.drawn.insert(id.into());
+    }
+    /// Take a picture down because the idea changed.
+    pub fn redraw(&mut self, id: &str) {
+        if valid(id) && self.shelf.iter().any(|c| c.id == id) {
+            let _ = fs::remove_file(self.picture(id));
+            self.drawn.remove(id);
+        }
+    }
+
+    pub fn wanted(&self) -> &[Card] {
+        &self.ledger.wanted
+    }
+    pub fn want(&mut self, card: Card) -> Result<(), String> {
+        if !self.ledger.wanted.iter().any(|c| c.id == card.id) {
+            self.ledger.wanted.push(card);
+        }
+        self.write()
+    }
+    /// Somebody decided. A no loses its files once Undo can no longer reach it.
+    pub fn pass(&mut self, id: &str, liked: &BTreeSet<&str>) -> Result<(), String> {
+        if self.gone.insert(id.into()) {
+            self.ledger.passed.push_back(id.into());
+        }
+        self.ledger.wanted.retain(|c| c.id != id);
+        if let Some(at) = self.ledger.passed.len().checked_sub(GRACE + 1) {
+            let old = self.ledger.passed[at].clone();
+            if !liked.contains(old.as_str()) {
+                self.discard(&old);
+            }
+        }
+        if self.ledger.passed.len() > REMEMBERED
+            && let Some(old) = self.ledger.passed.pop_front()
+        {
+            self.gone.remove(&old);
+        }
+        self.write()
+    }
+    /// Only files the workshop made. Notes from an agent have no card in them and stay.
+    fn discard(&mut self, id: &str) {
+        let Some(at) = self.shelf.iter().position(|c| c.id == id) else {
+            return;
+        };
+        self.shelf.remove(at);
+        let _ = fs::remove_file(self.dir.join(format!("{id}.json")));
+        let _ = fs::remove_file(self.picture(id));
+        self.noted.remove(id);
+        self.mine.remove(id);
+        self.drawn.remove(id);
+    }
+    /// Undo brought this one back.
+    pub fn back(&mut self, id: &str) -> Result<(), String> {
+        if self.gone.remove(id) {
+            self.ledger.passed.retain(|p| p != id);
+            return self.write();
+        }
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{Deck, Filter};
+
+    #[test]
+    fn finished_ideas_wait_survive_a_restart_and_leave_after_a_no() {
+        let dir =
+            std::env::temp_dir().join(format!("ideate-pantry-{}", crate::session::seed_now()));
+        let filter = Filter::default();
+        let deck = Deck::new(filter.clone(), 7).unwrap();
+        let cards: Vec<_> = (0..20).map(|n| deck.at(n)).collect();
+        let mut pantry = Pantry::open(&dir);
+        assert!(!dir.exists(), "looking changes nothing");
+        let result = |c: &Card, text: &str| json!({"parent":c.id,"text":text,"draft":"scratch"});
+        for card in &cards {
+            assert!(pantry.open_seat(card));
+            pantry.put(card, &result(card, "A · b")).unwrap();
+        }
+        assert!(pantry.put(&cards[0], &result(&cards[1], "x")).is_err());
+        assert!(pantry.read(&cards[0].id).unwrap()["draft"].is_null());
+        pantry
+            .put(&cards[0], &result(&cards[0], "Changed"))
+            .unwrap();
+        fs::write(pantry.picture(&cards[0].id), "png").unwrap();
+        // An agent's notes are never replaced.
+        let theirs = deck.at(30);
+        let note = json!({"parent":theirs.id,"text":"Mine"}).to_string();
+        fs::write(dir.join(format!("{}.json", theirs.id)), note).unwrap();
+        // Your own idea is kept apart from the ones that were dealt.
+        let own = deck.at(32);
+        let mut asked = result(&own, "Lighthouse");
+        asked["asked"] = json!("A lighthouse for ghosts");
+        pantry.put(&own, &asked).unwrap();
+        pantry.want(deck.at(31)).unwrap();
+
+        let mut pantry = Pantry::open(&dir);
+        assert_eq!(pantry.ready(&filter).count(), 20);
+        assert_eq!(pantry.bare().count(), 20);
+        assert_eq!(pantry.mine().collect::<Vec<_>>(), [&own]);
+        assert_eq!(pantry.stocked(), 21);
+        assert_eq!(pantry.next(&filter, "").unwrap(), cards[0]);
+        assert_eq!(pantry.next(&filter, &cards[0].id).unwrap(), own);
+        let writer = Filter {
+            prefer: "device".into(),
+            ..filter.clone()
+        };
+        assert_eq!(pantry.ready(&writer).count(), 20);
+        assert_eq!(pantry.wanted().len(), 1);
+        assert!(pantry.has(&theirs.id) && !pantry.open_seat(&theirs));
+        assert!(pantry.put(&theirs, &result(&theirs, "Taken")).is_err());
+        let other = Filter {
+            kind: "game".into(),
+            ..Default::default()
+        };
+        assert_eq!(pantry.ready(&other).count(), 0);
+
+        // The first two are decided. One is liked. Ten decisions later only that one is left.
+        let liked = BTreeSet::from([cards[1].id.as_str()]);
+        for card in &cards[..2] {
+            pantry.pass(&card.id, &liked).unwrap();
+        }
+        assert!(pantry.read(&cards[0].id).is_some(), "Undo still works");
+        pantry.back(&cards[0].id).unwrap();
+        assert_eq!(pantry.ready(&filter).count(), 19);
+        for card in &cards[..16] {
+            pantry.pass(&card.id, &liked).unwrap();
+        }
+        assert!(pantry.read(&cards[0].id).is_none());
+        assert!(!pantry.picture(&cards[0].id).exists());
+        assert!(pantry.read(&cards[1].id).is_some());
+        assert!(pantry.read(&theirs.id).is_some());
+        assert!(read(&dir, "../up").is_none());
+        fs::remove_dir_all(dir).unwrap();
+    }
+}

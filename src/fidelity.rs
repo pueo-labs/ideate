@@ -5,6 +5,7 @@
 //! same sentence used twice.
 use crate::Card;
 use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
 use std::{collections::BTreeSet, io::Write, path::Path};
 
 #[derive(Clone, Debug, Default, Deserialize, PartialEq, Serialize)]
@@ -29,6 +30,24 @@ pub struct Notes {
     pub next: String,
     /// A still picture of the moment, for the optional mockup.
     pub scene: String,
+    /// The idea in one short line.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub tagline: String,
+    /// Who it is for, and the moment they reach for it.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub who: String,
+    /// What is in it, one part to a line.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub parts: String,
+    /// How it looks and sounds. Also directs the concept art.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub look: String,
+    /// The closest things that exist, and what is different here.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub rivals: String,
+    /// Which true things about the ingredients it grew out of.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub roots: String,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -41,6 +60,8 @@ pub struct Problem {
 pub const FIELDS: [&str; 8] = [
     "name", "moment", "example", "full", "hook", "risk", "next", "scene",
 ];
+/// Notes that make a finished idea easier to picture. Welcome, but never required.
+pub const EXTRAS: [&str; 6] = ["tagline", "who", "parts", "look", "rivals", "roots"];
 /// A short card grows into a whole product. A longer one only needs showing in use.
 pub fn fields(card: &Card) -> impl Iterator<Item = &'static str> {
     let short = card.is_seed();
@@ -52,7 +73,8 @@ pub fn fields(card: &Card) -> impl Iterator<Item = &'static str> {
 fn longest(field: &str) -> usize {
     match field {
         "name" => 8,
-        "example" | "full" => 170,
+        "tagline" => 24,
+        "example" | "full" | "parts" => 170,
         _ => 100,
     }
 }
@@ -67,6 +89,12 @@ impl Notes {
             "example" => &self.example,
             "risk" => &self.risk,
             "next" => &self.next,
+            "tagline" => &self.tagline,
+            "who" => &self.who,
+            "parts" => &self.parts,
+            "look" => &self.look,
+            "rivals" => &self.rivals,
+            "roots" => &self.roots,
             _ => &self.scene,
         }
     }
@@ -79,6 +107,12 @@ impl Notes {
             "example" => &mut self.example,
             "risk" => &mut self.risk,
             "next" => &mut self.next,
+            "tagline" => &mut self.tagline,
+            "who" => &mut self.who,
+            "parts" => &mut self.parts,
+            "look" => &mut self.look,
+            "rivals" => &mut self.rivals,
+            "roots" => &mut self.roots,
             _ => &mut self.scene,
         } = value;
     }
@@ -101,9 +135,15 @@ impl Notes {
         };
         [
             (moment, &self.moment),
+            ("In one line", &self.tagline),
+            ("Who it's for", &self.who),
             (example, &self.example),
+            ("What's in it", &self.parts),
             (full, &self.full),
+            ("Look and sound", &self.look),
             ("Why it lasts", &self.hook),
+            ("What's out there", &self.rivals),
+            ("Where it came from", &self.roots),
             ("Biggest risk", &self.risk),
             (next, &self.next),
         ]
@@ -312,7 +352,10 @@ pub fn review(card: &Card, notes: &Notes, locale: &str) -> Vec<Problem> {
         &card.user,
     ]
     .join(" ");
-    for field in fields(card) {
+    let extras = EXTRAS
+        .into_iter()
+        .filter(|f| card.is_seed() && !notes.get(f).is_empty());
+    for field in fields(card).chain(extras) {
         let text = notes.get(field);
         let length = text.split_whitespace().count();
         if text.trim().is_empty() {
@@ -328,7 +371,11 @@ pub fn review(card: &Card, notes: &Notes, locale: &str) -> Vec<Problem> {
                 ),
             );
         }
-        if text.contains("://") || text.chars().any(char::is_control) {
+        if text.contains("://")
+            || text
+                .chars()
+                .any(|c| c.is_control() && (c != '\n' || field != "parts"))
+        {
             add(field, "Remove links and formatting.".into());
         }
         for sentence in sentences(text).filter(|s| content(s).len() > 4) {
@@ -483,7 +530,7 @@ pub fn review(card: &Card, notes: &Notes, locale: &str) -> Vec<Problem> {
 
 /// Put notes where the desktop app looks for them. Existing notes are never replaced.
 /// Returns false when the card already has some.
-pub fn save(dir: &Path, card: &str, author: &str, text: &str) -> Result<bool, String> {
+fn save(dir: &Path, card: &str, data: &Value) -> Result<bool, String> {
     if card.is_empty()
         || card.len() > 128
         || !card.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
@@ -495,7 +542,6 @@ pub fn save(dir: &Path, card: &str, author: &str, text: &str) -> Result<bool, St
     }
     let error = |e: std::io::Error| format!("Could not save notes: {e}");
     std::fs::create_dir_all(dir).map_err(error)?;
-    let data = serde_json::json!({"parent":card,"model":author,"verified":false,"text":text});
     match std::fs::File::create_new(dir.join(format!("{card}.json"))) {
         Ok(mut file) => file
             .write_all(data.to_string().as_bytes())
@@ -535,11 +581,78 @@ pub fn annotate(
         ));
     }
     let text = format!("Written by {author}\n\n{}", notes.text(card));
-    if save(dir, &card.id, author, &text)? {
+    let data = json!({"parent":card.id,"model":author,"verified":false,"text":text,"notes":notes});
+    if save(dir, &card.id, &data)? {
         Ok(())
     } else {
         Err("This card already has notes. They were left alone.".into())
     }
+}
+
+/// Everything there is about a card, for pasting somewhere else. Finished ideas come first and
+/// the card they grew out of follows. A card nobody worked on is only itself.
+pub fn brief(card: &Card, saved: Option<&Value>) -> String {
+    let mut own = card.markdown();
+    let Some(saved) = saved else { return own };
+    let text = saved["text"].as_str().unwrap_or_default().trim();
+    if text.is_empty() {
+        return own;
+    }
+    let author = saved["model"].as_str().unwrap_or("a local model");
+    let mut out = String::new();
+    let named = saved["notes"]["name"]
+        .as_str()
+        .is_some_and(|n| !n.is_empty());
+    if !named {
+        out.push_str(&format!("# {}\n\n", card.title));
+    }
+    for part in text.split("\n\n").filter(|p| !p.starts_with("Written by ")) {
+        let (label, body) = match part.split_once(" · ") {
+            Some((label, body)) if label.len() < 40 => (label, body),
+            _ => ("", part),
+        };
+        let level = if named && out.is_empty() { "#" } else { "##" };
+        if !label.is_empty() {
+            out.push_str(&format!("{level} {label}\n\n"));
+        }
+        if matches!(label, "What's in it" | "Also pitched") {
+            for line in body.lines() {
+                out.push_str(&match line.split_once(": ") {
+                    Some((name, does)) => format!("- **{name}.** {does}\n"),
+                    None => format!("- {line}\n"),
+                });
+            }
+            out.push('\n');
+        } else {
+            out.push_str(&format!("{body}\n\n"));
+        }
+    }
+    let asked = saved["asked"].as_str().unwrap_or_default();
+    if !asked.is_empty() {
+        out.push_str(&format!("## What was asked for\n\n{asked}\n\n"));
+    }
+    // The steps for working a pair into an idea have been taken. Somebody's own idea never
+    // had ingredients, only a platform.
+    let from = if asked.is_empty() {
+        "## Workshop\n"
+    } else {
+        "## Ingredients\n"
+    };
+    if let (Some(from), Some(to)) = (own.find(from), own.find("## Before you build\n"))
+        && from < to
+    {
+        own.replace_range(from..to, "");
+    }
+    if !asked.is_empty()
+        && let Some(at) = own.find("## Before you build\n")
+    {
+        own = format!("# Platform\n\n{}", &own[at..]);
+    }
+    out.push_str(&format!(
+        "Written with {author}. Nobody has checked it yet, so treat facts and names of other products as leads.\n\n---\n\n#{}",
+        own.replace("\n#", "\n##")
+    ));
+    out
 }
 
 /// Remove every note that still has a problem. The card's own words are always on screen, so
@@ -549,6 +662,7 @@ pub fn annotate(
 pub fn settle(card: &Card, notes: &mut Notes, problems: &[Problem]) -> Option<Vec<&'static str>> {
     let gone: Vec<_> = FIELDS
         .into_iter()
+        .chain(EXTRAS)
         .filter(|f| problems.iter().any(|p| p.field == *f))
         .collect();
     for field in &gone {
@@ -647,6 +761,7 @@ mod tests {
             risk: "Nobody may care. Ask a friend to try it on paper.".into(),
             next: "One place, three rivals and a way to win.".into(),
             scene: "Two figures face each other across a table.".into(),
+            ..Default::default()
         };
         let found = reasons(
             &card,
@@ -708,7 +823,7 @@ mod tests {
         assert!(saved.contains("Gerald") && saved.contains("Written by agent"));
         assert!(annotate(&dir, &card, &text, "other", "en").is_err());
         assert_eq!(std::fs::read_to_string(&file).unwrap(), saved);
-        assert!(save(&dir, "../up", "agent", "text").is_err());
+        assert!(save(&dir, "../up", &json!({})).is_err());
         std::fs::remove_dir_all(dir).unwrap();
     }
 

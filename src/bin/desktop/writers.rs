@@ -1,6 +1,7 @@
 //! Presentation only. The sprite clock never advances the idea generator.
 use super::{decode_preview, egui, read_bounded};
 use std::{
+    collections::BTreeMap,
     path::Path,
     time::{Duration, Instant},
 };
@@ -85,7 +86,7 @@ impl Writer {
 pub(super) struct Cast {
     writers: Vec<Writer>,
     pub selected: String,
-    texture: Option<(String, egui::TextureHandle)>,
+    textures: BTreeMap<String, egui::TextureHandle>,
     start: Instant,
     event: Option<Pose>,
     preview: Option<usize>,
@@ -115,7 +116,7 @@ impl Default for Cast {
         Self {
             writers,
             selected: default_id(),
-            texture: None,
+            textures: BTreeMap::new(),
             start: Instant::now(),
             event: Some(Wave),
             preview: None,
@@ -308,7 +309,6 @@ impl Cast {
         });
         if old != self.selected {
             self.react(Some(Wave));
-            self.texture = None;
         }
     }
     pub fn focus_label(&self) -> &str {
@@ -350,24 +350,6 @@ impl Cast {
         }
     }
 
-    #[cfg(feature = "local-ai")]
-    pub fn focus(&mut self, ui: &mut egui::Ui, reduced: bool) {
-        let old = self
-            .preview
-            .replace(if self.start.elapsed().as_secs() % 12 < 2 {
-                Thinking as usize
-            } else {
-                Focus as usize
-            });
-        self.paint(
-            ui,
-            false,
-            reduced,
-            self.start.elapsed().as_millis() as u64 % 2000,
-        );
-        self.preview = old;
-    }
-
     pub fn show(&mut self, ui: &mut egui::Ui, shiny: bool, reduced: bool) {
         let elapsed = self.start.elapsed().as_millis() as u64;
         if self.preview.is_some() && elapsed >= 8000 {
@@ -377,27 +359,65 @@ impl Cast {
         self.paint(ui, shiny, reduced, elapsed)
     }
     fn paint(&mut self, ui: &mut egui::Ui, shiny: bool, reduced: bool, elapsed: u64) {
-        let Some(writer) = self.writers.iter().find(|w| w.profile.id == self.selected) else {
+        if !self.writers.iter().any(|w| w.profile.id == self.selected) {
             return;
+        }
+        let now = frame(elapsed, self.event, shiny, self.preview, reduced);
+        let (rect, response) = ui.allocate_exact_size(ui.available_size(), egui::Sense::hover());
+        let id = self.selected.clone();
+        self.sprite(ui, &id, now, breath(now.0, elapsed, reduced), rect);
+        let writer = self.writers.iter().find(|w| w.profile.id == id).unwrap();
+        response.widget_info(|| {
+            egui::WidgetInfo::labeled(egui::Role::Image, true, &writer.profile.name)
+        });
+        response.on_hover_text(&writer.profile.focus);
+        if self.preview.is_some() {
+            ui.ctx()
+                .request_repaint_after(Duration::from_millis(8000 - elapsed));
+        }
+    }
+    /// Any writer, in any pose, wherever they are needed. `late` keeps them out of step.
+    pub fn perform(
+        &mut self,
+        ui: &mut egui::Ui,
+        id: &str,
+        pose: Pose,
+        late: u64,
+        reduced: bool,
+        rect: egui::Rect,
+    ) -> egui::Response {
+        let elapsed = self.start.elapsed().as_millis() as u64 + late;
+        let now = frame(elapsed, None, false, Some(pose as usize), reduced);
+        self.sprite(ui, id, now, breath(now.0, elapsed, reduced), rect);
+        let response = ui.interact(rect, ui.scope_id().with(id), egui::Sense::click());
+        let Some(writer) = self.writers.iter().find(|w| w.profile.id == id) else {
+            return response;
         };
-        if self
-            .texture
-            .as_ref()
-            .is_none_or(|(id, _)| id != &self.selected)
-        {
-            let Ok(image) = writer.image() else {
+        response.widget_info(|| {
+            egui::WidgetInfo::labeled(egui::Role::Button, true, &writer.profile.name)
+        });
+        response
+            .on_hover_cursor(egui::CursorIcon::PointingHand)
+            .on_hover_text(&writer.profile.story)
+    }
+    fn sprite(
+        &mut self,
+        ui: &egui::Ui,
+        id: &str,
+        (row, col, wait): (usize, usize, u64),
+        breath: Option<(bool, u64)>,
+        rect: egui::Rect,
+    ) {
+        if !self.textures.contains_key(id) {
+            let writer = self.writers.iter().find(|w| w.profile.id == id);
+            let Some(Ok(image)) = writer.map(Writer::image) else {
                 return;
             };
-            self.texture = Some((
-                self.selected.clone(),
-                ui.ctx()
-                    .load_texture(&self.selected, image, egui::TextureOptions::NEAREST),
-            ));
+            let options = egui::TextureOptions::NEAREST;
+            self.textures
+                .insert(id.into(), ui.ctx().load_texture(id, image, options));
         }
-        let texture = &self.texture.as_ref().unwrap().1;
-        let (row, col, wait) = frame(elapsed, self.event, shiny, self.preview, reduced);
-        let breath = breath(row, elapsed, reduced);
-        let (rect, response) = ui.allocate_exact_size(ui.available_size(), egui::Sense::hover());
+        let texture = &self.textures[id];
         let part = |from: f32, to: f32, drop: f32| {
             let y = |line: f32| rect.top() + rect.height() * line / TALL;
             let u = |col: usize| col as f32 / COLUMNS as f32;
@@ -421,16 +441,9 @@ impl Cast {
         } else {
             part(0., TALL, 0.);
         }
-        let name = writer.profile.name.clone();
-        response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Image, true, &name));
-        response.on_hover_text(&writer.profile.focus);
         let next = [wait, breath.map_or(0, |(_, wait)| wait)];
         if let Some(wait) = next.into_iter().filter(|wait| *wait > 0).min() {
             ui.ctx().request_repaint_after(Duration::from_millis(wait));
-        }
-        if self.preview.is_some() {
-            ui.ctx()
-                .request_repaint_after(Duration::from_millis(8000 - elapsed));
         }
     }
 }

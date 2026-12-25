@@ -2,8 +2,16 @@
 
 #[path = "desktop/dice.rs"]
 mod dice;
+#[path = "desktop/idea_card.rs"]
+mod idea_card;
+#[path = "desktop/kitchen.rs"]
+mod kitchen;
+#[cfg(feature = "local-ai")]
+#[path = "desktop/local_panel.rs"]
+mod local_panel;
 #[path = "desktop/writers.rs"]
 mod writers;
+use idea_card::{Bench, Sheet};
 use writers::Pose;
 
 use eframe::egui::{
@@ -176,7 +184,7 @@ fn critique(data: &[u8], id: &str) -> Option<String> {
         return None;
     }
     let text = v.get("text")?.as_str()?.trim();
-    (!text.is_empty() && text.len() <= 16 * 1024).then(|| text.to_owned())
+    (!text.is_empty() && text.len() <= 64 * 1024).then(|| text.to_owned())
 }
 
 type Stamp = Option<(u64, std::time::SystemTime)>;
@@ -187,6 +195,8 @@ struct Preview {
     key: Option<(String, Stamp, Stamp)>,
     image: Option<egui::TextureHandle>,
     text: Option<String>,
+    sheet: Option<Sheet>,
+    value: Option<serde_json::Value>,
 }
 impl Preview {
     fn load(&mut self, ui: &mut Ui, id: &str) {
@@ -198,6 +208,8 @@ impl Preview {
             self.key = None;
             self.image = None;
             self.text = None;
+            self.sheet = None;
+            self.value = None;
             return;
         }
         let png = dir.join(format!("{id}.png"));
@@ -219,10 +231,12 @@ impl Preview {
                     ui.ctx()
                         .load_texture(id, image, egui::TextureOptions::LINEAR)
                 });
-            self.text = key
-                .2
-                .and_then(|_| read_bounded(&json, 65536).ok())
-                .and_then(|bytes| critique(&bytes, id));
+            let notes = key.2.and_then(|_| read_bounded(&json, 256 * 1024).ok());
+            self.text = notes.as_ref().and_then(|bytes| critique(bytes, id));
+            self.value = notes
+                .filter(|_| self.text.is_some())
+                .and_then(|bytes| serde_json::from_slice(&bytes).ok());
+            self.sheet = self.value.clone().and_then(Sheet::new);
             self.key = Some(key);
         }
     }
@@ -243,7 +257,7 @@ impl Preview {
         {
             ui.separator();
             ui.strong("From the workshop");
-            ui.weak("Saved · Unverified");
+            ui.weak("Nobody has checked it yet");
             ui.add_space(6.);
             written(ui, text);
         } else if let Some(text) = &self.text
@@ -319,7 +333,7 @@ fn main() -> eframe::Result {
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_icon(mark)
-            .with_inner_size([940., 720.])
+            .with_inner_size([1120., 820.])
             .with_min_inner_size([420., 380.]),
         ..Default::default()
     };
@@ -359,6 +373,7 @@ fn main() -> eframe::Result {
             {
                 app.notice = format!("Could not load writer. {error}");
             }
+            app.kitchen.open = app.batch.is_none();
             app.settings = Some(
                 ideate::home()
                     .map_err(std::io::Error::other)?
@@ -373,14 +388,16 @@ fn main() -> eframe::Result {
             }
             #[cfg(feature = "local-ai")]
             if app.local.wanted {
-                let card = app.session.current.id.clone();
-                app.local.connect(&cc.egui_ctx, Some(card));
+                app.local.connect(&cc.egui_ctx);
             }
             Ok(Box::new(app))
         }),
     );
     #[cfg(feature = "local-ai")]
-    ideate::connect::stop();
+    {
+        ideate::studio::stop();
+        ideate::connect::stop();
+    }
     result
 }
 
@@ -441,6 +458,11 @@ struct Appearance {
     /// AI was on when the app closed, so connect again next time.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     ai: bool,
+    /// The writers only work when asked.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    on_break: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    no_art: bool,
     // Read old profiles without keeping the retired switch.
     #[serde(default, skip_serializing, rename = "smoke")]
     legacy_smoke: bool,
@@ -1180,1018 +1202,6 @@ fn matches_search(card: &Card, query: &str, shiny_only: bool) -> bool {
             .any(|s| s.to_lowercase().contains(query)))
 }
 
-#[cfg(feature = "local-ai")]
-mod local_panel {
-    use super::*;
-    use std::sync::mpsc::{self, Receiver, TryRecvError};
-
-    use ideate::connect::{Link, STARTER, STARTER_SIZE, Trouble};
-
-    enum Reply {
-        Connected(Result<Link, Trouble>),
-        Downloaded(Result<(), String>),
-        Models(Vec<String>, Vec<String>),
-        Suggestion(String, String, Result<String, String>),
-        Mockup(String, Result<PathBuf, String>),
-    }
-
-    enum Mockup {
-        Working,
-        Saved(PathBuf),
-        Failed(String),
-    }
-
-    fn image_path(directory: &Path, id: &str) -> Result<PathBuf, String> {
-        if id.is_empty()
-            || id.len() > 128
-            || !id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
-        {
-            return Err("Invalid card ID".into());
-        }
-        if directory.is_symlink() {
-            return Err("Choose a real preview folder instead of a symbolic link.".into());
-        }
-        let path = directory.join(format!("{id}.png"));
-        match path.symlink_metadata() {
-            Ok(_) => Err("A mockup already exists for this card. It will be preserved.".into()),
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(path),
-            Err(e) => Err(e.to_string()),
-        }
-    }
-
-    fn render_mockup(
-        card: &Card,
-        directory: &Path,
-        port: u16,
-        scene: &str,
-    ) -> Result<PathBuf, String> {
-        let path = image_path(directory, &card.id)?;
-        std::fs::create_dir_all(directory).map_err(|e| e.to_string())?;
-        let file = path.to_str().ok_or("Expected a UTF-8 preview path")?;
-        // The adapter uses create_new, including if another process writes after our preflight.
-        ideate::local::preview_scene(card, file, port, scene)?;
-        Ok(path)
-    }
-
-    pub(super) struct Panel {
-        /// The person asked for AI. It stays set while a connection is being repaired.
-        pub(super) wanted: bool,
-        connector: fn(&str) -> Result<Link, Trouble>,
-        trouble: Option<Trouble>,
-        /// A dropped connection gets one more try before anyone hears about it.
-        retried: bool,
-        /// Notes arrive under the card, so the card stays on screen while they are written.
-        inline: bool,
-        fetching: Option<Receiver<String>>,
-        copied: bool,
-        automatic: bool,
-        queued: Option<String>,
-        port: u16,
-        read_docs: bool,
-        pub(super) writer: String,
-        image_port: u16,
-        scene: (String, String),
-        suggested_scene: Option<(String, String)>,
-        directory: Option<PathBuf>,
-        mockup: Option<(String, Mockup)>,
-        model: String,
-        locale: String,
-        models: Vec<String>,
-        pending: Option<Receiver<Reply>>,
-        focus: Option<(String, &'static str, Option<Receiver<&'static str>>)>,
-        status: String,
-        suggestion: Option<(String, String, Result<String, String>)>,
-    }
-    impl Default for Panel {
-        fn default() -> Self {
-            Self {
-                wanted: false,
-                connector: ideate::connect::connect,
-                trouble: None,
-                retried: false,
-                inline: false,
-                fetching: None,
-                copied: false,
-                automatic: false,
-                queued: None,
-                port: ideate::local::text_port(),
-                read_docs: false,
-                writer: String::new(),
-                image_port: 7860,
-                scene: Default::default(),
-                suggested_scene: None,
-                directory: None,
-                mockup: None,
-                model: String::new(),
-                locale: "en".into(),
-                models: Vec::new(),
-                pending: None,
-                focus: None,
-                status: String::new(),
-                suggestion: None,
-            }
-        }
-    }
-    impl Panel {
-        pub(super) fn set_directory(&mut self, directory: Option<PathBuf>) {
-            self.directory = directory;
-        }
-
-        fn image_notice(&self, id: &str) -> Option<&Mockup> {
-            self.mockup
-                .as_ref()
-                .filter(|(parent, _)| parent == id)
-                .map(|(_, result)| result)
-        }
-
-        fn worker_error(&mut self, message: String) {
-            self.turn_off();
-            if let Some((_, state @ Mockup::Working)) = &mut self.mockup {
-                *state = Mockup::Failed(message);
-            } else {
-                self.status = message;
-            }
-        }
-
-        fn start(&mut self, ctx: &egui::Context, job: impl FnOnce() -> Reply + Send + 'static) {
-            if self.pending.is_some() {
-                return;
-            }
-            let (tx, rx) = mpsc::channel();
-            let ctx = ctx.clone();
-            match std::thread::Builder::new()
-                .name("ideate-local".into())
-                .spawn(move || {
-                    let _ = tx.send(job());
-                    ctx.request_repaint();
-                }) {
-                Ok(_) => self.pending = Some(rx),
-                Err(error) => self.worker_error(error.to_string()),
-            }
-        }
-        /// Find a server, start one if it is only installed, pick a model and switch AI on.
-        pub(super) fn connect(&mut self, ctx: &egui::Context, card: Option<String>) {
-            self.wanted = true;
-            self.trouble = None;
-            self.queued = card;
-            self.status = "Looking for a local model...".into();
-            let (connector, model) = (self.connector, self.model.trim().to_owned());
-            self.start(ctx, move || Reply::Connected(connector(&model)));
-        }
-        fn fetch(&mut self, ctx: &egui::Context, port: u16) {
-            let (tx, rx) = mpsc::channel();
-            self.fetching = Some(rx);
-            self.status = "Downloading · Getting ready".into();
-            let wake = ctx.clone();
-            self.start(ctx, move || {
-                Reply::Downloaded(ideate::connect::download(port, STARTER, |line| {
-                    let _ = tx.send(line);
-                    wake.request_repaint();
-                }))
-            });
-        }
-        pub(super) fn poll(&mut self, ctx: &egui::Context) {
-            if let Some(lines) = &self.fetching
-                && let Some(line) = lines.try_iter().last()
-            {
-                self.status = line;
-            }
-            let mut reconnect = false;
-            if let Some((_, label, Some(progress))) = &mut self.focus {
-                while let Ok(next) = progress.try_recv() {
-                    *label = next;
-                }
-            }
-            let Some(rx) = &self.pending else {
-                self.focus = None;
-                return;
-            };
-            match rx.try_recv() {
-                Ok(Reply::Models(models, runtimes)) => {
-                    let mut tags = models;
-                    tags.sort();
-                    tags.dedup();
-                    self.status = if tags.is_empty() {
-                        "No local models found. Check the Ollama or llama.cpp port.".to_string()
-                    } else {
-                        format!("{} local models", tags.len())
-                    };
-                    if !runtimes.is_empty() {
-                        let summary = runtimes.join(", ");
-                        self.status.push_str(" · ");
-                        self.status.extend(summary.chars().take(160));
-                    }
-                    self.models = tags;
-                }
-                Ok(Reply::Connected(Ok(link))) => {
-                    self.port = link.port;
-                    self.models = link.models;
-                    self.status = format!("Connected to {}", link.model);
-                    self.model = link.model;
-                    self.automatic = self.wanted;
-                }
-                Ok(Reply::Connected(Err(trouble))) => {
-                    self.turn_off();
-                    self.status.clear();
-                    self.trouble = Some(trouble);
-                }
-                Ok(Reply::Downloaded(result)) => {
-                    self.fetching = None;
-                    match result {
-                        Ok(()) => reconnect = true,
-                        Err(error) => self.status = error,
-                    }
-                }
-                Ok(Reply::Suggestion(id, model, result)) => {
-                    let result = result.and_then(|response| {
-                        let text = critique(response.as_bytes(), &id)
-                            .ok_or_else(|| "Invalid or mismatched model response".to_string())?;
-                        self.suggested_scene = serde_json::from_str::<serde_json::Value>(&response)
-                            .ok()
-                            .and_then(|v| v["scene"].as_str().map(|s| (id.clone(), s.to_string())));
-                        Ok(text)
-                    });
-                    self.status.clear();
-                    // One poor set of notes is no reason to switch off. A lost server is.
-                    if self.automatic
-                        && let Err(message) = &result
-                        && (message.starts_with("Local adapter") || message.contains("unavailable"))
-                    {
-                        if self.retried {
-                            self.turn_off();
-                            self.status = format!("AI turned off. {message}");
-                        } else {
-                            self.retried = true;
-                            self.queued.get_or_insert_with(|| id.clone());
-                            reconnect = true;
-                        }
-                    } else if result.is_ok() {
-                        self.retried = false;
-                    }
-                    self.suggestion = Some((id, model, result));
-                }
-                Ok(Reply::Mockup(id, result)) => {
-                    self.mockup = Some((
-                        id,
-                        match result {
-                            Ok(path) => Mockup::Saved(path),
-                            Err(error) => Mockup::Failed(error),
-                        },
-                    ));
-                    // Preview::load checks this card's PNG stamp on the next paint.
-                    ctx.request_repaint();
-                }
-                Err(TryRecvError::Disconnected) => self.worker_error("Local worker stopped".into()),
-                Err(TryRecvError::Empty) => {
-                    ctx.request_repaint_after(std::time::Duration::from_millis(250));
-                    return;
-                }
-            }
-            self.pending = None;
-            self.focus = None;
-            if reconnect && self.wanted {
-                let card = self.queued.take();
-                self.connect(ctx, card);
-            }
-        }
-        /// Only a mockup takes over the screen.
-        pub(super) fn focused(&self, id: &str) -> Option<&'static str> {
-            (!self.inline).then(|| self.stage(id)).flatten()
-        }
-        fn stage(&self, id: &str) -> Option<&'static str> {
-            self.focus
-                .as_ref()
-                .filter(|(parent, _, _)| parent == id && self.working())
-                .map(|(_, label, _)| *label)
-        }
-        pub(super) fn minimize(&mut self) {
-            self.focus = None;
-        }
-        pub(super) fn working(&self) -> bool {
-            self.pending.is_some()
-        }
-        pub(super) fn label(&self, id: Option<&str>, critique: bool) -> &'static str {
-            if self.pending.is_some()
-                && !matches!(&self.mockup, Some((parent, Mockup::Working)) if id != Some(parent.as_str()))
-            {
-                if self.wanted && !self.automatic {
-                    "AI connecting..."
-                } else if self.automatic {
-                    "AI on · working"
-                } else {
-                    "AI working..."
-                }
-            } else if self.automatic {
-                "AI on"
-            } else if critique
-                || id.is_some_and(|id| {
-                    matches!(self.matching(id), Some((_, Ok(_))))
-                        || matches!(self.image_notice(id), Some(Mockup::Saved(_)))
-                })
-            {
-                "AI assisted"
-            } else {
-                "AI off"
-            }
-        }
-
-        pub(super) fn controls(&mut self, ui: &mut Ui, card: Option<&Card>) {
-            ui.set_width((ui.ctx().content_rect().width() - 52.).clamp(200., 338.));
-            ui.strong("Local AI");
-            if self.automatic {
-                ui.label(format!("{} · {}", self.model, self.locale));
-                ui.weak(if self.read_docs {
-                    "Online source checks on each roll."
-                } else {
-                    "Local refinement only. Online checks are off."
-                });
-                if ui.button("Turn AI off").clicked() {
-                    self.wanted = false;
-                    self.turn_off();
-                    self.minimize();
-                    ideate::connect::stop();
-                }
-                if self.working() {
-                    ui.weak("The current request will finish.");
-                }
-            } else {
-                ui.weak("Takes each idea further. What it could become, how it plays or works, the biggest risk and what to build first. It runs on this computer and your card never changes.");
-                self.switch(ui, card);
-            }
-            if !self.writer.is_empty() {
-                ui.weak(format!(
-                    "Design perspective · {}",
-                    ideate::display_name(&self.writer)
-                ));
-            }
-            ui.add_enabled_ui(self.pending.is_none(), |ui| self.inputs(ui, card));
-        }
-        /// One button. Everything it needs, it finds, and when it can't it says what to do.
-        fn switch(&mut self, ui: &mut Ui, card: Option<&Card>) {
-            if ui
-                .add_enabled(self.pending.is_none(), Button::new("Turn AI on"))
-                .clicked()
-            {
-                self.connect(ui.ctx(), card.map(|c| c.id.clone()));
-            }
-            if !self.status.is_empty() {
-                ui.weak(&self.status);
-            }
-            let Some(trouble) = self.trouble.clone() else {
-                return;
-            };
-            ui.label(trouble.next_step());
-            if let Trouble::NoModels { port } = trouble
-                && ui
-                    .add_enabled(
-                        self.pending.is_none(),
-                        Button::new(format!("Download {STARTER}, {STARTER_SIZE}")),
-                    )
-                    .clicked()
-            {
-                self.wanted = true;
-                self.queued = card.map(|c| c.id.clone());
-                self.fetch(ui.ctx(), port);
-            }
-            if ui
-                .add(quiet(if self.copied {
-                    "Copied. Paste it into your assistant"
-                } else {
-                    "Copy a request for an AI assistant"
-                }))
-                .on_hover_text("Claude, Codex or another assistant that can run commands can set this up for you")
-                .clicked()
-            {
-                ui.ctx().copy_text(trouble.help_prompt());
-                self.copied = true;
-            }
-        }
-        fn turn_off(&mut self) {
-            self.automatic = false;
-            self.queued = None;
-        }
-
-        pub(super) fn roll(&mut self, id: &str) {
-            if self.automatic {
-                self.queued = Some(id.to_owned());
-            }
-        }
-
-        // Never send skipped cards later. Only the latest visible Discover roll is eligible.
-        pub(super) fn advance(&mut self, ctx: &egui::Context, card: &Card) {
-            if !self.automatic || self.working() {
-                return;
-            }
-            if self.queued.take().as_deref() == Some(&card.id) {
-                self.refine(ctx, card.clone());
-            }
-        }
-
-        fn refine(&mut self, ctx: &egui::Context, card: Card) {
-            let model = self.model.trim().to_owned();
-            let locale = self.locale.trim().to_owned();
-            let port = self.port;
-            let read_docs = self.read_docs;
-            let writer = self.writer.clone();
-            self.status = "Waiting for local model...".into();
-            self.suggestion = None;
-            self.suggested_scene = None;
-            let (tx, rx) = mpsc::channel();
-            self.inline = true;
-            self.focus = Some((card.id.clone(), "Reading the idea", Some(rx)));
-            self.start(ctx, move || {
-                let result = ideate::local::refine(
-                    &card,
-                    ideate::local::Refinement {
-                        model: &model,
-                        port,
-                        locale: &locale,
-                        read_docs,
-                        writer: &writer,
-                    },
-                    |stage| {
-                        let _ = tx.send(stage);
-                    },
-                );
-                Reply::Suggestion(card.id, model, result)
-            });
-        }
-
-        fn inputs(&mut self, ui: &mut Ui, card: Option<&Card>) {
-            if !self.automatic && show_more(ui, "ai-settings", "AI settings") {
-                ui.horizontal(|ui| {
-                    ui.label("Text server port");
-                    if ui
-                        .add(egui::DragValue::new(&mut self.port).range(1..=65535))
-                        .changed()
-                    {
-                        self.models.clear();
-                        self.status.clear();
-                    }
-                });
-                if ui.button("Discover installed models").clicked() {
-                    let port = self.port;
-                    self.status = "Checking local tools...".into();
-                    self.start(ui.ctx(), move || {
-                        Reply::Models(
-                            ideate::local::detect(port),
-                            ideate::local::installed_runtimes(),
-                        )
-                    });
-                }
-                if !self.models.is_empty() {
-                    egui::ScrollArea::vertical()
-                        .max_height(114.)
-                        .id_salt("models")
-                        .show(ui, |ui| {
-                            for model in &self.models {
-                                if ui.selectable_label(self.model == *model, model).clicked() {
-                                    self.model.clone_from(model);
-                                }
-                            }
-                        });
-                }
-                let label = ui.label("Local model");
-                ui.add(
-                    egui::TextEdit::singleline(&mut self.model)
-                        .hint_text("name:tag or llamacpp:alias")
-                        .char_limit(180),
-                )
-                .labelled_by(label.id);
-                let locale = ui.label("Response language");
-                ui.add(
-                    egui::TextEdit::singleline(&mut self.locale)
-                        .hint_text("en")
-                        .char_limit(32),
-                )
-                .labelled_by(locale.id);
-                ui.checkbox(&mut self.read_docs, "Check docs and a reference online");
-                if self.read_docs {
-                    ui.weak("Fetch up to two stack pages, a comparison and an available platform version table. Sites receive no pitch or model data.");
-                    if let Some(card) = card {
-                        for url in card
-                            .route
-                            .sources
-                            .iter()
-                            .take(2)
-                            .map(String::as_str)
-                            .chain(ideate::local::reference(&card.family))
-                            .chain(ideate::local::platform_source(card))
-                        {
-                            ui.weak(url);
-                        }
-                    }
-                }
-                let ready = card.is_some()
-                    && !self.model.trim().is_empty()
-                    && !self.locale.trim().is_empty();
-                ui.weak("AI stays on for new ideas, and next time you open Ideate, until you turn it off. Images stay manual.");
-                if self.read_docs {
-                    ui.weak("Online checks will run for each refinement.");
-                }
-                if ui
-                    .add_enabled(ready, quiet("Refine just this idea"))
-                    .clicked()
-                    && let Some(card) = card.cloned()
-                {
-                    self.refine(ui.ctx(), card);
-                    ui.close();
-                }
-            }
-            if self.directory.is_none() || !show_more(ui, "mockup", "Concept mockup") {
-                return;
-            }
-            ui.strong("Concept mockup");
-            ui.weak(
-                "Send this idea to a local image server on 127.0.0.1 and save a PNG with the card.",
-            );
-            ui.horizontal(|ui| {
-                ui.label("Image server port");
-                ui.add(egui::DragValue::new(&mut self.image_port).range(1..=65535));
-            });
-            let Some(directory) = self.directory.as_ref() else {
-                ui.weak("Set IDEATE_PREVIEWS to a writable folder to save mockups.");
-                return;
-            };
-            if let Some(card) = card {
-                if self.scene.0 != card.id {
-                    self.scene = (card.id.clone(), String::new());
-                }
-                if let Some((id, scene)) = &self.suggested_scene
-                    && id == &card.id
-                    && ui.button("Use scene from refined idea").clicked()
-                {
-                    self.scene.1.clone_from(scene);
-                }
-                ui.add(
-                    egui::TextEdit::multiline(&mut self.scene.1)
-                        .hint_text("Optional scene direction")
-                        .desired_rows(2)
-                        .char_limit(600),
-                );
-            }
-            let target = card.map(|c| image_path(directory, &c.id));
-            if let Some(Err(message)) = &target {
-                ui.weak(message);
-            }
-            if ui
-                .add_enabled(
-                    matches!(target, Some(Ok(_))) && self.pending.is_none(),
-                    Button::new("Create and save mockup"),
-                )
-                .clicked()
-                && let Some(card) = card.cloned()
-            {
-                let directory = directory.clone();
-                let port = self.image_port;
-                let scene = self.scene.1.clone();
-                self.inline = false;
-                self.focus = Some((
-                    card.id.clone(),
-                    "Drawing a concept with the local image server",
-                    None,
-                ));
-                self.mockup = Some((card.id.clone(), Mockup::Working));
-                self.status.clear();
-                self.start(ui.ctx(), move || {
-                    let result = render_mockup(&card, &directory, port, &scene);
-                    Reply::Mockup(card.id, result)
-                });
-                ui.close();
-            }
-        }
-        fn matching(&self, id: &str) -> Option<(&str, &Result<String, String>)> {
-            self.suggestion
-                .as_ref()
-                .filter(|(parent, _, _)| parent == id)
-                .map(|(_, model, text)| (model.as_str(), text))
-        }
-        pub(super) fn proposal(&self, id: &str) -> Option<&str> {
-            self.matching(id)?.1.as_ref().ok().map(String::as_str)
-        }
-
-        /// Keep the notes on screen with a liked card. Notes already saved for it are left alone.
-        pub(super) fn keep(&self, id: &str) -> Result<(), String> {
-            let (Some((model, Ok(text))), Some(dir)) = (self.matching(id), &self.directory) else {
-                return Ok(());
-            };
-            ideate::fidelity::save(dir, id, model, text).map(|_| ())
-        }
-
-        pub(super) fn show(&self, ui: &mut Ui, id: &str) {
-            match self.image_notice(id) {
-                Some(Mockup::Working) => {
-                    ui.weak("Creating this card's mockup locally...");
-                }
-                Some(Mockup::Saved(path)) => {
-                    ui.weak("Mockup saved")
-                        .on_hover_text(path.display().to_string());
-                }
-                Some(Mockup::Failed(error)) => {
-                    ui.strong("Could not create mockup");
-                    ui.label(error);
-                }
-                None => {}
-            }
-            if self.inline
-                && let Some(stage) = self.stage(id)
-            {
-                ui.separator();
-                ui.horizontal(|ui| {
-                    ui.spinner();
-                    ui.strong("The workshop is on it");
-                });
-                ui.weak(stage);
-            }
-            if let Some((model, result)) = self.matching(id) {
-                ui.separator();
-                match result {
-                    Ok(text) if !text.contains("Original acceptance test · ") => {
-                        ui.strong("From the workshop");
-                        ui.weak(format!("{model} · Unverified"));
-                        ui.add_space(6.);
-                        written(ui, text);
-                    }
-                    Ok(text) => {
-                        ui.strong(format!("AI notes · {model} · Unverified"));
-                        if let Some((idea, contract)) =
-                            text.rsplit_once("\n\nOriginal acceptance test · ")
-                        {
-                            let (test, evidence) =
-                                contract.split_once('\n').unwrap_or((contract, ""));
-                            ui.strong("Keep this original test");
-                            ui.label(test);
-                            ui.add_space(6.);
-                            ui.label(idea);
-                            if !evidence.is_empty()
-                                && show_more(ui, ("evidence", id), "Research notes")
-                            {
-                                ui.label(evidence.trim());
-                            }
-                        } else {
-                            ui.label(text);
-                        }
-                    }
-                    Err(error) => {
-                        ui.strong("Refinement did not complete");
-                        ui.label(error);
-                    }
-                }
-            }
-        }
-    }
-
-    #[cfg(test)]
-    mod tests {
-        use super::*;
-        #[test]
-        fn liked_cards_keep_their_notes_and_never_replace_them() {
-            let root = std::env::temp_dir().join(format!("ideate-keep-{}", std::process::id()));
-            let mut panel = Panel::default();
-            panel.set_directory(Some(root.clone()));
-            panel.keep("card-1").unwrap();
-            assert!(!root.exists());
-            panel.suggestion = Some(("card-1".into(), "small".into(), Ok("Try a jar.".into())));
-            panel.keep("card-2").unwrap();
-            assert!(!root.exists());
-            panel.keep("card-1").unwrap();
-            let file = root.join("card-1.json");
-            let saved = std::fs::read(&file).unwrap();
-            assert_eq!(critique(&saved, "card-1").as_deref(), Some("Try a jar."));
-            panel.suggestion = Some(("card-1".into(), "small".into(), Ok("Another.".into())));
-            panel.keep("card-1").unwrap();
-            assert_eq!(std::fs::read(&file).unwrap(), saved);
-            panel.suggestion = Some(("../up".into(), "small".into(), Ok("No.".into())));
-            assert!(panel.keep("../up").is_err());
-            std::fs::remove_dir_all(root).unwrap();
-        }
-
-        #[test]
-        fn mockup_follows_the_requesting_card_and_preserves_files() {
-            let ctx = egui::Context::default();
-            let first = Session::new(1234, Filter::default()).unwrap().current;
-            let second = Session::new(2345, Filter::default()).unwrap().current;
-            let root = std::env::temp_dir().join(format!(
-                "ideate-mockup-{}-{}",
-                std::process::id(),
-                std::time::SystemTime::now()
-                    .duration_since(std::time::UNIX_EPOCH)
-                    .unwrap()
-                    .as_nanos()
-            ));
-            let mut panel = Panel::default();
-            panel.set_directory(Some(root.clone()));
-            let mut preview = Preview {
-                directory: Some(root.clone()),
-                ..Default::default()
-            };
-            assert!(image_path(&root, "../escape").is_err());
-            let path = image_path(&root, &first.id).unwrap();
-            ctx.run_ui(egui::RawInput::default(), |ui| {
-                panel.controls(ui, Some(&first));
-                preview.load(ui, &first.id);
-            })
-            .textures_delta
-            .clear();
-            assert!(panel.pending.is_none());
-            assert!(!root.exists());
-            assert!(preview.image.is_none());
-
-            // Simulate completion after the user navigates away. No server or GPU.
-            std::fs::create_dir(&root).unwrap();
-            let bytes = include_bytes!("../../assets/mark.png");
-            std::fs::write(&path, bytes).unwrap();
-            assert!(image_path(&root, &first.id).is_err());
-            assert_eq!(std::fs::read(&path).unwrap(), bytes);
-            let (tx, rx) = mpsc::channel();
-            panel.pending = Some(rx);
-            panel.mockup = Some((first.id.clone(), Mockup::Working));
-            assert_eq!(panel.label(Some(&first.id), false), "AI working...");
-            assert_eq!(panel.label(Some(&second.id), false), "AI off");
-            tx.send(Reply::Mockup(first.id.clone(), Ok(path.clone())))
-                .unwrap();
-            panel.poll(&ctx);
-            assert!(
-                matches!(panel.image_notice(&first.id), Some(Mockup::Saved(saved)) if saved == &path)
-            );
-            assert!(panel.image_notice(&second.id).is_none());
-            assert_eq!(panel.label(Some(&first.id), false), "AI assisted");
-            ctx.run_ui(egui::RawInput::default(), |ui| {
-                preview.load(ui, &first.id);
-                assert!(preview.image.is_some());
-                panel.show(ui, &first.id);
-                preview.load(ui, &second.id);
-                assert!(preview.image.is_none());
-            })
-            .textures_delta
-            .clear();
-            std::fs::remove_file(&path).unwrap();
-            std::fs::remove_dir(&root).unwrap();
-        }
-
-        #[test]
-        fn mockup_errors_are_card_specific() {
-            let ctx = egui::Context::default();
-            let mut panel = Panel::default();
-            for disconnected in [true, false] {
-                let (tx, rx) = mpsc::channel();
-                panel.pending = Some(rx);
-                panel.mockup = Some(("first".into(), Mockup::Working));
-                if !disconnected {
-                    tx.send(Reply::Mockup("first".into(), Err("No image server".into())))
-                        .unwrap();
-                }
-                drop(tx);
-                panel.poll(&ctx);
-                assert!(panel.pending.is_none());
-                assert!(matches!(
-                    panel.image_notice("first"),
-                    Some(Mockup::Failed(_))
-                ));
-                assert!(panel.image_notice("second").is_none());
-                ctx.run_ui(egui::RawInput::default(), |ui| panel.show(ui, "first"))
-                    .textures_delta
-                    .clear();
-            }
-        }
-
-        #[test]
-        fn progress_is_card_specific_and_backgrounding_keeps_worker() {
-            let ctx = egui::Context::default();
-            let mut panel = Panel::default();
-            let (_finish, rx) = mpsc::channel();
-            panel.pending = Some(rx);
-            let (tx, status) = mpsc::channel();
-            panel.focus = Some(("a".into(), "Starting", Some(status)));
-            tx.send("Checking").unwrap();
-            panel.poll(&ctx);
-            assert_eq!(panel.focused("a"), Some("Checking"));
-            assert_eq!(panel.focused("b"), None);
-            panel.minimize();
-            assert!(panel.working() && panel.focused("a").is_none());
-        }
-
-        #[test]
-        fn idle_and_completed_jobs_are_card_specific() {
-            let ctx = egui::Context::default();
-            let mut panel = Panel::default();
-            // Opening the UI should never enqueue a request.
-            ctx.run_ui(egui::RawInput::default(), |ui| panel.controls(ui, None))
-                .textures_delta
-                .clear();
-            assert!(panel.pending.is_none());
-            let deliver = |p: &mut Panel, reply| {
-                let (tx, rx) = mpsc::channel();
-                p.pending = Some(rx);
-                tx.send(reply).unwrap();
-                p.poll(&ctx);
-                assert!(p.pending.is_none());
-            };
-            deliver(
-                &mut panel,
-                Reply::Models(vec!["a".into(), "a".into()], vec!["ollama".into()]),
-            );
-            assert_eq!(panel.models, ["a"]);
-            assert!(panel.model.is_empty());
-            let session = Session::new(72, Filter::default()).unwrap();
-            panel.model = "a".into();
-            ctx.run_ui(egui::RawInput::default(), |ui| {
-                panel.controls(ui, Some(&session.current));
-            })
-            .textures_delta
-            .clear();
-            assert!(panel.pending.is_none());
-            let response = Ok(r#"{"parent":"first","text":"Give the vase a vote."}"#.to_owned());
-            deliver(
-                &mut panel,
-                Reply::Suggestion("first".into(), "a".into(), response.clone()),
-            );
-            assert_eq!(panel.label(Some("first"), false), "AI assisted");
-            assert_eq!(panel.label(Some("second"), false), "AI off");
-            assert_eq!(panel.label(Some("second"), true), "AI assisted");
-            assert!(panel.matching("second").is_none());
-            assert_eq!(
-                panel.matching("first").unwrap().1.as_deref().unwrap(),
-                "Give the vase a vote."
-            );
-            deliver(
-                &mut panel,
-                Reply::Suggestion("second".into(), "a".into(), response),
-            );
-            assert!(panel.matching("second").unwrap().1.is_err());
-            assert!(panel.matching("first").is_none());
-        }
-
-        #[test]
-        fn automation_only_follows_the_latest_roll_and_stops_on_failure() {
-            let ctx = egui::Context::default();
-            let card = Session::new(1234, Filter::default()).unwrap().current;
-            let mut panel = Panel::default();
-            panel.roll(&card.id);
-            assert!(panel.queued.is_none());
-            panel.automatic = true;
-            assert_eq!(panel.label(Some(&card.id), false), "AI on");
-            let (tx, rx) = mpsc::channel();
-            panel.pending = Some(rx);
-            panel.roll("skipped");
-            panel.roll(&card.id);
-            panel.advance(&ctx, &card);
-            assert_eq!(panel.queued.as_deref(), Some(card.id.as_str()));
-            tx.send(Reply::Suggestion(
-                "skipped".into(),
-                "local".into(),
-                Err("Local adapter: offline".into()),
-            ))
-            .unwrap();
-            panel.retried = true;
-            panel.poll(&ctx);
-            assert!(!panel.automatic && panel.queued.is_none());
-            assert!(panel.status.contains("offline"));
-            assert!(panel.matching(&card.id).is_none());
-            panel.automatic = true;
-            panel.roll("skipped");
-            panel.advance(&ctx, &card);
-            assert!(!panel.working());
-            panel.roll(&card.id);
-            panel.turn_off();
-            panel.advance(&ctx, &card);
-            assert!(!panel.working());
-        }
-
-        fn settle(panel: &mut Panel, ctx: &egui::Context) {
-            let until = std::time::Instant::now() + std::time::Duration::from_secs(3);
-            while panel.pending.is_some() && std::time::Instant::now() < until {
-                panel.poll(ctx);
-                std::thread::yield_now();
-            }
-            assert!(panel.pending.is_none());
-        }
-
-        #[test]
-        fn one_switch_connects_repairs_itself_and_explains_trouble() {
-            let ctx = egui::Context::default();
-            let mut panel = Panel {
-                connector: |kept| {
-                    Ok(Link {
-                        port: 18426,
-                        models: vec!["gemma4:26b".into()],
-                        model: if kept.is_empty() { "gemma4:26b" } else { kept }.into(),
-                        started: false,
-                    })
-                },
-                ..Default::default()
-            };
-            panel.connect(&ctx, Some("card".into()));
-            assert_eq!(panel.label(None, false), "AI connecting...");
-            settle(&mut panel, &ctx);
-            assert!(panel.automatic && panel.port == 18426);
-            assert_eq!(panel.queued.as_deref(), Some("card"));
-            assert_eq!(panel.model, "gemma4:26b");
-
-            // A bad answer is not a lost connection.
-            let fail = |panel: &mut Panel, why: &str| {
-                let (tx, rx) = mpsc::channel();
-                panel.pending = Some(rx);
-                tx.send(Reply::Suggestion(
-                    "card".into(),
-                    "m".into(),
-                    Err(why.into()),
-                ))
-                .unwrap();
-                panel.poll(&ctx);
-            };
-            fail(&mut panel, "The model kept getting the idea wrong");
-            assert!(panel.automatic && panel.pending.is_none());
-            // A lost one is found again once, quietly.
-            fail(&mut panel, "Local adapter: refused");
-            assert!(panel.retried && panel.wanted);
-            settle(&mut panel, &ctx);
-            assert!(panel.automatic);
-            assert_eq!(panel.queued.as_deref(), Some("card"));
-
-            panel.connector = |_| Err(Trouble::NoModels { port: 9 });
-            fail(&mut panel, "Exact local model tag unavailable.");
-            assert!(!panel.automatic && panel.status.contains("AI turned off"));
-            panel.connect(&ctx, None);
-            settle(&mut panel, &ctx);
-            assert_eq!(panel.trouble, Some(Trouble::NoModels { port: 9 }));
-            ctx.run_ui(egui::RawInput::default(), |ui| panel.controls(ui, None))
-                .textures_delta
-                .clear();
-            assert!(panel.pending.is_none(), "nothing downloads by itself");
-        }
-
-        #[test]
-        fn opt_in_two_live_desktop_rolls() {
-            let Ok(model) = std::env::var("IDEATE_TEST_LOCAL_MODEL") else {
-                return;
-            };
-            let port = std::env::var("IDEATE_TEST_LOCAL_PORT")
-                .unwrap()
-                .parse()
-                .unwrap();
-            assert!(ideate::local::detect(port).contains(&model));
-            let mut app = Desktop::new(
-                Session::new(
-                    14,
-                    Filter {
-                        platform: "macos".into(),
-                        stack: "mac-appkit".into(),
-                        ..Default::default()
-                    },
-                )
-                .unwrap(),
-            );
-            let ctx = egui::Context::default();
-            app.local.port = port;
-            app.local.model = model;
-            app.local.automatic = true;
-            app.local.writer = "glitch".into();
-            app.local.refine(&ctx, app.session.current.clone());
-            for n in 0..2 {
-                if n == 1 {
-                    app.act(Action::Delete);
-                    ctx.run_ui(egui::RawInput::default(), |ui| app.draw(ui))
-                        .textures_delta
-                        .clear();
-                }
-                let card = app.session.current.clone();
-                assert!(app.local.working());
-                let deadline = std::time::Instant::now() + std::time::Duration::from_secs(600);
-                while app.local.working() && std::time::Instant::now() < deadline {
-                    std::thread::sleep(std::time::Duration::from_millis(100));
-                    app.local.poll(&ctx);
-                }
-                let text = app.local.matching(&card.id).unwrap().1.as_ref().unwrap();
-                println!("{}\n{text}", card.title);
-                assert!(text.contains("The idea") || text.contains("Biggest risk"));
-                assert_eq!(app.local.suggested_scene.as_ref().unwrap().0, card.id);
-                assert_eq!(app.session.current, card);
-            }
-            app.local.turn_off();
-            app.act(Action::Delete);
-            ctx.run_ui(egui::RawInput::default(), |ui| app.draw(ui))
-                .textures_delta
-                .clear();
-            assert!(!app.local.working());
-        }
-
-        #[test]
-        fn worker_accepts_only_one_job_at_a_time() {
-            let ctx = egui::Context::default();
-            let mut panel = Panel::default();
-            panel.start(&ctx, || Reply::Models(vec!["first".into()], vec![]));
-            panel.start(&ctx, || Reply::Models(vec!["second".into()], vec![]));
-            let until = std::time::Instant::now() + std::time::Duration::from_secs(3);
-            while panel.pending.is_some() && std::time::Instant::now() < until {
-                panel.poll(&ctx);
-                std::thread::yield_now();
-            }
-            assert_eq!(panel.models, ["first"]);
-        }
-    }
-}
-
 fn active_card<'a>(
     session: &'a Session,
     batch: Option<&'a Batch>,
@@ -2260,10 +1270,6 @@ impl BriefClipboard {
         clipboard.set_text(text)
     }
 
-    fn copy(&mut self, card: &Card) -> String {
-        self.copy_text(card.markdown())
-    }
-
     fn copy_text(&mut self, text: String) -> String {
         match self.write(text) {
             Ok(()) => "Brief copied as Markdown".into(),
@@ -2274,6 +1280,115 @@ impl BriefClipboard {
         }
     }
 }
+
+/// Read a saved idea the first time it scrolls into view.
+fn shelved<'a>(
+    ui: &mut Ui,
+    shelf: &'a mut BTreeMap<String, Preview>,
+    directory: Option<&PathBuf>,
+    id: &str,
+) -> Option<&'a Preview> {
+    let near = ui
+        .clip_rect()
+        .expand(600.)
+        .contains(ui.next_widget_position());
+    if near && !shelf.contains_key(id) {
+        let mut preview = Preview {
+            directory: directory.cloned(),
+            ..Default::default()
+        };
+        preview.load(ui, id);
+        shelf.insert(id.into(), preview);
+    }
+    shelf.get(id)
+}
+
+/// Turning an idea into a folder to work in.
+struct Starting {
+    id: String,
+    path: String,
+    ready: bool,
+    problem: String,
+}
+impl Starting {
+    fn toggle(slot: &mut Option<Self>, card: &Card, name: &str) {
+        if slot.take().is_some_and(|s| s.id == card.id) {
+            return;
+        }
+        let path = ideate::home().unwrap_or_default();
+        *slot = Some(Self {
+            id: card.id.clone(),
+            path: path
+                .join("started")
+                .join(ideate::projects::slug(name))
+                .display()
+                .to_string(),
+            ready: false,
+            problem: String::new(),
+        });
+    }
+    /// Returns something to say once the folder exists.
+    fn show(
+        slot: &mut Option<Self>,
+        ui: &mut Ui,
+        card: &Card,
+        preview: &Preview,
+        clipboard: &mut BriefClipboard,
+    ) -> Option<String> {
+        let start = slot.as_mut().filter(|s| s.id == card.id)?;
+        let mut notice = None;
+        panel(ui).show(ui, |ui| {
+            ui.set_min_width(ui.available_width());
+            let path = PathBuf::from(start.path.trim());
+            if start.ready {
+                ui.strong("Your project folder is ready");
+                ui.weak(&start.path);
+                ui.horizontal_wrapped(|ui| {
+                    if ui.button("Open the folder").clicked() {
+                        start.problem = ideate::projects::reveal(&path).err().unwrap_or_default();
+                    }
+                    if ui
+                        .button("Copy a first prompt")
+                        .on_hover_text("For Claude Code, Codex, Pi or another coding agent, opened in that folder")
+                        .clicked()
+                    {
+                        clipboard.copy_text(FIRST_PROMPT.into());
+                        notice = Some("First prompt copied".into());
+                    }
+                });
+            } else {
+                let label = ui.label("New folder for this project");
+                ui.add(egui::TextEdit::singleline(&mut start.path).desired_width(f32::INFINITY))
+                    .labelled_by(label.id);
+                ui.weak("Holds the write-up, the research, the picture and a new Git repository. Nothing is uploaded.");
+                if ui.button("Create it").clicked() {
+                    let picture = preview
+                        .directory
+                        .as_ref()
+                        .map(|d| d.join(format!("{}.png", card.id)));
+                    let made = if path.is_absolute() {
+                        ideate::projects::start(&path, card, preview.value.as_ref(), picture.as_deref())
+                    } else {
+                        Err("Give the whole path, starting from the drive or the root.".into())
+                    };
+                    match made {
+                        Ok(remark) => {
+                            start.ready = true;
+                            start.problem = remark.unwrap_or_default();
+                            notice = Some("Project started".into());
+                        }
+                        Err(error) => start.problem = error,
+                    }
+                }
+            }
+            if !start.problem.is_empty() {
+                ui.label(&start.problem);
+            }
+        });
+        notice
+    }
+}
+const FIRST_PROMPT: &str = "Read README.md, RESEARCH.md and idea.json in this folder. README.md describes a product idea that nobody has checked yet. First list what you would verify before building, such as platform versions, licenses, costs and whether something like it exists, and look those up. Then propose the smallest version described under \"Build this first\", with the files you would create and how we will know it works. Keep what is unusual about the idea. Ask me before adding dependencies or going beyond that first version.";
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Hash)]
 enum SettingsPage {
@@ -2305,6 +1420,14 @@ struct Desktop {
     local: local_panel::Panel,
     batch: Option<Batch>,
     preview: Preview,
+    /// Finished ideas in Collection, read once each time it opens.
+    shelf: BTreeMap<String, Preview>,
+    kitchen: kitchen::Kitchen,
+    /// What to go back to after a card from somewhere else, such as an idea of their own.
+    aim: Option<Filter>,
+    /// Half-typed words for whoever pitched the card with this ID.
+    say: (String, String),
+    starting: Option<Starting>,
     palette: Palette,
     mode: ThemePreference,
     collection: bool,
@@ -2344,6 +1467,11 @@ impl Desktop {
             local: local_panel::Panel::default(),
             batch: None,
             preview: Preview::default(),
+            shelf: BTreeMap::new(),
+            kitchen: Default::default(),
+            aim: None,
+            say: Default::default(),
+            starting: None,
             palette: Palette::Neutral,
             mode: ThemePreference::System,
             collection: false,
@@ -2370,6 +1498,14 @@ impl Desktop {
             ai: self.local.wanted,
             #[cfg(not(feature = "local-ai"))]
             ai: false,
+            #[cfg(feature = "local-ai")]
+            on_break: !self.local.ahead,
+            #[cfg(not(feature = "local-ai"))]
+            on_break: false,
+            #[cfg(feature = "local-ai")]
+            no_art: !self.local.art,
+            #[cfg(not(feature = "local-ai"))]
+            no_art: false,
             writer: self.cast.selected.clone(),
             legacy_smoke: false,
             mode: MODES
@@ -2431,6 +1567,8 @@ impl Desktop {
         #[cfg(feature = "local-ai")]
         {
             self.local.wanted = state.ai;
+            self.local.ahead = !state.on_break;
+            self.local.art = !state.no_art;
         }
         self.mode = self.palette.effective_mode(self.mode);
         ctx.set_theme(self.mode);
@@ -2480,11 +1618,7 @@ impl Desktop {
     }
 
     fn act(&mut self, action: Action) {
-        let filter = self.personalized(self.session.filter.clone());
-        #[cfg(feature = "local-ai")]
-        let shown = self.session.current.id.clone();
-        #[cfg(feature = "local-ai")]
-        self.local.minimize();
+        let filter = self.personalized(self.target());
         let (result, success) = if let Some(batch) = &mut self.batch {
             match batch.act(&mut self.session, action) {
                 Ok(message) => (Ok(()), message),
@@ -2493,23 +1627,21 @@ impl Desktop {
         } else {
             match action {
                 Action::Previous => return,
-                Action::Keep => (
-                    self.session.decide_filtered(true, filter),
-                    "Saved to Collection",
-                ),
-                Action::Delete => (self.session.decide_filtered(false, filter), "Passed"),
+                Action::Keep => (self.decide(true, filter), "Saved to Collection"),
+                Action::Delete => (self.decide(false, filter), "Passed"),
                 Action::More => {
+                    let filter = self.personalized(self.session.filter.clone());
                     let before = self.session.current.clone();
                     let result = self.session.more_filtered(filter);
                     (result, ideate::relation(&before, &self.session.current))
                 }
                 Action::Remove(index) => (self.session.remove(index), "Removed from Collection"),
-                Action::Undo => (self.session.undo(), "Decision undone"),
+                Action::Undo => (self.undo(), "Decision undone"),
                 Action::Filters => {
                     self.draft = if self.draft.is_some() {
                         None
                     } else {
-                        Some(self.session.filter.clone())
+                        Some(self.target())
                     };
                     self.notice.clear();
                     return;
@@ -2521,25 +1653,15 @@ impl Desktop {
                     let result = self.session.configure(self.personalized(filter));
                     if result.is_ok() {
                         self.draft = None;
+                        self.aim = None;
+                        if !self.kitchen.open {
+                            self.open_ready();
+                        }
                     }
                     (result, "Filters applied")
                 }
             }
         };
-        #[cfg(feature = "local-ai")]
-        let unsaved = (self.batch.is_none() && result.is_ok() && action == Action::Keep)
-            .then(|| self.local.keep(&shown).err())
-            .flatten();
-        #[cfg(feature = "local-ai")]
-        if self.batch.is_none()
-            && result.is_ok()
-            && matches!(
-                action,
-                Action::Keep | Action::Delete | Action::More | Action::Apply
-            )
-        {
-            self.local.roll(&self.session.current.id);
-        }
         if self.welcome
             && result.is_ok()
             && matches!(
@@ -2589,10 +1711,120 @@ impl Desktop {
             self.reveal = Some(std::time::Instant::now());
         }
         self.notice = result.err().unwrap_or_else(|| success.to_owned());
-        #[cfg(feature = "local-ai")]
-        if let Some(error) = unsaved {
-            self.notice = format!("Saved the card, but not its AI notes. {error}");
+    }
+
+    /// The filters somebody chose, whatever card happens to be on screen.
+    fn target(&self) -> Filter {
+        self.aim
+            .clone()
+            .unwrap_or_else(|| self.session.filter.clone())
+    }
+    /// Decide on the card and go to one that is already finished, if there is one.
+    #[cfg(feature = "local-ai")]
+    fn decide(&mut self, keep: bool, target: Filter) -> Result<(), String> {
+        let id = self.session.current.id.clone();
+        let ready = self.next_ready(&target);
+        let away = ready
+            .as_ref()
+            .is_some_and(|c| ideate::pantry::goal(&c.filter) != ideate::pantry::goal(&target));
+        self.session.decide_to(keep, target.clone(), ready)?;
+        self.aim = away.then_some(target);
+        if let Some(pantry) = &mut self.local.pantry {
+            let liked = self.session.saved.iter().map(|c| c.id.as_str()).collect();
+            pantry.pass(&id, &liked)?;
         }
+        Ok(())
+    }
+    #[cfg(not(feature = "local-ai"))]
+    fn decide(&mut self, keep: bool, target: Filter) -> Result<(), String> {
+        self.session.decide_filtered(keep, target)
+    }
+    /// The next finished idea, with somebody's own ideas first.
+    #[cfg(feature = "local-ai")]
+    fn next_ready(&self, target: &Filter) -> Option<Card> {
+        let pantry = self.local.pantry.as_ref()?;
+        pantry.next(target, &self.session.current.id)
+    }
+    fn undo(&mut self) -> Result<(), String> {
+        self.session.undo()?;
+        #[cfg(feature = "local-ai")]
+        if let Some(pantry) = &mut self.local.pantry {
+            pantry.back(&self.session.current.id)?;
+        }
+        Ok(())
+    }
+    /// Swap a raw card for a finished one. Nothing is judged and nothing is lost.
+    fn open_ready(&mut self) {
+        #[cfg(feature = "local-ai")]
+        {
+            let target = self.target();
+            let current = &self.session.current.id;
+            let done = self
+                .local
+                .pantry
+                .as_ref()
+                .is_some_and(|p| p.mine().chain(p.ready(&target)).any(|c| c.id == *current));
+            if !done && let Some(card) = self.next_ready(&target) {
+                self.open_card(card);
+            }
+        }
+    }
+    #[cfg(feature = "local-ai")]
+    fn open_card(&mut self, card: Card) {
+        let target = self.target();
+        let away = ideate::pantry::goal(&card.filter) != ideate::pantry::goal(&target);
+        match self.session.show(card) {
+            Ok(()) => self.aim = away.then_some(target),
+            Err(error) => self.notice = error,
+        }
+    }
+    #[cfg(feature = "local-ai")]
+    fn read_on(&mut self) {
+        self.kitchen.open = false;
+        self.notice.clear();
+        self.open_ready();
+    }
+    #[cfg(feature = "local-ai")]
+    fn save_look(&mut self) {
+        if let Some(path) = &self.settings
+            && let Err(error) = self.appearance().store(path)
+        {
+            self.notice = format!("Could not save appearance. {error}");
+        }
+    }
+    /// Carry out what somebody asked for on a finished card.
+    #[cfg(feature = "local-ai")]
+    fn grant(&mut self, wish: idea_card::Wish) {
+        let card = &self.session.current;
+        match wish {
+            idea_card::Wish::Say(text) => self.local.say(card, &text),
+            idea_card::Wish::Instead(pick) => self.local.instead(card, pick),
+            idea_card::Wish::Redraw => self.local.draw_again(&card.id),
+            idea_card::Wish::Back => {
+                if let Err(error) = self.local.step_back(card) {
+                    self.notice = error;
+                }
+            }
+        }
+    }
+    /// Keep the workshop busy, and open an idea somebody brought in as soon as it is done.
+    #[cfg(feature = "local-ai")]
+    fn work(&mut self, ctx: &egui::Context) {
+        if let Some(card) = self.local.finished.pop_front() {
+            if self.at_home() && self.kitchen.idea.trim().is_empty() && !self.kitchen.sorting {
+                self.open_card(card);
+                self.kitchen.open = false;
+                self.cast.react(Some(Pose::Eureka));
+                self.notice = "Here is your idea, worked out".into();
+            } else {
+                self.notice = "Your idea is worked out. It comes up next in Discover.".into();
+            }
+        }
+        let filter = self.personalized(self.target());
+        let hidden = self.collection || self.draft.is_some() || self.at_home();
+        let shown = active_card(&self.session, self.batch.as_ref(), hidden);
+        self.local
+            .advance(ctx, &self.session, &filter, shown, self.batch.is_none());
     }
 
     fn appearance_controls(&mut self, ui: &mut Ui) {
@@ -2799,7 +2031,7 @@ impl Desktop {
         let card = active_card(
             &self.session,
             self.batch.as_ref(),
-            self.collection || self.draft.is_some(),
+            self.collection || self.draft.is_some() || self.kitchen.open,
         );
         if let Some(card) = card {
             let waiting = self.preview.image.is_none()
@@ -2820,18 +2052,9 @@ impl Desktop {
             } else {
                 String::new()
             };
-            if self.batch.is_none()
-                && let Some(card) = card
-            {
-                self.local.advance(ui.ctx(), card);
-            }
-            let label = self.local.label(
-                card.map(|c| c.id.as_str()),
-                card.is_some() && (self.preview.text.is_some() || self.preview.image.is_some()),
-            );
-            let ai = ui.add(Button::new(label).corner_radius(18)).on_hover_text(
-                "Local AI · Proposals are optional. The original idea is generated offline.",
-            );
+            let ai = ui
+                .add(Button::new(self.local.label()).corner_radius(18))
+                .on_hover_text("Local AI · The raw concepts are always dealt offline");
             egui::Popup::from_toggle_button_response(&ai)
                 .align(egui::RectAlign::BOTTOM_END)
                 .layout(egui::Layout::top_down(egui::Align::Min))
@@ -2893,7 +2116,7 @@ impl Desktop {
             prefer: String::new(),
             favorites: String::new(),
             exclude: String::new(),
-            ..self.session.filter.clone()
+            ..self.target()
         };
         let custom = !choices.iter().any(|(_, _, filter)| filter == &base);
         let narrow = ui.available_width() < 755.;
@@ -3037,21 +2260,23 @@ impl Desktop {
                 ui.label(headline(ui, "Ideate", 21.));
                 ui.add_space(14.);
             }
-            let switched = ui
-                .selectable_value(&mut self.collection, false, "Discover")
-                .changed();
-            if ui
-                .selectable_value(
-                    &mut self.collection,
-                    true,
-                    format!("Collection  {}", self.session.saved.len()),
-                )
-                .changed()
-                || switched
-            {
+            let mut tab = (self.collection, self.kitchen.open);
+            if self.batch.is_none() {
+                ui.selectable_value(&mut tab, (false, true), "Workshop");
+            }
+            ui.selectable_value(&mut tab, (false, false), "Discover");
+            // Collection does not care which of the other two was open.
+            let label = format!("Collection  {}", self.session.saved.len());
+            if ui.selectable_label(tab.0, label).clicked() {
+                tab.0 = true;
+            }
+            if tab != (self.collection, self.kitchen.open) {
+                (self.collection, self.kitchen.open) = tab;
                 self.draft = None;
                 self.projects = None;
                 self.notice.clear();
+                self.shelf.clear();
+                self.kitchen.sorting = false;
             }
             if narrow {
                 ui.end_row();
@@ -3118,9 +2343,9 @@ impl Desktop {
             }
         } else {
             #[cfg(feature = "local-ai")]
-            let crowded = self.local.wanted;
+            let crowded = self.local.wanted || self.preview.sheet.is_some();
             #[cfg(not(feature = "local-ai"))]
-            let crowded = false;
+            let crowded = self.preview.sheet.is_some();
             ui.add_space(if self.welcome || crowded {
                 12.
             } else {
@@ -3128,9 +2353,15 @@ impl Desktop {
             });
             &self.session.current
         };
+        let card = &card.clone();
+        let mut wish = None;
         ui.vertical(|ui| {
             ui.set_min_width(ui.available_width());
-            pitch(ui, card, false);
+            let sheet = self.preview.sheet.clone();
+            match &sheet {
+                Some(sheet) => idea_card::top(ui, card, sheet, ui.available_width() > 480.),
+                None => pitch(ui, card, false),
+            }
             if card.route.id == "unity-console" {
                 ui.weak(
                     "Console export requires platform approval and a qualifying Unity license.",
@@ -3151,17 +2382,19 @@ impl Desktop {
                 {
                     *action = Some(Action::More);
                 }
-                let copy = ui.add(quiet("Copy brief")).clicked().then(|| card.markdown());
-                #[cfg(feature = "local-ai")]
-                let mut copy = copy;
-                #[cfg(feature = "local-ai")]
-                if let Some(proposal) = self.local.proposal(&card.id)
-                    && ui.add(quiet("Copy with AI notes")).clicked()
+                if ui
+                    .add(quiet("Copy brief"))
+                    .on_hover_text(if sheet.is_some() {
+                        "The whole write-up and the card behind it, as Markdown"
+                    } else {
+                        "The card as Markdown"
+                    })
+                    .clicked()
                 {
-                    copy = Some(format!("{}\n\n## Unverified local proposal\n\nKeep the original requirements above. Review these suggestions before use.\n\n{proposal}",card.markdown()));
-                }
-                if let Some(text) = copy {
-                    self.notice = self.clipboard.copy_text(text);
+                    let saved = self.preview.value.as_ref();
+                    self.notice = self
+                        .clipboard
+                        .copy_text(ideate::fidelity::brief(card, saved));
                     self.cast
                         .react(Some(if self.notice.starts_with("Brief copied") {
                             Pose::Proud
@@ -3170,16 +2403,87 @@ impl Desktop {
                         }));
                     ui.ctx().request_repaint();
                 }
+                if let Some(sheet) = &sheet
+                    && ui
+                        .add(quiet("Start this project"))
+                        .on_hover_text("A local Git repository with the write-up, the research and the picture")
+                        .clicked()
+                {
+                    Starting::toggle(&mut self.starting, card, sheet.name());
+                }
             });
+            if let Some(notice) = Starting::show(
+                &mut self.starting,
+                ui,
+                card,
+                &self.preview,
+                &mut self.clipboard,
+            ) {
+                self.notice = notice;
+                self.cast.react(Some(Pose::Dance));
+            }
             // Below the buttons, so they stay put when notes arrive.
-            self.preview.show(ui);
             #[cfg(feature = "local-ai")]
-            self.local.show(ui, &card.id);
+            let bench = Bench {
+                stage: self.local.stage(&card.id).or_else(|| {
+                    self.local
+                        .waits_for(&card.id)
+                        .then_some("Waiting for a free moment")
+                }),
+                art: (self.preview.image.is_none() && self.local.expects_art(&card.id)).then(|| {
+                    if self.local.drawing() {
+                        "Riff is drawing it"
+                    } else {
+                        "The picture is still to come"
+                    }
+                }),
+                open: self.local.on(),
+            };
+            #[cfg(not(feature = "local-ai"))]
+            let bench = Bench::default();
+            #[cfg(feature = "local-ai")]
+            if let Some((_, error)) = self.local.failure.as_ref().filter(|(id, _)| *id == card.id) {
+                ui.label(error);
+            }
+            if let Some(sheet) = &sheet {
+                if self.say.0 != card.id {
+                    self.say = (card.id.clone(), String::new());
+                }
+                let image = self.preview.image.as_ref();
+                wish = idea_card::body(ui, card, sheet, image, &bench, &mut self.say.1);
+            } else {
+                self.preview.show(ui);
+                #[cfg(feature = "local-ai")]
+                if let Some(stage) = bench.stage {
+                    ui.horizontal(|ui| {
+                        ui.spinner();
+                        ui.strong(stage);
+                    });
+                    if let Some(table) = self.table() {
+                        kitchen::on_table(ui, table);
+                    }
+                } else if self.local.on() && self.preview.text.is_none() {
+                    let failed = self.local.failure.as_ref().is_some_and(|(id, _)| *id == card.id);
+                    if (failed || self.batch.is_some())
+                        && ui
+                            .button(if failed { "Try again" } else { "Work on this one" })
+                            .clicked()
+                    {
+                        self.local.work_on(card);
+                    }
+                }
+            }
             ui.add_space(14.);
             if show_more(ui, ("build", &card.id), "Build details and sources") {
                 details(ui, card);
             }
         });
+        #[cfg(feature = "local-ai")]
+        if let Some(wish) = wish {
+            self.grant(wish);
+        }
+        #[cfg(not(feature = "local-ai"))]
+        let _ = wish;
     }
 
     fn transfer_likes(&mut self, ui: &mut Ui) {
@@ -3274,7 +2578,9 @@ impl Desktop {
             return;
         }
         if let Some(projects) = &self.projects {
-            ui.weak("Projects started locally with ideate init. A repository is a first step toward shipping.");
+            ui.weak(
+                "Projects you started from an idea. A repository is a first step toward shipping.",
+            );
             if !self.cast.selected.is_empty() {
                 ui.allocate_ui(vec2(192., 152.), |ui| {
                     self.cast.show(ui, false, self.reduced_motion)
@@ -3285,7 +2591,19 @@ impl Desktop {
             }
             for card in projects {
                 ui.push_id(&card.id, |ui| {
-                    panel(ui).show(ui, |ui| pitch(ui, card, true));
+                    let done = shelved(
+                        ui,
+                        &mut self.shelf,
+                        self.preview.directory.as_ref(),
+                        &card.id,
+                    );
+                    panel(ui).show(ui, |ui| match done.and_then(|p| p.sheet.as_ref()) {
+                        Some(sheet) => {
+                            ui.set_min_width(ui.available_width());
+                            idea_card::top(ui, card, sheet, false);
+                        }
+                        None => pitch(ui, card, true),
+                    });
                 });
             }
             return;
@@ -3306,23 +2624,69 @@ impl Desktop {
         let query = self.query.trim().to_lowercase();
         let mut found = false;
         for (index, card) in self.session.saved.iter().enumerate() {
-            if !matches_search(card, &query, self.shiny_only) {
+            let named = self
+                .shelf
+                .get(&card.id)
+                .and_then(|p| p.text.as_ref())
+                .is_some_and(|t| !query.is_empty() && t.to_lowercase().contains(&query));
+            if !matches_search(card, if named { "" } else { &query }, self.shiny_only) {
                 continue;
             }
             found = true;
             ui.push_id(&card.id, |ui| {
+                let done = shelved(
+                    ui,
+                    &mut self.shelf,
+                    self.preview.directory.as_ref(),
+                    &card.id,
+                );
+                let sheet = done.and_then(|p| p.sheet.as_ref());
                 panel(ui).show(ui, |ui| {
                     ui.set_min_width(ui.available_width());
-                    pitch(ui, card, true);
+                    if let Some(sheet) = sheet {
+                        idea_card::top(ui, card, sheet, false);
+                        let image = done.and_then(|p| p.image.as_ref());
+                        if show_more(ui, ("sheet", &card.id), "The whole idea") {
+                            let shut = Bench::default();
+                            idea_card::body(ui, card, sheet, image, &shut, &mut String::new());
+                        } else if let Some(image) = image {
+                            ui.add(
+                                egui::Image::new(image)
+                                    .max_size(vec2(ui.available_width(), 180.))
+                                    .corner_radius(10)
+                                    .alt_text("Concept art"),
+                            );
+                        }
+                    } else {
+                        pitch(ui, card, true);
+                    }
                     ui.horizontal_wrapped(|ui| {
                         if ui.button("Copy brief").clicked() {
-                            self.notice = self.clipboard.copy(card);
+                            let saved = done.and_then(|p| p.value.as_ref());
+                            self.notice = self
+                                .clipboard
+                                .copy_text(ideate::fidelity::brief(card, saved));
                             ui.ctx().request_repaint();
+                        }
+                        if ui.button("Start this project").clicked() {
+                            let name = sheet.map_or(card.title.as_str(), Sheet::name);
+                            Starting::toggle(&mut self.starting, card, name);
                         }
                         if ui.button("Delete").clicked() {
                             *action = Some(Action::Remove(index));
                         }
                     });
+                    if let Some(preview) = done
+                        && let Some(notice) = Starting::show(
+                            &mut self.starting,
+                            ui,
+                            card,
+                            preview,
+                            &mut self.clipboard,
+                        )
+                    {
+                        self.notice = notice;
+                    }
                 });
             });
         }
@@ -3357,16 +2721,16 @@ impl Desktop {
         #[cfg(feature = "local-ai")]
         let working = self.local.working();
         let mut action = None;
+        let home = self.at_home();
         #[cfg(feature = "local-ai")]
-        let focused = active_card(
-            &self.session,
-            self.batch.as_ref(),
-            self.collection || self.draft.is_some(),
-        )
-        .is_some_and(|c| self.local.focused(&c.id).is_some());
-        #[cfg(not(feature = "local-ai"))]
-        let focused = false;
-        if !focused && !ui.ctx().text_edit_focused() && !egui::Popup::is_any_open(ui.ctx()) {
+        if home && self.kitchen.sorting && !ui.ctx().text_edit_focused() {
+            for (key, yes) in [(Key::K, true), (Key::D, false)] {
+                if ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, key)) {
+                    self.pick_raw(yes);
+                }
+            }
+        }
+        if !home && !ui.ctx().text_edit_focused() && !egui::Popup::is_any_open(ui.ctx()) {
             action = ui.input(|i| {
                 i.events.iter().find_map(|e| match e {
                     egui::Event::Key {
@@ -3394,6 +2758,8 @@ impl Desktop {
                 self.shortcuts_bar(ui, &mut action);
                 self.header(ui, &mut action);
                 #[cfg(feature = "local-ai")]
+                self.work(ui.ctx());
+                #[cfg(feature = "local-ai")]
                 if !working && self.local.working() {
                     self.cast.react(Some(Pose::Focus));
                 }
@@ -3403,42 +2769,12 @@ impl Desktop {
                     self.draft.is_some(),
                 ));
                 let area = ui.available_rect_before_wrap();
-                #[cfg(feature = "local-ai")]
-                if let Some(card) = active_card(
-                    &self.session,
-                    self.batch.as_ref(),
-                    self.collection || self.draft.is_some(),
-                ) && let Some(stage) = self.local.focused(&card.id)
-                {
-                    ui.vertical_centered(|ui| {
-                        let scale = ((area.height() - 102.) / 76.)
-                            .min(area.width() / 96.)
-                            .clamp(0., 4.);
-                        let h = 76. * scale;
-                        ui.add_space(((area.height() - h - 102.) * 0.45).max(0.));
-                        if !self.cast.selected.is_empty() && scale > 0. {
-                            let rect = egui::Rect::from_min_size(
-                                egui::pos2(area.center().x - 48. * scale, ui.cursor().top()),
-                                vec2(96. * scale, h),
-                            );
-                            ui.scope_builder(
-                                egui::UiBuilder::new()
-                                    .max_rect(rect)
-                                    .layout(egui::Layout::top_down(egui::Align::Min)),
-                                |ui| {
-                                    self.cast.focus(ui, self.reduced_motion);
-                                },
-                            );
-                        }
-                        ui.strong(stage);
-                        if ui
-                            .button("Return to pitch")
-                            .on_hover_text("Continue working in the background")
-                            .clicked()
-                        {
-                            self.local.minimize();
-                        }
-                    });
+                if self.at_home() {
+                    egui::ScrollArea::vertical()
+                        .id_salt("kitchen")
+                        .show(ui, |ui| {
+                            self.home(ui);
+                        });
                     return;
                 }
                 let writer = active_card(
@@ -3474,10 +2810,12 @@ impl Desktop {
                         self.notice = e.to_string();
                     }
                 }
+                let done = self.preview.sheet.is_some() && !self.collection && self.draft.is_none();
+                let wide = if done { 860. } else { 670. };
                 ui.scope_builder(egui::UiBuilder::new().max_rect(content), |ui| {
                     scroll.show(ui, |ui| {
                         ui.vertical_centered(|ui| {
-                            ui.set_max_width(ui.available_width().min(670.));
+                            ui.set_max_width(ui.available_width().min(wide));
                             ui.vertical(|ui| {
                                 if self.collection {
                                     self.saved(ui, &mut action);
@@ -3490,7 +2828,14 @@ impl Desktop {
                 });
                 if let (Some(shiny), Some(rect)) = (writer, dock) {
                     ui.scope_builder(egui::UiBuilder::new().max_rect(rect), |ui| {
+                        // Whoever pitched the idea stands next to it.
+                        let pitcher = self.preview.sheet.as_ref().and_then(Sheet::pitcher);
+                        let own = self.cast.selected.clone();
+                        if let Some(n) = pitcher {
+                            self.cast.selected = idea_card::NAMES[n].to_lowercase();
+                        }
                         self.cast.show(ui, shiny, self.reduced_motion);
+                        self.cast.selected = own;
                     });
                 }
             });
@@ -4078,6 +3423,149 @@ mod tests {
         assert!(app.mode == ThemePreference::Dark);
         click(&mut app, "System");
         assert!(app.mode == ThemePreference::System && app.palette == Palette::Neutral);
+    }
+
+    #[cfg(feature = "local-ai")]
+    #[test]
+    fn finished_ideas_follow_each_other_and_copy_whole() {
+        let dir = idea_card::tests::folder("flow");
+        let ctx = egui::Context::default();
+        let mut app = Desktop::new(Session::new(42, Filter::default()).unwrap());
+        app.clipboard.capture = Some(String::new());
+        app.preview.directory = Some(dir.clone());
+        app.local.set_directory(Some(dir.clone()));
+        let deck = ideate::Deck::new(app.personalized(Filter::default()), 9).unwrap();
+        let cards = [deck.at(0), deck.at(1)];
+        for (card, name) in cards.iter().zip(["Late Start", "Good Boy"]) {
+            let result = idea_card::tests::finished(card, name);
+            app.local
+                .pantry
+                .as_mut()
+                .unwrap()
+                .put(card, &result)
+                .unwrap();
+        }
+        // Somebody's own idea has another platform. Afterwards everything goes back to normal.
+        let phones = Filter {
+            platform: "ios,android".into(),
+            ..Default::default()
+        };
+        let own = ideate::Deck::new(phones.clone(), 5).unwrap().at(0);
+        let mut result = idea_card::tests::finished(&own, "Ghost Light");
+        result["asked"] = serde_json::json!("A lighthouse for ghosts");
+        app.local
+            .pantry
+            .as_mut()
+            .unwrap()
+            .put(&own, &result)
+            .unwrap();
+        let render = |app: &mut Desktop, width: f32| {
+            let input = egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(
+                    egui::Pos2::ZERO,
+                    vec2(width, 3000.),
+                )),
+                ..Default::default()
+            };
+            let mut output = ctx.run_ui(input, |ui| app.draw(ui));
+            output.textures_delta.clear();
+            let mut words = vec![];
+            for item in &output.shapes {
+                if let egui::Shape::Text(t) = &item.shape {
+                    words.push(t.galley.text().to_owned());
+                }
+            }
+            words
+        };
+        app.kitchen.open = true;
+        app.kitchen.peek = true;
+        assert!(
+            render(&mut app, 940.)
+                .iter()
+                .any(|w| w == "Read 3 finished ideas")
+        );
+        app.read_on();
+        app.reduced_motion = true;
+        assert_eq!(app.session.current, own);
+        for width in [420., 1300.] {
+            let words = render(&mut app, width);
+            for expected in [
+                "Ghost Light",
+                "TALK TO MORSE",
+                "ALSO PITCHED",
+                "Pitch 1",
+                "Lamp",
+            ] {
+                assert!(words.iter().any(|w| w == expected), "{expected} at {width}");
+            }
+        }
+        assert_eq!(app.target(), Filter::default());
+        app.act(Action::Delete);
+        assert_eq!(app.session.current, cards[0]);
+        assert_eq!(ideate::pantry::goal(&app.target()), Filter::default());
+        app.act(Action::Keep);
+        assert_eq!(app.session.current, cards[1]);
+        app.act(Action::Undo);
+        assert_eq!(app.session.current, cards[0]);
+        assert_eq!(app.local.pantry.as_ref().unwrap().stocked(), 2);
+        app.act(Action::Keep);
+        app.act(Action::Delete);
+        assert!(
+            app.local
+                .pantry
+                .as_ref()
+                .unwrap()
+                .read(&app.session.current.id)
+                .is_none()
+        );
+        app.collection = true;
+        render(&mut app, 940.);
+        let words = render(&mut app, 940.);
+        assert!(words.iter().any(|w| w == "Late Start"), "{words:?}");
+        app.query = "nine places".into();
+        assert!(
+            render(&mut app, 940.)
+                .iter()
+                .any(|w| w == "Late Start" || w == "No matching ideas")
+        );
+        // Sorting raw ones puts the good ones in front.
+        app.collection = false;
+        app.kitchen.open = true;
+        app.kitchen.sorting = true;
+        app.next_raw();
+        let first = app.kitchen.raw.clone().unwrap();
+        app.pick_raw(true);
+        let second = app.kitchen.raw.clone().unwrap();
+        app.pick_raw(false);
+        assert!(
+            app.kitchen
+                .raw
+                .as_ref()
+                .is_some_and(|c| *c != first && *c != second)
+        );
+        assert_eq!(app.local.pantry.as_ref().unwrap().wanted(), [first]);
+        render(&mut app, 420.);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn a_project_folder_is_offered_and_never_overwritten() {
+        let card = Session::new(4, Filter::default()).unwrap().current;
+        let mut slot = None;
+        Starting::toggle(&mut slot, &card, "Good Boy");
+        assert!(slot.as_ref().unwrap().path.ends_with("good-boy"));
+        let ctx = egui::Context::default();
+        ctx.run_ui(egui::RawInput::default(), |ui| {
+            let mut board = BriefClipboard::default();
+            let preview = Preview::default();
+            assert!(Starting::show(&mut slot, ui, &card, &preview, &mut board).is_none());
+        })
+        .textures_delta
+        .clear();
+        Starting::toggle(&mut slot, &card, "Good Boy");
+        assert!(slot.is_none());
+        let here = std::env::temp_dir();
+        assert!(ideate::projects::start(&here, &card, None, None).is_err());
     }
 
     #[test]

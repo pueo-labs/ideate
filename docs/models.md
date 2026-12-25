@@ -13,7 +13,7 @@ No model is needed for generation, recommendations, variations, review, export o
 3. Picks an installed model it has been tried with, or the nearest thing that can write. Change it under **AI settings**.
 4. Remembers the choice and reconnects next time you open the app.
 
-If that fails, the panel says what is missing. With Ollama running and no suitable model, it offers `gemma4:e4b`, about 9.5 GB. Nothing is downloaded until you click. **Copy a request for an AI assistant** puts what Ideate found on your clipboard, so a coding agent can help fix it.
+If that fails, the panel says what is missing. With Ollama running and no suitable model, it lists the models below and marks the one that fits your graphics memory. Nothing is downloaded until you click. **Copy a request for an AI assistant** puts what Ideate found on your clipboard, so a coding agent can help fix it.
 
 In a terminal, `ideate models` shows the server it found and its models. `ideate assist --idea card.json` needs no port or model name.
 
@@ -24,18 +24,21 @@ In a terminal, `ideate models` shows the server it found and its models. `ideate
 
 **No surprise spend.** Model and image adapters accept only loopback, disable HTTP proxies and redirects, and never switch providers. A local endpoint can itself forward requests. Use only a trusted, local-only service, preferably with outbound access blocked. For hosted work use a host with an enforceable zero additional spend limit. If the host cannot enforce that, keep the task offline. An external provider's billing policy is outside Ideate's control.
 
-## Candidates reviewed December 23, 2026
+## Which model for which computer
 
-Try an already installed model before choosing new weights. The figures below are published artifact sizes. Allow additional RAM or VRAM for runtime state, context, images, drivers and the OS. These suggestions are hypotheses to test on your own machine.
+| Graphics memory | Model | Download | A finished idea takes | How it did |
+| --- | --- | ---: | ---: | --- |
+| Under 7 GB, or no graphics card | `qwen3.5:4b` | 3.3 GB | 21 to 24 s | Writes complete cards that are often confused. Treat them as sparks |
+| 8 GB | `qwen3.5:9b` | 6.6 GB | 25 to 27 s | Two of three were good ideas. The third made no practical sense |
+| 11 to 16 GB | `gemma4:12b` | 7.7 GB | 30 to 40 s | Three complete, consistent ideas. Fonder of jargon than the next one |
+| 20 to 32 GB | `gemma4:26b` | 16 GB | 23 to 35 s | The one the workshop was tuned with, on about 40 results |
+| 40 GB or more | `qwen4:35b-a3b` | 37 GB | not measured | Not tried here. Offered because it is the next size up |
 
-| Use | Example tag | Published size |
-| --- | --- | ---: |
-| Short rewrites on smaller systems | [qwen3.5:2b](https://ollama.com/library/qwen3.5/tags) | 2.7 to 3.1 GB |
-| First choice for a small shortlist | [gemma4:e4b](https://ollama.com/library/gemma4/tags) | 6.6 to 9.5 GB |
-| Longer critique on a larger workstation | [gemma4:26b](https://ollama.com/library/gemma4/tags) | 16 to 19 GB |
-| Large local research or planning candidate | [qwen4:35b-a3b](https://ollama.com/library/qwen4/tags), [December release](https://github.com/QwenLM/Qwen4) | 37 GB |
+Times are from one RTX 4090, so a smaller card takes longer. The small models had two or three cards each, read only by the author of the prompts, on 2026-12-24 and 25. `gemma4:e2b` was tried and dropped: it turns most ingredients into a dashboard. With `qwen3.5:9b` loaded for a workshop, Ollama reported 6.2 GB of graphics memory in use.
 
-Update this table when supported tags, licenses or local runtimes change. Keep the review date and artifact source. Never change a pinned model automatically. Compare on the same eight cards, checking invented capabilities, repetition, actionable tests, response latency and peak memory. A large context limit is no guarantee the machine can use it efficiently.
+Ideate reads graphics memory with `nvidia-smi`, or takes two thirds of the shared memory on a Mac. On other cards it cannot tell, so it assumes 8 GB and leaves the choice to you. A model that does not fit still runs, only much slower. Sizes are the downloads listed on [ollama.com](https://ollama.com/library) on 2026-12-24.
+
+An installed model Ideate knows is always used first, and **AI settings** has the full list. Models are never changed or updated for you.
 
 ## Batch workflow
 
@@ -56,27 +59,55 @@ ideate curate --path overnight --model gemma4:e4b --take 3
 
 Use the exact model name reported by detection. Locale is a generation request, not a translation certification. Curation compares up to 32 finalists in one prompt and selects up to 20. The model returns indices and reasons. Out-of-range or repeated indices fail. Read `overnight/previews/picks.json` for the ranking and open the finalists again to see notes next to matching cards. Existing picks are preserved. The original offline index remains available.
 
-## Refine a selected idea
+## Working ahead
 
-Turn AI on to have it take the current card and each new one in Discover further. The card appears first and the notes arrive below it. For one card at a time, leave it off and use **Refine just this idea** under AI settings, or `ideate assist`.
+With AI on, the writers take care of things in this order:
 
-Only one job runs at once. If you roll ahead, only the latest card waits its turn. Browsing the Collection, Undo and moving through a batch start nothing. Turning AI off clears queued work, though a request already running can finish. A card whose notes fail the check stays as it was and the next one is still tried. If the server disappears, Ideate looks for it once more, then tells you.
+1. Whatever you asked for: your own idea, something you said to them, or a pitch to build instead.
+2. The raw card you are looking at.
+3. A picture for the finished idea you are looking at.
+4. Raw concepts you picked under **Sort raw concepts**.
+5. The next cards your filters would deal, until 420 finished ideas are waiting.
 
-Online checks default to off. If selected before turning AI on, they run for each refinement. Images still require a separate request. **Copy with AI notes** preserves the original and appends a clearly labeled proposal. The like itself stores only the original card.
+Only one job runs at a time. A job nobody is waiting for makes way as soon as you want something, between two answers from the model. When the shelf has ideas, thumbs up or down goes straight to the next finished one. When it is empty you get the raw card, and can watch it being worked on.
 
-The model sees the card, its question and any notes you supply. It writes the workshop's result and a scene for the optional mockup. Liking the card saves the notes beside it in the previews folder. Notes that already exist are never replaced.
+Working ahead keeps the graphics card busy for as long as Ideate is open, which uses power and makes some noise. **Take a break** stops it and frees the memory. Ideate remembers that. Four failures in a row also stop it.
 
-For a quick source check in the current source build, select **Check docs and a reference online** before refining or add `--research docs` to `ideate assist`. This option defaults to off. The Rust adapter validates the card, requests up to two stack pages, a curated comparison and, for Apple platforms, the Xcode compatibility table. It passes short extracts to the local model. For current cards it also reads the opening of the Wikipedia article for each concept, so Wikipedia sees which articles were asked for. Sites see the page requests and your network address. They do not receive the pitch, local notes or model output. No search service, remote model or automatic redirect is involved. If no stack or platform evidence is readable, refinement stops and offers an offline retry. The links list pages fetched. They do not certify the model's interpretation.
+Each idea is a JSON file of about 15 KB and a picture of about 700 KB in the previews folder, so a full shelf takes about 300 MB. Files of ideas you turned down are deleted twelve decisions later, when Undo can no longer reach them. Liked ideas keep theirs. Notes left by an agent are never touched.
+
+**Refine without the app** with `ideate assist`. It takes a card or an idea of your own, and `talk` asks for a change.
+
+```sh
+ideate assist --idea card.json > result.json
+ideate assist --asking "a lighthouse keeper for ghost ships, on the NES" > result.json
+ideate talk --idea card.json --notes result.json --say "make it for two players"
+ideate init --idea card.json --notes result.json --path my-game
+```
+
+With `--asking`, the result has the card it was placed on under `card`. Save that as `card.json` for the next two commands.
+
+Online checks default to off. If selected, they run for each idea.
+
+For a quick source check in the current source build, select **Check docs and references online** under AI settings or add `--research docs` to `ideate assist`. This option defaults to off. The Rust adapter validates the card, requests up to two stack pages, a curated comparison and, for Apple platforms, the Xcode compatibility table. It passes short extracts to the local model. For current cards it also reads the opening of the Wikipedia article for each concept, so Wikipedia sees which articles were asked for. Sites see the page requests and your network address. They do not receive the pitch, local notes or model output. No search service, remote model or automatic redirect is involved. If no stack or platform evidence is readable, refinement stops and offers an offline retry. The links list pages fetched. They do not certify the model's interpretation.
 
 For broader current research, give the [agent skill](../skills/ideate/SKILL.md) a card and authorize browsing if needed. Have the harness check the official release, migration guide and target-specific limits. Set `IDEATE_RESEARCH` to a directory of plain UTF-8 Markdown notes before starting Ideate. Name each file `<card-id>.md` using the exact JSON id. Include a date, source links beginning with `https://`, applicable versions, constraints and unresolved questions. Keep the file within 8 KiB. Only include material you intend to share with the configured local model.
 
 The selected file is included only on an explicit refinement request. A missing note means no research was supplied. Invalid or oversized notes fail before inference. The CLI JSON reports `research_supplied`, which marks the presence of notes or source extracts and does not certify their accuracy. See the [live offline trial](research/quality.md).
 
-## Images
+## Pictures
 
-In desktop AI controls, enter the image server port, optionally describe the scene, and choose **Create and save mockup**. The prompt uses the core concept and scene direction. Include any desired details from a proposal yourself. The CLI accepts `--scene "show the decision just before the player commits"` on `preview`. Scene directions can contain up to 600 characters.
+Under the AI button, **Get the artist** downloads two things once and checks both against fixed SHA-256 sums:
 
-A text model does not render the mockups. A compatible local [Stable Diffusion WebUI API](https://github.com/AUTOMATIC1111/stable-diffusion-webui/wiki/API) can generate concept art. Default port 7860. Use trusted weights and check licenses. Never run an untrusted extension or expose an unauthenticated service publicly.
+- [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp), one native program under the MIT license, built for Vulkan so it runs on cards from any maker. On Apple silicon it uses Metal.
+- [FLUX.2 klein 4B](https://huggingface.co/black-forest-labs/FLUX.2-klein-4B) with its text reader and decoder, all Apache-2.0. Together 5.2 GB.
+
+They go to `%LOCALAPPDATA%\Ideate\studio`, `~/Library/Application Support/Ideate/studio` or `~/.local/share/ideate/studio`. `IDEATE_STUDIO` moves them. Delete the folder to get rid of them. A download that was cut off carries on where it stopped.
+
+Ideate starts the program on a free port at 127.0.0.1 when there is something to draw, and stops it when you close the app. A picture takes about a second on an RTX 4090 once it is loaded. Below 30 GB of graphics memory the writers' model is unloaded first, so pictures are drawn a few at a time.
+
+Apps, tools and services are drawn as their main screen, games as a screenshot, and gadgets as a product photo. The lettering in them is often misspelled. They show a direction and are not a design.
+
+There is no ready-made program for Intel Macs or for Linux on ARM. There, and anywhere else you prefer it, a server with the [Stable Diffusion WebUI API](https://github.com/AUTOMATIC1111/stable-diffusion-webui/wiki/API) works too. Port 7860 is checked by default, and another one goes under AI settings. Use trusted weights and check licenses. Never run an untrusted extension or expose an unauthenticated service publicly.
 
 On a new batch, add `--images 2` to the curate command for the top two choices. The default is zero. Use `--image-port` for that server. If image work fails after text selection, keep the picks and retry individual missing PNGs with `ideate preview --idea CARD.json --output NEW.png --port 7860`. The adapter expects a 768 by 512 PNG. No overwrite.
 
@@ -93,9 +124,11 @@ ideate assist --idea card.json --model gemma4:26b --writer sterling
 1. **Study.** What is true and surprising about each concept, from the model's own knowledge or from the articles if you allowed online checks.
 2. **Pitch.** Glitch, Sterling, Morse and Riff each pitch a different product that has to grow out of those facts.
 3. **Argue.** Every pitch is scored alone, with the strongest reason it would fail. The best one wins and may get one fix.
-4. **Write it up.** A name, how it works from start to finish, the full product, why it lasts, the biggest risk and what to build first. The writer you choose changes what it looks for.
+4. **Work it out.** The exact rules or steps, what is left after a month, and straight answers to the three hardest questions.
+5. **Write it up.** A name, how it works from start to finish, the full product, why it lasts, the biggest risk and what to build first. The writer you choose changes what it looks for.
+6. **Fill in the card.** One line that sums it up, who it is for, what is in it, how it looks, what already exists and which facts it grew out of.
 
-Cards from earlier decks already have an idea, so they skip the first three steps and get four short notes. Both kinds then go through the same check.
+Cards from earlier decks already have an idea, so they skip most of this and get four short notes. Both kinds then go through the same check.
 
 - **Check.** Plain rules in [fidelity.rs](../src/fidelity.rs), with no model involved. Older, longer cards also have a test, and the example has to keep every number and condition in it. Notes cannot repeat the card or each other, claim something was tested, or use developer talk in the moment. These rules read English. For other languages only length, links and repeats are checked.
 - **Repair.** If something broke, the model gets the list and rewrites only those notes, at most twice.
@@ -107,7 +140,7 @@ The JSON output includes the research, all four pitches, the scores, the first d
 
 ### Which model
 
-The workshop was tuned on 2026-12-24 with gemma4:26b, by reading about 25 results. A card takes 16 to 27 seconds on an RTX 4090. These faults came up on the way.
+The workshop was tuned on 2026-12-24 with gemma4:26b, by reading about 40 results. A card takes 23 to 35 seconds on an RTX 4090. These faults came up on the way.
 
 | Fault | Fix |
 | --- | --- |
@@ -116,11 +149,11 @@ The workshop was tuned on 2026-12-24 with gemma4:26b, by reading about 25 result
 | The first pitch usually won | Each one is scored alone before choosing |
 | The fix replaced the idea with a subscription | It may change one rule, or nothing |
 
-Games are now regularly worth reading. Apps and services are uneven. Nobody outside the project has judged them, and no other model has been tried with it. A larger model or a coding agent with web access should do better, but that has not been measured.
+Games are now regularly worth reading. Apps and services are uneven. Nobody outside the project has judged them. A larger model or a coding agent with web access should do better, but that has not been measured.
 
 With the previous short cards, gemma4:26b produced notes for 6 of 6 on 2026-12-24, in 11 to 14 seconds each on an RTX 4090. Later trials found it putting tools into costume, such as a file renamer on a pirate ship. The prompt now says the comparison is only a comparison, which fixed most of them. A backup checker for sore losers still became a gambling den every time. Read by whoever wrote the prompt. The comparison below used the earlier, longer cards.
 
-Tried on 2026-12-24 with six of the twelve [test cards](../evals/cards.jsonl), on an RTX 4090. One run each, read by one person.
+Tried on 2026-12-24 with six of the twelve [test cards](../evals/cards.jsonl), on an RTX 4090. One run each, read only by the author of the prompts.
 
 | Model | Cards with notes | Impression |
 | --- | ---: | --- |
