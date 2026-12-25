@@ -1790,13 +1790,13 @@ fn release(model: &str, port: u16) {
 
 /// One line, without the punctuation models lean on.
 fn tidy(text: &str) -> String {
-    text.split_whitespace()
-        .collect::<Vec<_>>()
-        .join(" ")
-        .replace(" — ", ", ")
-        .replace('—', ", ")
+    text.replace('—', ", ")
         .replace(';', ",")
         .replace('*', "")
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+        .replace(" ,", ",")
 }
 
 fn parse_notes(answer: &str) -> Result<fidelity::Notes, String> {
@@ -2092,6 +2092,16 @@ mod tests {
         io::{BufRead, BufReader, Read},
         net::TcpListener,
     };
+    #[test]
+    fn tidy_leaves_no_space_before_a_comma() {
+        assert_eq!(
+            tidy("voces nuevas —algunas* falsas"),
+            "voces nuevas, algunas falsas"
+        );
+        assert_eq!(tidy("one — two; three—four"), "one, two, three, four");
+        assert_eq!(tidy("already,  fine"), "already, fine");
+    }
+
     #[test]
     fn new_or_useful_is_enough_but_a_gimmick_is_not() {
         let mark = |fresh: u64, want: u64, whole: u64, work: u64| json!({"score_fresh":fresh,"score_want":want,"score_whole":whole,"score_work":work});
