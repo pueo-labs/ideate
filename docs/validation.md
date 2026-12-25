@@ -9,6 +9,10 @@
 - **Screen readers.** A test reads what each screen tells a screen reader. Everything that can be pressed has a name, and a save or a shiny card is announced. It found one empty label, now gone. Nobody has listened to it with a real screen reader yet.
 - **Themes.** All eight pass contrast checks in both modes, and switching the device between light and dark is followed at once.
 - **Emulated machines.** The soup experiment was played on a C64, Plus/4 and PET in VICE, winning and losing. [Details](research/legacy.md)
+- **Build routes.** Tiny programs for 35 of the 116 routes were built with the newest tools and nine of them ran. Nine retro routes were linked earlier. [The list](research/routes.md)
+- **Card format.** 1,000 new cards from ten filter sets match the [card schema](../schema/card-v1.json).
+- **Shiny odds.** 7.2 million draws over three filter sets agree with 1 in 12,000.
+- **Other languages.** Finished ideas in Spanish, Japanese and German read well, but English words were left in, and one Chinese word turned up in the German. The writers are now asked for the words people really use, and lines where another script gives a stray word away are written again. [Details](models.md#ideas-in-your-language)
 - **Links.** 152 of the 153 source links behind the build routes answered. One Amiga manual mirror did not.
 - **Learning from likes.** The writers were shown somebody's six oldest likes and never the newer ones. Fixed.
 - The full test run on Windows went from about 110 to 28 seconds.

@@ -82,7 +82,7 @@ Each finished idea is saved as soon as it is written, so if the night is cut sho
 
 **AI settings > Write ideas in** offers 20 languages, or any other by its [language tag](https://www.rfc-editor.org/info/rfc5646/), such as `ca` or `tlh`. In a terminal, add `--locale ja`. The writers and the reader still think in English, because that is what the marks were tuned on, and the winner is written up in your language. Buttons and raw cards stay in English.
 
-No native speaker has judged the results yet.
+Words from other languages sometimes slip in, mostly English and now and then Chinese. In languages with their own script, and for Chinese words in European text, Ideate notices and has those lines written again. English left in Spanish or German cannot be told apart by its letters, so a word or two may stay. No native speaker has judged the results yet.
 
 Arabic, Hebrew and other right-to-left scripts are not offered in the app, because its toolkit cannot lay them out yet.
 
