@@ -1689,6 +1689,31 @@ mod tests {
         }
         println!("Enumerated {count} pitch, route, target and language tuples");
     }
+    /// Two hundred shinies are expected from each set of filters. Four standard deviations
+    /// either side leaves room for luck and none for odds that are really different.
+    #[test]
+    fn shiny_odds_are_the_same_whatever_is_asked_for() {
+        for (seed, kind, platform) in [(3, "", ""), (4, "game", "nes"), (5, "app", "ios,android")] {
+            let filter = Filter {
+                kind: kind.into(),
+                platform: platform.into(),
+                ..Default::default()
+            };
+            let deck = Deck::new(filter, seed).unwrap();
+            let hits: Vec<_> = (0..2_400_000).filter(|&i| deck.shiny(i)).collect();
+            assert!(
+                (144..=256).contains(&hits.len()),
+                "{} in {kind}",
+                hits.len()
+            );
+            let early = hits.iter().filter(|&&i| i < 1_200_000).count();
+            assert!((60..=140).contains(&early), "{early} in the first half");
+            let card = deck.at(hits[0]);
+            assert!(card.shiny);
+            card.validate().unwrap();
+        }
+    }
+
     #[test]
     fn known_stream_and_era() {
         assert_eq!(Rng(0).next(), 0xe220a8397b1dcdaf);
