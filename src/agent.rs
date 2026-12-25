@@ -8,6 +8,7 @@ const MODERN: &str = "2026-07-28";
 const LEGACY: &str = "2025-11-25";
 const VERSION: &str = "io.modelcontextprotocol/protocolVersion";
 const CAPS: &str = "io.modelcontextprotocol/clientCapabilities";
+const HINT: &str = "Ideate deals cards for games, apps, tools, services and devices. A card is raw material: a kind of project and two concepts that do not belong together. Start with ideate_roll. The same seed always gives the same cards, so pass the same seed, index and filters to ideate_brief to get one back. Nothing here writes, spends or goes online.";
 const START_OPTIONS: &[&str] = &["name", "language", "platform", "stack", "constraint"];
 
 const TOOLS: &[(&str, &str, &[&str])] = &[
@@ -245,9 +246,11 @@ fn handle(request: Value, initialized: &mut bool) -> Option<Value> {
                 return Some(error(id, -32602, "Expected protocolVersion"));
             }
             *initialized = true;
-            json!({"protocolVersion":LEGACY,"serverInfo":info,"capabilities":{"tools":{}}})
+            json!({"protocolVersion":LEGACY,"serverInfo":info,"capabilities":{"tools":{}},"instructions":HINT})
         }
-        "server/discover" => json!({"supportedVersions":[MODERN],"capabilities":{"tools":{}}}),
+        "server/discover" => {
+            json!({"supportedVersions":[MODERN],"capabilities":{"tools":{}},"instructions":HINT})
+        }
         "ping" => json!({}),
         "tools/list" => tools(),
         "tools/call" => match call(params) {
@@ -257,6 +260,12 @@ fn handle(request: Value, initialized: &mut bool) -> Option<Value> {
         _ => return Some(error(id, -32601, "Method not found")),
     };
     if modern {
+        if matches!(method, "server/discover" | "tools/list") {
+            // Required since 2026-07-28. Nothing here is personal, and it only changes with a
+            // new version of Ideate.
+            result["ttlMs"] = json!(300_000);
+            result["cacheScope"] = json!("public");
+        }
         result["resultType"] = json!("complete");
         result["_meta"] = json!({"io.modelcontextprotocol/serverInfo":info});
     }
@@ -352,6 +361,15 @@ mod tests {
         let result = handle(request.clone(), &mut false).unwrap();
         assert_eq!(result["result"]["supportedVersions"][0], MODERN);
         assert_eq!(result["result"]["resultType"], "complete");
+        // Codex 0.179 refuses to connect when any field the schema requires is missing.
+        let mut list = request.clone();
+        list["method"] = json!("tools/list");
+        let list = handle(list, &mut false).unwrap();
+        for reply in [&result, &list] {
+            assert!(reply["result"]["ttlMs"].is_u64());
+            assert_eq!(reply["result"]["cacheScope"], "public");
+            assert_eq!(reply["result"]["resultType"], "complete");
+        }
         request["params"]["_meta"][VERSION] = json!("1900-01-01");
         assert_eq!(
             handle(request.clone(), &mut false).unwrap()["error"]["code"],

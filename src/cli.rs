@@ -66,7 +66,13 @@ pub fn dispatch(args: &[String]) -> Result<String, String> {
     #[cfg(feature = "local-ai")]
     let _quit = Quit;
     let cmd = args.first().map(String::as_str).unwrap_or("help");
-    if matches!(cmd, "help" | "-h" | "--help") {
+    // Coding agents ask for both of these before anything else.
+    if matches!(cmd, "version" | "-V" | "--version") {
+        return Ok(format!("ideate {}", env!("CARGO_PKG_VERSION")));
+    }
+    if matches!(cmd, "help" | "-h" | "--help")
+        || matches!(args.get(1).map(String::as_str), Some("-h" | "--help"))
+    {
         return Ok(HELP.into());
     }
     let mut opts = BTreeMap::new();

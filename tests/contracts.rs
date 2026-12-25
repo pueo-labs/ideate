@@ -291,6 +291,11 @@ fn likes_from_a_sync_conflict_are_found_and_merged() {
 #[test]
 fn cli_formats_and_new_repository() {
     assert!(cli("help").unwrap().contains("review"));
+    assert_eq!(cli("roll --help"), cli("help"));
+    assert_eq!(
+        cli("--version").unwrap(),
+        concat!("ideate ", env!("CARGO_PKG_VERSION"))
+    );
     assert!(!cli("routes --kind game").unwrap().is_empty());
     assert!(!cli("routes --format jsonl").unwrap().is_empty());
     assert!(data("routes --format json --platform ios,android").is_array());
