@@ -1,4 +1,4 @@
-//! Who is in the writers' room. A character is one JSON file: who they are, what they lean
+//! Who is in the think tank. A character is one JSON file: who they are, what they lean
 //! toward, how they work and a drawing. The ones that come with Ideate use the same files.
 //!
 //! A character colors the ideas. What the card asks for, the research and the reader who marks

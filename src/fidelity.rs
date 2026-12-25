@@ -581,7 +581,11 @@ pub fn annotate(
         ));
     }
     let text = format!("Written by {author}\n\n{}", notes.text(card));
-    let data = json!({"parent":card.id,"model":author,"verified":false,"text":text,"notes":notes});
+    let mut data = json!({"parent":card.id,"model":author,"by":"agent","verified":false,"text":text,"notes":notes});
+    // With its card it can stand on the shelf next to what a local model made.
+    if card.is_seed() {
+        data["card"] = json!(card);
+    }
     if save(dir, &card.id, &data)? {
         Ok(())
     } else {

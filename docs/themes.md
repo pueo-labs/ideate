@@ -14,9 +14,9 @@ Three optional themes draw on Sanzo Wada's [1933 to 1934 color studies](https://
 
 For a retro terminal, choose **Green glow** or **Amber** in dark mode. Monospaced letters have a soft halo, with fine scanlines and a gentle falloff near the edges of the glass. The effect is static. Switching to Light restores the neutral design.
 
-![Night Courier in Green glow](screenshots/phosphor.png)
+![A card in Green glow](screenshots/phosphor.png)
 
-![Night Courier in Amber](screenshots/amber.png)
+![A card in Amber](screenshots/amber.png)
 
 Try a [paired local palette](../themes/carmine.json) from a repository checkout.
 

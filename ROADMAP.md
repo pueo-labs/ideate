@@ -19,7 +19,7 @@ A card is now raw material: what kind of thing to make, and two concepts that do
 
 ## 3. A workshop turns it into a product · on main
 
-- **Done:** one switch finds a local server on any port, starts Ollama if it has to, picks a model that fits and reconnects next time.
+- **Done:** the writers start by themselves: Ideate finds a local server on any port, starts Ollama if it has to, picks a model that fits, and waits if the computer is busy.
 - **Done:** model files that are already on the computer load by themselves with llama.cpp, and the best one that fits is used.
 - **Done:** every idea is read twice by a hard-to-please reader, which drops gimmicks and nonsense, and goes by what you say you are into.
 - **Done:** four writers research, pitch, argue and write up a full product with a picture of it, always in the same layout.
@@ -29,6 +29,7 @@ A card is now raw material: what kind of thing to make, and two concepts that do
 - **Done:** weak ingredients are dropped, the best idea comes first, and the writers learn from what you like.
 - **Done:** the language and tools are checked against the finished design.
 - **Done:** pick who pitches. Twelve characters with their own taste and method, ready-made teams, and [a skill for making your own](skills/ideate-character/SKILL.md).
+- **Next:** redraw the eight newer characters so they match the art style of the original four (Glitch, Sterling, Morse and Riff). The original drawings and reactions stay as they are. This waits for Astra 6.3, see [issue 13](https://github.com/pueo-labs/ideate/issues/13).
 - **Done:** copy a handoff for a coding agent. It passes on an idea and not a spec, and asks for research, a design, docs and a plan first.
 - **Done:** we looked at [what great writers' rooms do](docs/research/writers-rooms.md) and wrote down what is still missing.
 - **Done:** the app counts how often its judge agrees with what you keep, once there are enough decisions to say.
@@ -49,10 +50,14 @@ A model drafts new concepts in small batches. The audit and a person decide what
 
 - **Done:** an agent can deal cards, run the same workshop with real web research, and leave its write-up under the card with `ideate annotate`. It goes through the same rule check as a local model's and shows up in the app.
 - **Done:** Codex, Claude Code, Pi and OpenCode complete the round trip on a real install, with a script in place of the model. [Details](docs/harness-adapters.md#what-has-been-tried)
+- **Done:** an agent on a plan you already have can stand in for the local model. What it writes goes on the shelf like everything else.
+- **Next:** let the app start your own agent when you ask it to, with a clear limit on how many ideas it may make. Try it with real models on Claude Code, Codex, Antigravity and Grok Build first, and check what each plan allows.
 - **Next:** send back a variation of a card for you to accept or refuse. Repeat the round trip with real models, and in Hermes, Antigravity and Grok Build.
 - **Done when** each one has completed the round trip on a real install.
 
 ## 6. Prove it and release [#2](https://github.com/pueo-labs/ideate/issues/2)
+
+Version 0.2.0 came out on December 25, 2026 with everything marked done above. What it still has to prove needs people and other machines.
 
 Take three cards to working prototypes and write down what the card got wrong. Then test installers, startup, screen readers and saved-data recovery on Windows, macOS and Linux before the next release.
 

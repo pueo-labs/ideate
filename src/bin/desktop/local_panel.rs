@@ -13,6 +13,7 @@ use std::sync::{
     atomic::{AtomicBool, Ordering},
     mpsc::{self, Receiver, Sender, TryRecvError},
 };
+use std::time::{Duration, Instant};
 
 /// With this much graphics memory the writers and the artist fit side by side.
 const ROOMY: u32 = 30;
@@ -21,6 +22,8 @@ const EASEL: usize = 8;
 const ENOUGH_BARE: usize = 3;
 /// Give up on working ahead after this many failures in a row.
 const PATIENCE: u32 = 4;
+/// How long to leave a busy computer alone before looking again.
+const LOOK_AGAIN: Duration = Duration::from_secs(60);
 /// Marks out of 40 before an idea is written up without anybody asking for it.
 const DECENT: u64 = 26;
 const GOOD: u64 = 28;
@@ -128,10 +131,15 @@ pub(super) struct Panel {
     pub(super) finished: VecDeque<Card>,
     /// What went wrong with one card, for as long as it is on screen.
     pub(super) failure: Option<(String, String)>,
-    connector: fn(&str) -> Result<Link, Trouble>,
+    connector: fn(&str, bool) -> Result<Link, Trouble>,
     look: fn(u16) -> Surroundings,
     around: Surroundings,
     trouble: Option<Trouble>,
+    /// When to look again whether the computer is still busy.
+    again: Option<Instant>,
+    looked: Option<Instant>,
+    /// Somebody asked to start while it was still looking.
+    hurry: bool,
     /// A dropped connection gets one more try before anyone hears about it.
     retried: bool,
     automatic: bool,
@@ -181,6 +189,9 @@ impl Default for Panel {
             look: look_around,
             around: Surroundings::default(),
             trouble: None,
+            again: None,
+            looked: None,
+            hurry: false,
             retried: false,
             automatic: false,
             copied: false,
@@ -221,7 +232,15 @@ impl Panel {
         self.pending.is_some()
     }
     pub(super) fn connecting(&self) -> bool {
-        self.wanted && !self.automatic && self.pending.is_some()
+        self.wanted && !self.automatic && self.pending.is_some() && !self.waits()
+    }
+    /// The computer is busy with something else.
+    pub(super) fn waits(&self) -> bool {
+        self.trouble == Some(Trouble::Busy)
+    }
+    /// Is there something the person has to do first?
+    pub(super) fn stuck(&self) -> bool {
+        self.trouble.is_some() && !self.waits()
     }
     pub(super) fn status(&self) -> &str {
         &self.status
@@ -247,6 +266,8 @@ impl Panel {
             "AI on"
         } else if self.fetch.is_some() {
             "AI downloading"
+        } else if self.waits() {
+            "AI waiting"
         } else {
             "AI off"
         }
@@ -271,17 +292,34 @@ impl Panel {
             }
         }
     }
-    /// Find a server, start one if it is only installed, pick a model and switch AI on.
+    /// Find a server, start one if it is only installed, pick a model and get to work.
     pub(super) fn connect(&mut self, ctx: &egui::Context) {
-        self.wanted = true;
+        if self.waits() && self.pending.is_some() {
+            // It is just looking whether there is room, which takes a moment.
+            self.hurry = true;
+            return;
+        }
         self.trouble = None;
+        self.join(ctx, true);
+    }
+    /// The same without anybody asking, so it waits while the computer is busy.
+    pub(super) fn begin(&mut self, ctx: &egui::Context) {
+        self.join(ctx, false);
+    }
+    fn join(&mut self, ctx: &egui::Context, asked: bool) {
+        self.wanted = true;
+        self.again = None;
         self.misses = 0;
         self.failed.clear();
-        self.status = "Finding and loading a local model...".into();
+        self.status = if self.waits() {
+            String::new()
+        } else {
+            "Finding and loading a local model...".into()
+        };
         let (connector, look) = (self.connector, self.look);
         let (model, port) = (self.model.trim().to_owned(), self.image_port);
         self.start(ctx, move || {
-            let link = connector(&model);
+            let link = connector(&model, asked);
             Reply::Connected(link, look(port))
         });
     }
@@ -293,6 +331,7 @@ impl Panel {
     /// The switch. Nothing keeps running once somebody says stop.
     fn switch_off(&mut self) {
         self.wanted = false;
+        (self.trouble, self.again) = (None, None);
         self.turn_off();
         self.rest();
         self.status.clear();
@@ -300,6 +339,17 @@ impl Panel {
             studio::stop();
             connect::stop();
         });
+    }
+    /// See whether an agent left something on the shelf.
+    pub(super) fn look_in(&mut self) {
+        let fresh = |at: Instant| at.elapsed() < Duration::from_secs(3);
+        if self.looked.is_some_and(fresh) {
+            return;
+        }
+        self.looked = Some(Instant::now());
+        if let Some(pantry) = &mut self.pantry {
+            pantry.look();
+        }
     }
     /// Hand the graphics card back without making the window wait for it.
     fn rest(&self) {
@@ -397,11 +447,18 @@ impl Panel {
                 }
             }
         }
+        if let Some(when) = self.again.filter(|_| self.pending.is_none() && self.wanted) {
+            if Instant::now() >= when {
+                self.begin(ctx);
+            } else {
+                ctx.request_repaint_after(when - Instant::now());
+            }
+        }
         let Some(rx) = &self.pending else { return };
         let reply = match rx.try_recv() {
             Ok(reply) => reply,
             Err(TryRecvError::Empty) => {
-                ctx.request_repaint_after(std::time::Duration::from_millis(250));
+                ctx.request_repaint_after(Duration::from_millis(250));
                 return;
             }
             Err(TryRecvError::Disconnected) => {
@@ -427,6 +484,7 @@ impl Panel {
                 self.models = link.models;
                 self.model = link.model;
                 self.status.clear();
+                self.trouble = None;
                 self.automatic = self.wanted;
             }
             Reply::Connected(Err(trouble), around) => {
@@ -437,6 +495,10 @@ impl Panel {
                 self.orders = orders;
                 self.status.clear();
                 self.trouble = Some(trouble);
+                self.again = self.waits().then(|| Instant::now() + LOOK_AGAIN);
+                if std::mem::take(&mut self.hurry) && self.waits() {
+                    self.connect(ctx);
+                }
             }
             Reply::Drawn(result) => {
                 if let Err(error) = result
@@ -704,7 +766,7 @@ impl Panel {
                 Order::Own(idea, _) => idea.clone(),
                 _ => String::new(),
             },
-            stage: "Sitting down",
+            stage: "Getting ready",
             study: saved["workshop"]["study"].clone(),
             pitches: saved["workshop"]["pitches"].clone(),
             team: match &saved["workshop"] {
@@ -850,7 +912,11 @@ impl Panel {
                 ui.weak(&self.status);
             }
         } else {
-            ui.weak("Four writers turn each roll into a finished idea. They research it, pitch, argue and write it up. It all runs on this computer.");
+            ui.weak(if self.waits() {
+                "This computer is busy with something else. The team starts by itself when there is room."
+            } else {
+                "Your team turns each roll into a finished idea. They read up on it, pitch, pick the best one and cook it into a product. It all runs on this computer."
+            });
             self.switch(ui);
         }
         ui.separator();
@@ -926,11 +992,16 @@ impl Panel {
     }
     /// One button. Everything it needs, it finds, and when it can't it says what to do.
     pub(super) fn switch(&mut self, ui: &mut Ui) {
-        let idle = self.pending.is_none();
+        let idle = self.pending.is_none() || self.waits();
+        let label = if self.stuck() {
+            "Try again"
+        } else if self.waits() {
+            "Let them cook now"
+        } else {
+            "Let them cook"
+        };
         if self.fetch.as_ref().is_none_or(|f| f.artist)
-            && ui
-                .add_enabled_ui(idle, |ui| primary(ui, "Turn AI on"))
-                .inner
+            && ui.add_enabled_ui(idle, |ui| primary(ui, label)).inner
         {
             self.connect(ui.ctx());
         }
@@ -943,6 +1014,9 @@ impl Panel {
         let Some(trouble) = self.trouble.clone() else {
             return;
         };
+        if self.waits() {
+            return;
+        }
         ui.label(trouble.next_step());
         if let Trouble::NoModels { port } = trouble {
             self.shop(ui, port);
@@ -1112,7 +1186,7 @@ mod tests {
     fn panel(dir: &Path) -> Panel {
         let mut panel = Panel {
             look: |_| Surroundings::default(),
-            connector: |kept| {
+            connector: |kept, _| {
                 Ok(Link {
                     port: 9,
                     models: vec!["gemma4:26b".into()],
@@ -1141,8 +1215,8 @@ mod tests {
         );
     }
     fn settle(panel: &mut Panel, ctx: &egui::Context) {
-        let until = std::time::Instant::now() + std::time::Duration::from_secs(5);
-        while panel.pending.is_some() && std::time::Instant::now() < until {
+        let until = Instant::now() + Duration::from_secs(5);
+        while panel.pending.is_some() && Instant::now() < until {
             panel.poll(ctx);
             std::thread::yield_now();
         }
@@ -1209,7 +1283,7 @@ mod tests {
         written(&mut panel, order(), &card, lost());
         assert!(!panel.on() && panel.status().contains("AI turned off"));
 
-        panel.connector = |_| Err(Trouble::NoModels { port: 9 });
+        panel.connector = |_, _| Err(Trouble::NoModels { port: 9 });
         panel.ask("A lighthouse", Filter::default());
         panel.connect(&ctx);
         settle(&mut panel, &ctx);
@@ -1220,6 +1294,39 @@ mod tests {
             .clear();
         assert!(panel.pending.is_none() && panel.fetch.is_none());
         assert!(!dir.exists(), "nothing downloads or saves by itself");
+    }
+
+    #[test]
+    fn writers_start_by_themselves_and_wait_for_a_busy_card() {
+        let (ctx, dir) = (egui::Context::default(), folder());
+        let mut panel = panel(&dir);
+        let free = panel.connector;
+        panel.connector = |_, asked| {
+            assert!(!asked);
+            Err(Trouble::Busy)
+        };
+        panel.begin(&ctx);
+        settle(&mut panel, &ctx);
+        assert!(!panel.on() && panel.wanted && !panel.stuck());
+        assert_eq!(panel.label(), "AI waiting");
+        // Nothing happens until it is time to look again, and then it works.
+        panel.poll(&ctx);
+        assert!(panel.pending.is_none());
+        panel.connector = free;
+        panel.again = Some(Instant::now());
+        panel.poll(&ctx);
+        settle(&mut panel, &ctx);
+        assert!(panel.on() && panel.trouble.is_none() && panel.again.is_none());
+        // Somebody in a hurry does not have to wait.
+        panel.turn_off();
+        panel.trouble = Some(Trouble::Busy);
+        panel.connector = |_, asked| {
+            assert!(asked);
+            Err(Trouble::NotInstalled)
+        };
+        panel.connect(&ctx);
+        settle(&mut panel, &ctx);
+        assert!(panel.stuck() && panel.again.is_none());
     }
 
     #[test]
@@ -1358,10 +1465,10 @@ mod tests {
         (panel.model, panel.automatic) = (model, true);
         let filter = Filter::default();
         panel.advance(&ctx, &session, &filter, Some(&session.current), true);
-        let until = std::time::Instant::now() + std::time::Duration::from_secs(600);
-        while panel.working() && std::time::Instant::now() < until {
+        let until = Instant::now() + Duration::from_secs(600);
+        while panel.working() && Instant::now() < until {
             panel.poll(&ctx);
-            std::thread::sleep(std::time::Duration::from_millis(50));
+            std::thread::sleep(Duration::from_millis(50));
         }
         let saved = panel.pantry.as_ref().unwrap().read(&session.current.id);
         println!(
@@ -1370,10 +1477,10 @@ mod tests {
         );
         assert!(saved.is_some(), "{:?}", panel.failure);
         // Then by itself, until something clears the bar.
-        while panel.pantry.as_ref().unwrap().stocked() < 2 && std::time::Instant::now() < until {
+        while panel.pantry.as_ref().unwrap().stocked() < 2 && Instant::now() < until {
             panel.advance(&ctx, &session, &filter, None, true);
             panel.poll(&ctx);
-            std::thread::sleep(std::time::Duration::from_millis(50));
+            std::thread::sleep(Duration::from_millis(50));
         }
         println!("Dropped {} on the way to a second", panel.failed.len());
         assert!(panel.on() && panel.pantry.as_ref().unwrap().stocked() == 2);

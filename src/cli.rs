@@ -62,7 +62,7 @@ fn render(cards: &[Card], fmt: &str) -> Result<String, String> {
 #[cfg(feature = "local-ai")]
 fn find_model(port: &str, model: &str) -> Result<(u16, String), String> {
     if port.is_empty() {
-        let link = crate::connect::connect(model).map_err(|e| e.to_string())?;
+        let link = crate::connect::connect(model, true).map_err(|e| e.to_string())?;
         if !model.is_empty() && link.model != model {
             return Err(format!(
                 "{model} is not on this computer. `ideate models` lists what is."
@@ -356,7 +356,7 @@ pub fn dispatch(args: &[String]) -> Result<String, String> {
                     files.join("\n")
                 },
                 if models.is_empty() {
-                    "No local model answered. Offline generation is ready. Open Ideate and turn AI on, or start Ollama yourself.".into()
+                    "No local model answered. Offline generation is ready. Open Ideate and let the team cook, or start Ollama yourself.".into()
                 } else {
                     models.join("\n")
                 }

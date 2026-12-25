@@ -2,7 +2,7 @@
 
 [Overview](../README.md) | [Discovery](discovery.md) | [Roadmap](../ROADMAP.md) | [Make your own](../skills/ideate-character/SKILL.md)
 
-Twelve characters come with Ideate and four of them sit at the table. With AI on, those four pitch every idea. Click **Change the team** on the first screen to pick who they are.
+Twelve characters come with Ideate and four of them sit at the table. Those four pitch every idea. Click **Change the team** on the first screen to pick who they are.
 
 ![The team screen. Four characters around a cooking pot, five ready-made teams, and a grid of all twelve characters to choose from](screenshots/team.png)
 

@@ -102,6 +102,11 @@ pub fn read(dir: &Path, id: &str) -> Option<Value> {
     ours.then_some(value)
 }
 
+/// Written by somebody's agent. It stands on the shelf and is never replaced or deleted.
+fn guest(value: &Value) -> bool {
+    value["by"].as_str() == Some("agent")
+}
+
 impl Pantry {
     pub fn open(dir: &Path) -> Self {
         let ledger: Ledger = crate::session::read_data(&dir.join("pantry.list"), 16 << 20)
@@ -118,8 +123,13 @@ impl Pantry {
             marks: BTreeMap::new(),
             noted: BTreeSet::new(),
         };
+        pantry.look();
+        pantry
+    }
+    /// Put whatever is new in the folder on the shelf. An agent may leave something at any time.
+    pub fn look(&mut self) {
         let mut found = BTreeMap::new();
-        for entry in fs::read_dir(dir).into_iter().flatten().flatten() {
+        for entry in fs::read_dir(&self.dir).into_iter().flatten().flatten() {
             let path = entry.path();
             let Some(id) = path
                 .file_stem()
@@ -130,15 +140,18 @@ impl Pantry {
             };
             match path.extension().and_then(|e| e.to_str()) {
                 Some("png") => {
-                    pantry.drawn.insert(id.into());
+                    self.drawn.insert(id.into());
                 }
-                Some("json") => {
-                    pantry.noted.insert(id.into());
-                    let mut value = read(dir, id).unwrap_or_default();
+                Some("json") if !self.noted.contains(id) => {
+                    // Half a file is read again next time.
+                    let Some(mut value) = read(&self.dir, id) else {
+                        continue;
+                    };
+                    self.noted.insert(id.into());
                     if asked(&value) {
-                        pantry.mine.insert(id.into());
+                        self.mine.insert(id.into());
                     }
-                    pantry.marks.insert(id.into(), marks(&value));
+                    self.marks.insert(id.into(), marks(&value));
                     let card = serde_json::from_value::<Card>(value["card"].take()).ok();
                     if let Some(card) = card.filter(|c| c.id == id) {
                         let when = entry.metadata().and_then(|m| m.modified()).ok();
@@ -148,8 +161,7 @@ impl Pantry {
                 _ => {}
             }
         }
-        pantry.shelf = found.into_values().collect();
-        pantry
+        self.shelf.extend(found.into_values());
     }
     pub fn dir(&self) -> &Path {
         &self.dir
@@ -229,7 +241,11 @@ impl Pantry {
             return Err("Choose a real preview folder instead of a symbolic link.".into());
         }
         let path = self.dir.join(format!("{}.json", card.id));
-        if path.exists() && self.read(&card.id).is_none_or(|old| old["card"].is_null()) {
+        if path.exists()
+            && self
+                .read(&card.id)
+                .is_none_or(|old| old["card"].is_null() || guest(&old))
+        {
             return Err("This card already has notes from somebody else".into());
         }
         let mut kept = json!({"card":card,"verified":false});
@@ -391,6 +407,9 @@ impl Pantry {
         let Some(at) = self.shelf.iter().position(|c| c.id == id) else {
             return;
         };
+        if self.read(id).is_some_and(|v| guest(&v)) {
+            return;
+        }
         self.shelf.remove(at);
         let _ = fs::remove_file(self.dir.join(format!("{id}.json")));
         let _ = fs::remove_file(self.picture(id));
@@ -414,6 +433,32 @@ impl Pantry {
 mod tests {
     use super::*;
     use crate::{Deck, Filter};
+
+    #[test]
+    fn what_an_agent_leaves_stands_on_the_shelf_and_stays() {
+        let dir = std::env::temp_dir().join(format!("ideate-guest-{}", std::process::id()));
+        let mut pantry = Pantry::open(&dir);
+        let deck = Deck::new(Filter::default(), 7).unwrap();
+        let card = deck.at(0);
+        assert_eq!(pantry.stocked(), 0);
+        // Half a file is left for the next look.
+        fs::create_dir_all(&dir).unwrap();
+        let path = dir.join(format!("{}.json", card.id));
+        fs::write(&path, "{\"parent\":").unwrap();
+        pantry.look();
+        assert_eq!(pantry.stocked(), 0);
+        let left = json!({"parent":card.id,"by":"agent","card":card,"notes":{"name":"Kept"}});
+        fs::write(&path, left.to_string()).unwrap();
+        pantry.look();
+        pantry.look();
+        assert_eq!(pantry.stocked(), 1);
+        assert_eq!(pantry.next(&Filter::default(), "").unwrap().id, card.id);
+        // A local model does not write over it, and passing on it does not delete it.
+        assert!(pantry.put(&card, &json!({"parent":card.id})).is_err());
+        pantry.discard(&card.id);
+        assert!(path.exists());
+        fs::remove_dir_all(dir).unwrap();
+    }
 
     #[test]
     fn taste_needs_a_few_likes_and_leaves_out_what_was_only_passed_by_accident() {

@@ -301,7 +301,7 @@ fn talk(
                 .on_disabled_hover_text(if bench.open {
                     "Say something first"
                 } else {
-                    "Turn AI on first"
+                    "The team has to be at work first"
                 })
                 .clicked();
             if ready && (send || enter) {
@@ -375,7 +375,6 @@ pub(super) mod tests {
     use serde_json::json;
 
     /// A folder no other test uses.
-    #[cfg(feature = "local-ai")]
     pub fn folder(name: &str) -> PathBuf {
         let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH);
         std::env::temp_dir().join(format!("ideate-{name}-{}", now.unwrap().as_nanos()))

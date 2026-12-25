@@ -289,6 +289,7 @@ impl Cast {
         Self::with(Roster::open(home))
     }
     /// Somebody may have been drawn again, so nothing of the old pictures is kept.
+    #[cfg(feature = "local-ai")]
     pub fn reload(&mut self) {
         let Some(dir) = self.roster.folder() else {
             return;
@@ -297,6 +298,7 @@ impl Cast {
         let selected = std::mem::take(&mut self.selected);
         *self = Self { selected, ..next };
     }
+    #[cfg(feature = "local-ai")]
     pub fn sit(&mut self, team: Vec<Character>) -> Result<(), String> {
         let result = self.roster.remember(&team);
         self.team = team;

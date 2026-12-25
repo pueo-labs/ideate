@@ -1,7 +1,8 @@
-//! Get from "AI on" to a working local model without asking anyone for a port number.
+//! Get from "let them cook" to a working local model without asking anyone for a port number.
 //!
 //! Only programs known to serve local models are looked up, and only on this computer.
-//! Nothing here runs until somebody turns AI on, and nothing is downloaded unasked.
+//! The desktop app starts what is already here by itself, unless somebody switched it off or
+//! the computer is busy with something else. Nothing is downloaded unasked.
 use crate::{
     local,
     projects::quietly,
@@ -79,6 +80,53 @@ pub fn memory() -> Option<u32> {
     );
     largest(&list)
 }
+/// Is this a bad moment? Loading a model next to a game or another model can bring a computer
+/// to its knees, so nothing starts there by itself.
+fn busy() -> bool {
+    let room = if cfg!(windows) {
+        output(
+            "powershell",
+            &[
+                "-NoProfile",
+                "-Command",
+                "$m = Get-CimInstance Win32_OperatingSystem; \"MemTotal: $($m.TotalVisibleMemorySize)\"; \"MemAvailable: $($m.FreePhysicalMemory)\"",
+            ],
+        )
+    } else {
+        // Only Linux has it.
+        std::fs::read_to_string("/proc/meminfo").unwrap_or_default()
+    };
+    full(&room)
+        || crowded(&output(
+            "nvidia-smi",
+            &[
+                "--query-gpu=memory.used,memory.total",
+                "--format=csv,noheader,nounits",
+            ],
+        ))
+}
+/// More than three quarters of the ordinary memory is taken.
+fn full(info: &str) -> bool {
+    let find = |name: &str| -> Option<u64> {
+        let line = info.lines().find_map(|l| l.strip_prefix(name))?;
+        line.split_whitespace().next()?.parse().ok()
+    };
+    match (find("MemAvailable:"), find("MemTotal:")) {
+        (Some(free), Some(total)) => free * 4 < total,
+        _ => false,
+    }
+}
+/// Windows and a browser take a gigabyte or two. A quarter of the biggest card is more than that.
+fn crowded(list: &str) -> bool {
+    let cards = list.lines().filter_map(|l| {
+        let (used, total) = l.split_once(',')?;
+        Some((
+            total.trim().parse::<u64>().ok()?,
+            used.trim().parse::<u64>().ok()?,
+        ))
+    });
+    cards.max().is_some_and(|(total, used)| used * 4 > total)
+}
 /// The biggest card counts. A 24 GB card reports slightly less than that.
 fn largest(list: &str) -> Option<u32> {
     list.lines()
@@ -136,16 +184,21 @@ pub struct Link {
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Trouble {
+    /// Something else needs the computer, and nobody asked for this start.
+    Busy,
     NotInstalled,
-    NoModels { port: u16 },
+    NoModels {
+        port: u16,
+    },
     WouldNotStart(String),
 }
 impl Trouble {
     pub fn next_step(&self) -> String {
         match self {
-            Self::NotInstalled => "Install Ollama from ollama.com/download, then turn AI on again. Ideate handles the rest.".into(),
+            Self::Busy => "This computer is busy with something else. They start by themselves when there is room.".into(),
+            Self::NotInstalled => "The team thinks with a model on this computer, and there is none yet. Install Ollama from ollama.com/download, then try again. Ideate handles the rest. A coding agent such as Claude Code or Codex can stand in for it too.".into(),
             Self::NoModels { .. } => "Ollama is running but has no model that can write. Download one to start.".into(),
-            Self::WouldNotStart(why) => format!("The local model server did not start. Open Ollama or update llama.cpp, then turn AI on again. {why}"),
+            Self::WouldNotStart(why) => format!("The local model server did not start. Open Ollama or update llama.cpp, then try again. {why}"),
         }
     }
     /// Something to paste into an assistant that can run commands. It names no paths or people.
@@ -457,8 +510,12 @@ pub fn files(prefer: &str) -> Option<(PathBuf, Vec<Weights>)> {
     Some((program, files))
 }
 
-/// Everything "AI on" needs. `prefer` keeps an earlier choice of model if it is still there.
-pub fn connect(prefer: &str) -> Result<Link, Trouble> {
+/// Everything the writers need. `prefer` keeps an earlier choice of model if it is still there.
+/// Unless somebody asked for it, whatever else the computer is doing comes first.
+pub fn connect(prefer: &str, asked: bool) -> Result<Link, Trouble> {
+    if !asked && busy() {
+        return Err(Trouble::Busy);
+    }
     let mut servers = servers();
     let (program, mut files) = files(prefer).unwrap_or_default();
     let mut started = false;
@@ -595,6 +652,17 @@ llama-ser 900 me      3u  IPv6 0x2      0t0  TCP *:8080 (LISTEN)
 node      901 me      3u  IPv4 0x3      0t0  TCP 127.0.0.1:3000 (LISTEN)";
         assert_eq!(unix_ports(unix), BTreeSet::from([8080, 18426]));
         assert!(windows_ports("", "").is_empty() && unix_ports("").is_empty());
+    }
+
+    #[test]
+    fn a_computer_that_is_busy_is_left_alone() {
+        let linux = "MemTotal:       65000000 kB\nMemFree: 1 kB\nMemAvailable:   7000000 kB\n";
+        assert!(full(linux) && !full(&linux.replace("7000000", "40000000")) && !full(""));
+        assert!(!crowded("1400, 24564\n"));
+        assert!(crowded("11747, 24564\n"));
+        // The small card next to the big one does not matter, and no answer is no reason to wait.
+        assert!(!crowded("7000, 8192\n900, 24564\n"));
+        assert!(!crowded("") && !crowded("[N/A], 24564\n"));
     }
 
     #[test]

@@ -19,6 +19,8 @@ On 2026-12-25 four agents went through the whole round trip on Windows: find the
 
 Hermes found the skill but never connected to MCP, because its own Python packages failed to load from the long test path. Antigravity and Grok Build have not been tried. They only run on a paid account.
 
+**An agent instead of a local model.** The first screen of the app offers **Use my coding agent instead**. It copies a request to run the whole workshop on one card and leave the result with `ideate annotate`. From 0.2.0 on, such an idea goes on the shelf and the app picks it up while it is open. Ideate never overwrites or deletes it. The app does not start an agent itself, so you decide when your plan is used.
+
 Things to know on Windows:
 
 - An agent's shell may find an older Ideate first. If it does not know a command from the skill, update it.

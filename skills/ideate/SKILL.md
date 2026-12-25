@@ -40,9 +40,9 @@ The user can also ask for one character, a different team or a new face. `ideate
 
 `ideate handoff --idea card.json` writes the note that goes with an idea to whoever builds it, with `--notes` for a finished one. `ideate init` puts the same note into a new project folder as HANDOFF.md. If you are given such a note, take its order seriously: think and research first, show what you found, then build in waves. The idea in it is a starting point, and its facts have not been checked.
 
-## Leave it under the card
+## Leave it on the shelf
 
-When the user wants it in the app, write a JSON file with these strings. The card itself never changes.
+When the user wants it in the app, write a JSON file with these strings. The card itself never changes. The idea then waits on the shelf in the app, next to those from a local model. The app picks it up by itself, even while it is open.
 
 - `name`: one to three words.
 - `moment`: what it is, as you would tell a friend. Up to 60 words.

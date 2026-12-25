@@ -13,7 +13,7 @@ Product design and experiments. See [implemented behavior](architecture.md) for 
 | See more of a subject | Choose Settings > Rolls. Favorite moves a category forward. Exclude removes it from future rolls. Neither changes a card already on screen. |
 | Keep a collection | Save a backup under Collection > Backups. To merge one, drop its file or paste its path and select Import likes. A whole `collection.json` from another computer works too. |
 | Find out what lasts | Two days after you like something, Collection asks once whether you still want to build it. |
-| Take an idea further | Turn AI on. It connects to a local model by itself and writes below the card. Documentation lookup is a separate online choice. |
+| Take an idea further | The writers start by themselves when you have a local model, and write below the card. Documentation lookup is a separate online choice. |
 
 ![First-run controls above a live pitch](screenshots/first-run.png)
 

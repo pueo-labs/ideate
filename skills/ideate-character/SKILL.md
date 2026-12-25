@@ -1,6 +1,6 @@
 ---
 name: ideate-character
-description: Make, draw, check or change a character for the writers' room in Ideate. Use when somebody wants a new mascot, writer or team member with their own background, taste, way of working and pixel art, or wants to pick a different team.
+description: Make, draw, check or change a character for the think tank in Ideate. Use when somebody wants a new mascot, writer or team member with their own background, taste, way of working and pixel art, or wants to pick a different team.
 license: Apache-2.0
 compatibility: Needs an Ideate command line that knows `ideate team`. No image tools and no other packages.
 ---

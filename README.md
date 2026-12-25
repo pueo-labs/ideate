@@ -12,9 +12,9 @@ Ideate deals you ingredients for games, apps, services and gadgets, one card at 
 
 Peanut butter and jelly has been done. This is peanut butter and ants. A card is not the idea, it is where to start looking.
 
-If your computer can run a local model, one switch puts four **writers** to work. They read up on both concepts, come up with twenty ideas, judge each one alone, write up the winner as a whole product and draw what it could look like. While Ideate is open they keep going, so the next finished idea is already waiting when you turn one down.
+If your computer has a local model, four **writers** get to work as soon as you open Ideate. First it is a think tank: they read up on both concepts and pitch twenty ideas, and each one is judged alone. Then the winner goes in the pot and comes out as a whole product, with a picture of what it could look like. No graphics card? [A coding agent can do it](#no-graphics-card-use-your-agent) on the plan you already have. While Ideate is open they keep going, so the next finished idea is already waiting when you turn one down.
 
-![The workshop: four pixel-art writers around a steaming pot, working on the next idea](docs/screenshots/workshop.png)
+![The workshop: a fox in a top hat, a beekeeper, an octopus and a painter around a cooking pot, with a box for your own idea below](docs/screenshots/workshop.png)
 
 ## Install the latest release
 
@@ -32,7 +32,7 @@ irm https://github.com/pueo-labs/ideate/releases/latest/download/install.ps1 | i
 
 These commands run the release's [shell](install.sh) or [PowerShell](install.ps1) script. Review the scripts first if you prefer. They check both binary downloads against SHA-256 files and install under `~/.local/bin` or `%LOCALAPPDATA%\Ideate\bin`. Close Ideate before updating. The Windows installer adds its default directory to your user PATH. On Unix add the directory to PATH if necessary. Run `ideate-desktop` or `ideate review`. The binaries are unsigned. If there is no release for your system, build from source below.
 
-The [latest release](https://github.com/pueo-labs/ideate/releases/latest) is older than this page. **Only on main for now:** the cards and the workshop shown above, topic filters, the twelve writers and your own team, the handoff note, the retro picker, favorites and exclusions, backups, `ideate audit` and AI that connects by itself. Build from source to try them.
+[What is new in the latest release](https://github.com/pueo-labs/ideate/releases/latest)
 
 ## Use it
 
@@ -68,16 +68,16 @@ ideate audit --platform nes
 - By default, three grounded, five twisted and two wild cards in every ten.
 - One roll in 12,000 is shiny. It means nothing and you will want one anyway.
 
-The interface and decks are in English. With AI on, finished ideas can be written in 20 languages or any other your model knows. [Languages](docs/research/languages.md) · [Culture and perspectives](docs/research/perspectives.md)
+The interface and decks are in English. Finished ideas can be written in 20 languages or any other your model knows. [Languages](docs/research/languages.md) · [Culture and perspectives](docs/research/perspectives.md)
 
-## Turn AI on
+## Let them cook
 
-Click **Turn AI on**. Ideate finds [Ollama](https://ollama.com) or llama.cpp on whatever port it is using, and model files you have already downloaded. It picks the best one that fits your graphics card and starts whatever it needs. If you have none, it suggests one that fits your graphics memory. If something is missing, it says what, and can copy a request for an AI assistant to sort it out with you.
+The writers start by themselves when there is a model to think with. Ideate finds [Ollama](https://ollama.com) or llama.cpp on whatever port it is using, and model files you have already downloaded. It picks the best one that fits your graphics card and starts whatever it needs. If you have none, it suggests one that fits your graphics memory. If something is missing, it says what, and can copy a request for an AI assistant to sort it out with you.
 
-![The top of a finished card. Chain Shift, a cycling game that grew out of bicycles and islands that disappear, with a drawn screenshot](docs/screenshots/finished-idea.png)
+![The top of a finished card. Hoard Ledger, a service that grew out of dragons and pawn shops, with a drawn screenshot](docs/screenshots/finished-idea.png)
 
 - **Every finished idea has the same layout.** A name, a picture of the product itself, who it's for, how it works, what's in it, the full version, what already exists, the biggest risk and what to build first.
-- **They work ahead.** Up to 420 finished ideas wait on the shelf, best first. A hard-to-please reader looks at every idea twice, and gimmicks and things that make no sense are dropped before you see them. This keeps your graphics card busy, so there is a **Take a break** button.
+- **They work ahead.** Up to 420 finished ideas wait on the shelf, best first. A hard-to-please reader looks at every idea twice, and gimmicks and things that make no sense are dropped before you see them. This keeps your graphics card busy, so there is a **Take a break** button. If the computer is busy with a game or another model when you open Ideate, they wait until there is room.
 - **Say what you are into**, or leave it empty for a bit of everything. "Rust, puzzle games, tools for small shops, no social networks" steers the writers, the reader and the choice of tools.
 - **They learn what you like.** After three likes, two of the writers and the judge go by what you kept and passed on. The other two keep surprising you. This stays on your computer.
 - **Sort raw concepts** shows only the pairs. The ones you like get cooked first.
@@ -92,6 +92,22 @@ Pictures need a separate download of 5.2 GB, offered under the AI button. Withou
 A card takes about a minute on an RTX 4090. Results vary, and games come out strongest. Plain rules catch filler, repair it or take it out, but they cannot tell a good idea from a bad one. Nothing a model writes has been checked by anyone.
 
 Everything runs on your own computer unless you ask it to check documentation online, and it never falls back to a paid service. [Models, sizes and pictures](docs/models.md)
+
+## No graphics card? Use your agent
+
+Ideate never needs a paid plan. If you already have one with Claude Code, Codex, Antigravity, Grok or something similar, your agent can be the think tank instead of a local model.
+
+1. Install Ideate and add its skill. In Claude Code and Codex it is a plugin:
+
+   ```sh
+   claude plugin marketplace add pueo-labs/ideate && claude plugin install ideate@ideate
+   codex plugin marketplace add pueo-labs/ideate && codex plugin add ideate@ideate
+   ```
+
+2. In the app, click **Use my coding agent instead** and paste what it copies. Any other agent that can run commands can read the skill from the link in there.
+3. It deals a card, pitches as your team, checks the web if it can, and leaves the finished idea on your shelf. The app shows it within a few seconds.
+
+This uses up some of your plan. The request tells the agent to make one idea at a time, buy nothing and never switch to pay-per-use. Ideate cannot enforce that, so check the limits in your plan. [What has been tried with which agent](docs/harness-adapters.md)
 
 ## Build the one you like
 

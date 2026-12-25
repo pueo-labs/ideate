@@ -6,13 +6,15 @@
 
 No model is needed for generation, recommendations, variations, review, export or the offline shortlist. Prebuilt binaries include the optional adapters. In a source build, enable `--features desktop,local-ai`.
 
-**Click Turn AI on.** In the desktop app that is normally all of it. Ideate:
+**Open the desktop app.** If there is a model on your computer, that is normally all of it. Ideate:
 
 1. Looks for a server at `OLLAMA_HOST`, then on ports opened by `ollama` or `llama-server`, then on 11434. Any port works.
 2. Looks for model files you already have, and a llama.cpp to run them with. [Where it looks](#model-files-you-already-have)
 3. Picks the best model it has been tried with that fits your graphics memory, or the nearest thing that can write. Change it under **AI settings**.
 4. Loads the file, or starts Ollama if that is all there is and it is not running. It only stops a server it started itself, when you close Ideate.
-5. Remembers the choice and reconnects next time you open the app.
+5. Remembers the choice for next time. **Turn AI off** under the AI button is remembered too, and then nothing starts by itself.
+
+It first checks whether the computer is busy, for example with a game or another model. That means more than a quarter of an NVIDIA card's memory or more than three quarters of the ordinary memory is taken. Then it says so, waits and looks again every minute. **Let them cook now** starts anyway. Other graphics cards and macOS do not report this in a way Ideate reads yet, so there it does not wait for them.
 
 If that fails, the panel says what is missing. With Ollama running and no suitable model, it lists the models below and marks the one that fits your graphics memory. Nothing is downloaded until you click. **Copy a request for an AI assistant** puts what Ideate found on your clipboard, so a coding agent can help fix it.
 
@@ -88,7 +90,7 @@ Arabic, Hebrew and other right-to-left scripts are not offered in the app, becau
 
 ## Working ahead
 
-With AI on, the writers take care of things in this order:
+The writers take care of things in this order:
 
 1. Whatever you asked for: your own idea, something you said to them, or a pitch to build instead.
 2. The raw card you are looking at.

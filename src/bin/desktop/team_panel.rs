@@ -5,7 +5,7 @@ use ideate::team::{self, Character, SEATS, Strength};
 const CARD: egui::Vec2 = vec2(148., 172.);
 
 /// Something a coding agent can act on without knowing Ideate.
-const REQUEST: &str = "Make me a new character for the writers' room in Ideate, an idea generator on this computer. Read https://github.com/pueo-labs/ideate/blob/main/skills/ideate-character/SKILL.md, or run `ideate character --name NAME --from bea --path NAME.json` to get a file to start from. Ask me who I have in mind if I did not say. Give them a background, a way of working and a taste that differ from everybody in `ideate team`, and draw them in the rows of the file. Check the file and look at the picture with `ideate character --check NAME.json --output NAME.png`, fix what looks off, then move them in with `ideate character --add NAME.json`.\n\nWho I have in mind: ";
+const REQUEST: &str = "Make me a new character for the think tank in Ideate, an idea generator on this computer. Read https://github.com/pueo-labs/ideate/blob/main/skills/ideate-character/SKILL.md, or run `ideate character --name NAME --from bea --path NAME.json` to get a file to start from. Ask me who I have in mind if I did not say. Give them a background, a way of working and a taste that differ from everybody in `ideate team`, and draw them in the rows of the file. Check the file and look at the picture with `ideate character --check NAME.json --output NAME.png`, fix what looks off, then move them in with `ideate character --add NAME.json`.\n\nWho I have in mind: ";
 
 #[derive(Default)]
 pub(super) struct Casting {

@@ -416,12 +416,17 @@ fn main() -> eframe::Result {
                 && app.settings.as_ref().is_some_and(|path| {
                     !path.exists() && !path.with_file_name("collection.json").exists()
                 });
+            #[cfg(feature = "local-ai")]
+            {
+                // Whoever has a model gets writers without looking for a switch.
+                app.local.wanted = true;
+            }
             if let Err(error) = app.restore_appearance(&cc.egui_ctx) {
                 app.notice = format!("Could not restore appearance. {error}");
             }
             #[cfg(feature = "local-ai")]
-            if app.local.wanted {
-                app.local.connect(&cc.egui_ctx);
+            if app.local.wanted && app.batch.is_none() {
+                app.local.begin(&cc.egui_ctx);
             }
             Ok(Box::new(app))
         }),
@@ -491,6 +496,9 @@ struct Appearance {
     /// AI was on when the app closed, so connect again next time.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     ai: bool,
+    /// Somebody switched AI off, so nothing starts by itself.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    ai_off: bool,
     /// The writers only work when asked.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     on_break: bool,
@@ -1562,6 +1570,10 @@ impl Desktop {
             #[cfg(not(feature = "local-ai"))]
             ai: false,
             #[cfg(feature = "local-ai")]
+            ai_off: !self.local.wanted,
+            #[cfg(not(feature = "local-ai"))]
+            ai_off: false,
+            #[cfg(feature = "local-ai")]
             on_break: !self.local.ahead,
             #[cfg(not(feature = "local-ai"))]
             on_break: false,
@@ -1640,7 +1652,7 @@ impl Desktop {
         self.influence = state.influence;
         #[cfg(feature = "local-ai")]
         {
-            self.local.wanted = state.ai;
+            self.local.wanted = !state.ai_off;
             self.local.ahead = !state.on_break;
             self.local.art = !state.no_art;
             self.local.likes = state.likes.chars().take(300).collect();
@@ -2528,7 +2540,8 @@ impl Desktop {
             }
         } else {
             #[cfg(feature = "local-ai")]
-            let crowded = self.local.wanted || self.preview.sheet.is_some();
+            let crowded =
+                self.local.on() || self.local.connecting() || self.preview.sheet.is_some();
             #[cfg(not(feature = "local-ai"))]
             let crowded = self.preview.sheet.is_some();
             ui.add_space(if self.welcome || crowded {

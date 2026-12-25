@@ -5,11 +5,40 @@ use super::*;
 const STAGE: f32 = 4. * 84. + 66.;
 const SEAT: f32 = 84.;
 
+/// For whoever has a plan with an agent and no graphics card, or would rather use that.
+#[cfg(feature = "local-ai")]
+const REQUEST: &str = "Be the think tank for Ideate, an idea generator on this computer. Use the `ideate` skill, or read https://github.com/pueo-labs/ideate/blob/main/skills/ideate/SKILL.md if you do not have it. Deal one card with `ideate brief --format json` and a random `--seed`, and run the whole workshop on it yourself: research, pitches from the four characters in `ideate team`, a hard look at each one, and a full write-up of the best. Leave it on my shelf with `ideate annotate`, where the app shows it by itself. Use only the plan I already have. Never buy credits or switch to pay-per-use. Make one idea, tell me about it, and ask before making more.\n\nWhat I am in the mood for: ";
+
+#[cfg(feature = "local-ai")]
+fn shelf(stocked: usize) -> String {
+    match stocked {
+        1 => "Read the finished idea".into(),
+        n => format!("Read {n} finished ideas"),
+    }
+}
+
+/// What is going on when nobody is working.
+#[cfg_attr(not(feature = "local-ai"), allow(dead_code))]
+#[derive(Clone, Copy, PartialEq)]
+enum Lull {
+    /// Nobody asked them to start.
+    Off,
+    /// The model is loading.
+    Loading,
+    /// Something else needs the computer.
+    Waiting,
+    /// Between two ideas, or on a break.
+    Break,
+}
+
 #[derive(Default)]
 pub(super) struct Kitchen {
+    #[cfg(feature = "local-ai")]
+    copied: bool,
     /// Is this the screen somebody sees?
     pub open: bool,
     /// Show what is on the table so far.
+    #[cfg_attr(not(feature = "local-ai"), expect(dead_code))]
     pub peek: bool,
     /// Going through raw cards. The one on top.
     pub sorting: bool,
@@ -20,13 +49,14 @@ pub(super) struct Kitchen {
 }
 
 /// What each writer does at each stage. They take turns, so it never looks like a chorus line.
-fn pose(stage: Option<&str>, on: bool, seat: usize, winner: Option<usize>, seconds: u64) -> Pose {
+fn pose(stage: Option<&str>, lull: Lull, seat: usize, winner: Option<usize>, seconds: u64) -> Pose {
     let turn = (seconds / 6) as usize + seat;
     let Some(stage) = stage else {
-        return if on {
-            [Pose::Coffee, Pose::Nap, Pose::Smoke, Pose::Bored][turn % 4]
-        } else {
-            [Pose::Idle, Pose::Hopeful][turn % 2]
+        return match lull {
+            Lull::Off => [Pose::Idle, Pose::Hopeful][turn % 2],
+            Lull::Loading => [Pose::Hopeful, Pose::Coffee, Pose::Idle, Pose::Wave][turn % 4],
+            Lull::Waiting => [Pose::SideEye, Pose::Cinema, Pose::Nap, Pose::Bored][turn % 4],
+            Lull::Break => [Pose::Coffee, Pose::Nap, Pose::Smoke, Pose::Bored][turn % 4],
         };
     };
     if let Some(winner) = winner {
@@ -97,6 +127,44 @@ fn pot(ui: &Ui, center: egui::Pos2, unit: f32, lit: bool, time: f32) {
     }
 }
 
+/// Nobody has cooked for a while: a cobweb on the rim, and somebody who moved in.
+fn cobweb(ui: &Ui, center: egui::Pos2, unit: f32, time: f32) {
+    let painter = ui.painter();
+    let block = |x: f32, y: f32, w: f32, h: f32, color: Color32| {
+        let at = center + vec2(x, y) * unit;
+        painter.rect_filled(egui::Rect::from_min_size(at, vec2(w, h) * unit), 0., color);
+    };
+    let silk = ui.visuals().text_color().gamma_multiply(0.35);
+    // A quarter of a web between the rim and the thread.
+    for n in 0..14 {
+        let n = n as f32;
+        block(-20. + n, -14. + n, 1., 1., silk);
+        if n < 9. {
+            block(-20. + n, -5. - (n - 4.).abs() * 0.5, 1., 1., silk);
+        }
+    }
+    for y in -14..1 {
+        block(-20., y as f32, 1., 1., silk);
+    }
+    // Down for a look, up again, and a wait before the next one.
+    let turn = (time / 14.).fract();
+    let down = (((turn * 2. - 1.).abs() * -1.6 + 1.6).min(1.) * 26.).round();
+    let y = -36. + down;
+    for n in -40..y as i32 {
+        block(8., n as f32, 1., 1., silk);
+    }
+    let (body, eye) = (Color32::from_rgb(0x7a, 0x5a, 0xa8), Color32::WHITE);
+    block(6., y, 5., 4., body);
+    block(7., y - 1., 3., 6., body);
+    let kick = ((time * 3.) as i32 % 2) as f32;
+    for (x, side) in [(4., 0.), (11., 1.)] {
+        block(x, y - 1. + (kick - side).abs(), 2., 1., body);
+        block(x, y + 3. - (kick - side).abs(), 2., 1., body);
+    }
+    block(7., y + 1., 1., 1., eye);
+    block(9., y + 1., 1., 1., eye);
+}
+
 impl Desktop {
     pub(super) fn at_home(&self) -> bool {
         self.kitchen.open && !self.collection && self.draft.is_none() && self.batch.is_none()
@@ -108,7 +176,7 @@ impl Desktop {
 
     fn stage(&mut self, ui: &mut Ui) {
         #[cfg(feature = "local-ai")]
-        let (on, stage, winner, titles, soup) = {
+        let (lull, stage, winner, titles, soup) = {
             let table = self.table();
             let titles: Vec<_> = (0..4)
                 .map(|n| {
@@ -124,7 +192,15 @@ impl Desktop {
                 .map(|c| c.concepts().iter().map(|c| c.name.to_owned()).collect())
                 .unwrap_or_default();
             (
-                self.local.on(),
+                if self.local.on() {
+                    Lull::Break
+                } else if self.local.waits() {
+                    Lull::Waiting
+                } else if self.local.connecting() {
+                    Lull::Loading
+                } else {
+                    Lull::Off
+                },
                 table.map(|t| t.stage),
                 table.and_then(local_panel::Table::winner),
                 titles,
@@ -132,8 +208,8 @@ impl Desktop {
             )
         };
         #[cfg(not(feature = "local-ai"))]
-        let (on, stage, winner, titles, soup) = (
-            false,
+        let (lull, stage, winner, titles, soup) = (
+            Lull::Off,
             None,
             None,
             vec![String::new(); 4],
@@ -167,9 +243,14 @@ impl Desktop {
             ui,
             egui::pos2(area.center().x, floor + 40. * unit),
             unit,
-            stage.is_some(),
+            // They are writers first. The fire is for the pitch that wins.
+            winner.is_some(),
             time,
         );
+        if lull == Lull::Waiting && stage.is_none() {
+            let middle = egui::pos2(area.center().x, floor + 40. * unit);
+            cobweb(ui, middle, unit, time);
+        }
         for (n, word) in soup.iter().enumerate() {
             let spread = n as f32 - (soup.len() as f32 - 1.) / 2.;
             let bob = (time * 1.6 + n as f32 * 1.7).sin() * 3.;
@@ -188,7 +269,7 @@ impl Desktop {
                 egui::pos2(left + (x - 6.) * unit, floor),
                 vec2(96., 76.) * unit,
             );
-            let pose = pose(stage, on, n, winner, seconds);
+            let pose = pose(stage, lull, n, winner, seconds);
             let response =
                 self.cast
                     .perform(ui, &id, pose, n as u64 * 700, self.reduced_motion, rect);
@@ -288,6 +369,7 @@ impl Desktop {
             self.sort(ui);
             return;
         }
+        self.local.look_in();
         let (stocked, waiting) = self
             .local
             .pantry
@@ -297,10 +379,25 @@ impl Desktop {
         let (title, line) = if let Some(table) = self.table() {
             (table.title(), table.stage.to_owned())
         } else if !on {
-            (
-                "Four writers, waiting for a kitchen".into(),
-                "Turn AI on and they start cooking. They take a strange pair of concepts, research it, pitch, argue and hand you a finished idea. It runs on this computer.".into(),
-            )
+            let (title, line) = if self.local.connecting() {
+                (
+                    "Getting the team ready",
+                    "Loading a model on this computer. This can take a minute.",
+                )
+            } else if self.local.waits() {
+                (
+                    "The team is waiting",
+                    "This computer is busy. They start by themselves when there is room.",
+                )
+            } else if self.local.stuck() {
+                ("The think tank is almost ready", "")
+            } else {
+                (
+                    "The think tank is open",
+                    "Your team takes two things that don't belong together, reads up on them, pitches, and picks the best one. Then they cook it into a finished idea. It all runs on this computer.",
+                )
+            };
+            (title.into(), line.into())
         } else if !self.local.ahead {
             ("Taking a break".into(), self.local.status().to_owned())
         } else if stocked >= ideate::pantry::FULL {
@@ -318,13 +415,28 @@ impl Desktop {
         ui.add_space(6.);
         if on {
             self.kitchen_buttons(ui, stocked, waiting);
+        } else if self.local.connecting() {
+            ui.spinner();
+            if stocked > 0 && ui.button(shelf(stocked)).clicked() {
+                self.read_on();
+            }
         } else {
             self.local.switch(ui);
+            let label = if self.kitchen.copied {
+                "Copied. Paste it into your agent"
+            } else {
+                "Use my coding agent instead"
+            };
+            if ui
+                .add(quiet(label))
+                .on_hover_text("Copies a request for Claude Code, Codex, Antigravity, Grok or another agent. It needs no graphics card and uses the plan you already have. What it makes shows up here.")
+                .clicked()
+            {
+                ui.ctx().copy_text(REQUEST.into());
+                self.kitchen.copied = true;
+            }
             if stocked > 0 {
-                if ui
-                    .button(format!("Read {stocked} finished ideas"))
-                    .clicked()
-                {
+                if ui.button(shelf(stocked)).clicked() {
                     self.read_on();
                 }
             } else if ui
@@ -344,11 +456,7 @@ impl Desktop {
     #[cfg(feature = "local-ai")]
     fn kitchen_buttons(&mut self, ui: &mut Ui, stocked: usize, waiting: usize) {
         // Centered rows need their width up front, so one row holds one kind of thing.
-        let read = match stocked {
-            0 => String::new(),
-            1 => "Read the finished idea".into(),
-            n => format!("Read {n} finished ideas"),
-        };
+        let read = shelf(stocked);
         if stocked == 0 {
             ui.weak("The first finished idea takes about a minute");
         } else if primary(ui, &read) {
@@ -365,7 +473,7 @@ impl Desktop {
                 if self.local.ahead {
                     "Take a break"
                 } else {
-                    "Back to work"
+                    "Let them cook"
                 },
             ];
             let font = egui::TextStyle::Button.resolve(ui.style());
@@ -447,11 +555,7 @@ impl Desktop {
                     let send = ui
                         .add_enabled(
                             ready,
-                            Button::new(if on {
-                                "Put it on the table"
-                            } else {
-                                "Turn AI on and put it on the table"
-                            }),
+                            Button::new("Put it on the table"),
                         )
                         .on_hover_text("Ctrl+Enter")
                         .clicked();
@@ -466,7 +570,7 @@ impl Desktop {
                     if waiting > 0 {
                         ui.weak(format!("{waiting} waiting"));
                     } else {
-                        ui.weak("They research it, argue about it and hand you the card.");
+                        ui.weak("They read up on it, pitch, and cook the best version.");
                     }
                 });
                 if let Some((_, error)) = &self.local.failure {
@@ -580,21 +684,23 @@ mod tests {
 
     #[test]
     fn everybody_has_something_to_do_at_every_stage() {
-        for stage in [
-            None,
-            Some("Reading up on each concept"),
-            Some("Four people are pitching"),
-            Some("Arguing over which one to keep"),
+        for (stage, lull) in [
+            (None, Lull::Break),
+            (None, Lull::Loading),
+            (None, Lull::Waiting),
+            (Some("Reading up on each concept"), Lull::Break),
+            (Some("Four people are pitching"), Lull::Break),
+            (Some("Arguing over which one to keep"), Lull::Break),
         ] {
             for seconds in (0..60).step_by(6) {
                 let seats: Vec<_> = (0..4)
-                    .map(|n| pose(stage, true, n, None, seconds))
+                    .map(|n| pose(stage, lull, n, None, seconds))
                     .collect();
                 assert!((1..4).all(|n| seats[n] != seats[0]), "{seats:?}");
             }
         }
-        let proud = pose(Some("Writing up the winner"), true, 2, Some(2), 24);
+        let proud = pose(Some("Writing up the winner"), Lull::Break, 2, Some(2), 24);
         assert_eq!(proud, Pose::Proud);
-        assert_eq!(pose(None, false, 0, None, 0), Pose::Idle);
+        assert_eq!(pose(None, Lull::Off, 0, None, 0), Pose::Idle);
     }
 }
