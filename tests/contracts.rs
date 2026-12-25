@@ -579,7 +579,14 @@ fn a_full_collection_opens_quickly_and_one_bad_card_is_still_found() {
     let session = Session::load(&dir.0).unwrap();
     let took = start.elapsed();
     assert_eq!(session.saved.len(), 420);
-    assert!(took.as_secs() < 5, "{took:?}");
+    // Checking a card alone deals its whole deck again. Seven cards share each deck here, so
+    // opening them together has to beat that on any computer, however slow or busy it is.
+    let start = std::time::Instant::now();
+    for card in cards.iter().step_by(7) {
+        card.validate().unwrap();
+    }
+    let alone = start.elapsed() * 7;
+    assert!(took * 3 < alone, "{took:?} together, {alone:?} one by one");
     cards[300].title.push('!');
     cards[417].title.push('!');
     let (place, _) = ideate::check_all(&cards).unwrap_err();
