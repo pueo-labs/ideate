@@ -4,9 +4,29 @@
 
 Use one skill for the workflow and the Rust engine for reproducible results. The skill directory in this repository is source material. A host must discover it and be able to reach the executable, server or a selected card file. A remote agent may have none of the files on your laptop.
 
-## Target hosts
+## What has been tried
 
-Documentation reviewed December 23, 2026. The following are setup candidates. End-to-end Ideate qualification is outstanding for all six hosts. A documented discovery path establishes only how to load instructions.
+On 2026-12-25 four agents went through the whole round trip on Windows: find the skill, deal cards over MCP, save one with the command line, leave a write-up that breaks two rules, read why it was refused, fix it and save it.
+
+| Host | Version | How it reaches the MCP tools |
+| --- | --- | --- |
+| Codex CLI | 0.179.0 | Directly |
+| Claude Code | 2.1.358 | Directly |
+| Pi | 1.12.0 | Through its code tool. Set `"exposure": "direct"` for the server in `mcp.json` to offer them directly |
+| OpenCode | 2.0.27 | Through its code tool |
+
+**A fixed script played the model.** So this shows that the connection, the skill, the commands and the refusals work. It does not show how well a real model follows the skill. Codex with a local Qwen4 did load the skill, and when the engine was out of reach it said so and made nothing up.
+
+Hermes found the skill but never connected to MCP, because its own Python packages failed to load from the long test path. Antigravity and Grok Build have not been tried. They only run on a paid account.
+
+Things to know on Windows:
+
+- An agent's shell may find an older Ideate first. If it does not know a command from the skill, update it.
+- Cards saved with `>` in Windows PowerShell work from this version on. Before, Ideate refused them.
+
+## Setup for each host
+
+Documentation reviewed December 23, 2026. A documented path only tells you how to load the instructions.
 
 | Host | Candidate location for the `ideate` folder | Explicit invocation |
 | --- | --- | --- |

@@ -42,7 +42,8 @@ A model drafts new concepts in small batches. The audit and a person decide what
 ## 5. Your coding agent joins in [#6](https://github.com/pueo-labs/ideate/issues/6)
 
 - **Done:** an agent can deal cards, run the same workshop with real web research, and leave its write-up under the card with `ideate annotate`. It goes through the same rule check as a local model's and shows up in the app.
-- **Next:** send back a variation of a card for you to accept or refuse. Run the round trip in Claude Code and Codex, then Pi, Hermes, Antigravity and Grok Build.
+- **Done:** Codex, Claude Code, Pi and OpenCode complete the round trip on a real install, with a script in place of the model. [Details](docs/harness-adapters.md#what-has-been-tried)
+- **Next:** send back a variation of a card for you to accept or refuse. Repeat the round trip with real models, and in Hermes, Antigravity and Grok Build.
 - **Done when** each one has completed the round trip on a real install.
 
 ## 6. Prove it and release [#2](https://github.com/pueo-labs/ideate/issues/2)
