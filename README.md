@@ -10,7 +10,7 @@ Ideate deals you ingredients for games, apps, services and gadgets, one card at 
 
 > **Trees older than countries × lost keys and locksmiths** · a retro game for the C64
 
-Peanut butter and jelly has been done. This is peanut butter and ants. Every pair comes with a question to try offline. Look for one choice that changes if you remove either ingredient. A third ingredient has to earn its place too.
+Peanut butter and jelly has been done. This is peanut butter and ants. Every pair comes with a question to try offline. One ingredient might give you a world, another a rule, a third a reason to care. The fun is finding how they work together.
 
 If your computer has a local model, four **writers** get to work as soon as you open Ideate. First it is a think tank: they read up on both concepts and pitch twenty ideas, and each one is judged alone. Then the winner goes in the pot and comes out as a complete concept with an optional mock image. Ideate stops at the idea. No graphics card? [A coding agent can do it](#no-graphics-card-use-your-agent) on the plan you already have. While Ideate is open they keep going, so the next finished idea is already waiting when you turn one down.
 

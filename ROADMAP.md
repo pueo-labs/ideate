@@ -24,13 +24,13 @@ A card is now raw material: what kind of thing to make, and two concepts that do
 - **Done:** every idea is read twice by a hard-to-please reader, which drops gimmicks and nonsense, and goes by what you say you are into.
 - **Done:** four writers research, pitch, argue and write up the concept with an optional mock image, always in the same layout.
 - **Done:** they work ahead while the app is open, take your own ideas, and change an idea when you talk to them.
-- **Done:** an idea becomes a local project folder with its research in it.
+- **Done:** export a folder with the idea, research and optional mock image.
 - **Done:** twenty ideas per card, each judged alone. The judge used to favor whatever it read last. [What we measured](docs/research/workshop.md)
 - **Done:** weak ingredients are dropped, the best idea comes first, and the writers learn from what you like.
 - **Done:** the language and tools are checked against the finished design.
 - **Done:** pick four writers or let everyone pitch and send four finalists to the table. Seventeen characters with their own taste and method, ready-made teams, and [a skill for making your own](skills/ideate-character/SKILL.md).
 - **Done:** redrew the eight newer characters and checked their gestures on dark and light. Glitch, Sterling, Morse and Riff keep their original drawings and reactions. See [issue 13](https://github.com/pueo-labs/ideate/issues/13).
-- **Done:** copy a handoff for a coding agent. It passes on an idea and not a spec, and asks for research, a design, docs and a plan first.
+- **Done:** copy the idea, team discussion and an optional draft approach as Markdown for use outside Ideate.
 - **Done:** we looked at [what great writers' rooms do](docs/research/writers-rooms.md) and wrote down what is still missing.
 - **Done:** the app counts how often its judge agrees with what you keep, once there are enough decisions to say.
 - **Next:** try three habits of writers' rooms: name the obvious ideas first, work out two finalists, and make every step follow from the last.
@@ -38,7 +38,7 @@ A card is now raw material: what kind of thing to make, and two concepts that do
 - **Next:** a fixed set of good and bad ideas that every change to the judge has to pass.
 - **Windows preview:** dictate an idea and hear a finished pitch through local Windows speech. Voices and reading speeds depend on the writer and the voices installed. Next, test with speakers and a microphone, add voice to chat and support macOS and Linux.
 - **Next:** a blind comparison by a person who did not write the prompts, and a check on macOS and Linux.
-- **Done when** readers prefer a finished idea to the raw card.
+- **Done when** readers can point to what each ingredient contributes, how those contributions fit together and why the whole idea works in the chosen format.
 
 ## 4. AI helps write the offline deck
 

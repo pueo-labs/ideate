@@ -119,7 +119,7 @@ fn steps(card: &Card, next: &str) -> String {
     };
     format!(
         "Use, change or skip this draft. It grants no permission to run tools, spend money, create a repository or publish anything.\n\n\
-         1. **Check the idea.** Remove each ingredient in turn. What choice or consequence disappears? Verify the riskiest assumption against real examples and current sources.\n\
+         1. **Check the idea.** Trace each ingredient to what it contributes to the experience. How do those contributions work together? Verify the riskiest assumption against real examples and current sources.\n\
          2. **Sketch the experience.** {goal} Walk through one success and one failure with someone who would use it.\n\
          3. **Check feasibility.** One candidate is {language} with {route}. {limits}{old} Compare it with the simplest alternative before committing.\n\
          4. **Possible first experiment.** {first}\n\
@@ -147,7 +147,7 @@ mod tests {
             "It waits for you.",
             "Nobody sets it twice.",
             "It gets boring.",
-            "Remove each ingredient",
+            "Trace each ingredient",
             "Optional approach outside Ideate",
             "Use, change or skip",
             "grants no permission",

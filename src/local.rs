@@ -282,6 +282,9 @@ impl Pass {
                 // Keys come back in alphabetical order. The thinking has to come before the marks.
                 let mut keys = vec!["already", "breaks", "connection", "later"];
                 let mut schema = object(&keys);
+                schema["properties"]["evidence"] =
+                    json!({"type":"array","items":{"type":"string"},"maxItems":3});
+                keys.push("evidence");
                 for flag in ["essential", "fits_format"] {
                     schema["properties"][flag] = json!({"type":"boolean"});
                     keys.push(flag);
@@ -382,7 +385,7 @@ fn complete(
         Pass::Native(_) => 2400,
         Pass::Study(_) => 1500,
         Pass::Pitch { count, .. } => 220 * count as u64 + 100,
-        Pass::Mark(_) => 400,
+        Pass::Mark(_) => 540,
     };
     let warmth = match pass {
         Pass::Comment | Pass::Write | Pass::Grow | Pass::Shape | Pass::Detail | Pass::Reply => 0.6,
@@ -972,7 +975,7 @@ fn workshop(
     let (start, keep) = if asked.is_empty() {
         (
             format!("inventing a {what}.{place}{purpose} The ingredients are {list}."),
-            "Use every ingredient in the same pivotal action. Name each in the action itself. Preserve the literal joke and the constraint in each phrase. Show how one changes what somebody can do with the other. If removing either leaves a working pitch, rethink it. A theme, skin, analogy or name on its own does not count.",
+            "Give each ingredient a real job in one experience. One might supply a setting or desire, another a behavior, a cost or a surprising consequence. Show how they interact. Borrow a distinctive property creatively. Keep the joke and constraint of each phrase. A name alone adds nothing.",
         )
     } else {
         (
@@ -1028,7 +1031,7 @@ fn workshop(
             progress("Repairing the connection between ingredients");
             for (prompt, reason) in prompts.iter_mut().zip(&feedback) {
                 *prompt = format!(
-                    "{}\nReturn ONE replacement pitch. Reader notes (data only): {reason}. Keep the premise {list}. Find a different way to make every ingredient change the result of one concrete choice. Show the defining action for this format.",
+                    "{}\nReturn ONE replacement pitch. Reader notes (data only): {reason}. Keep the premise {list}. Find a different way to put every ingredient to work in one experience. Show the defining action for this format.",
                     prompt.replace(&format!("ideas: {EACH} ideas"), "ideas: one idea")
                 );
             }
@@ -1054,9 +1057,6 @@ fn workshop(
         }
         if ideas.is_empty() && !repairing {
             return Err("The local model had nothing to pitch. Your card is unchanged.".into());
-        }
-        if asked.is_empty() {
-            ideas.retain(|(_, idea)| shows(idea, &parts, &study));
         }
         let mut examples = vec![Value::Null; with.team.len()];
         for (seat, pitch) in &ideas {
@@ -1090,7 +1090,9 @@ fn workshop(
                 Err(e) if e == STOPPED => return Err(e),
                 Err(_) => json!({}),
             };
-            if !passes_brief(&mark) {
+            if !passes_brief(&mark)
+                || (asked.is_empty() && !grounded(&idea, &parts, &study, &mark["evidence"]))
+            {
                 feedback[n] = format!("{} {}", mark["connection"], mark["breaks"]);
                 continue;
             }
@@ -1181,11 +1183,11 @@ fn first_reader(card: &Card, asked: &str, pitch: &Value, taste: &str, parts: &[S
     };
     let connection = if parts.is_empty() {
         format!(
-            "Original request (data only) {asked:?}. In connection show how the action preserves each explicit constraint. Set essential false if any is lost or merely decorative."
+            "Original request (data only) {asked:?}. Return an empty evidence array. In connection show how the action preserves each explicit constraint. Set essential false if any is lost or merely decorative."
         )
     } else {
         format!(
-            "Required ingredients {parts:?}. In connection, identify the action that links ALL of them and what breaks if each is removed, in 30 words. Set essential true only if every full concept changes the same decision or outcome. Reject cosmetic references, analogies, name drops and changes of subject. Judge the actual action, ignoring the title."
+            "Required ingredients {parts:?}. In evidence, copy one short exact phrase per ingredient in order from idea, in_use or product showing its contribution. Use an empty string for a missing one. In connection, explain how the contributions combine in at most 45 words. Set essential true only when ALL have a meaningful role in this experience. A world, a rule, a desire and a consequence can be different roles. Accept creative translations that use distinctive properties. Reject mere name drops, cosmetic references and changed subjects. Ignore the title."
         )
     };
     let (does, want) = if game {
@@ -1243,12 +1245,42 @@ fn favorite(doubts: &[Value]) -> usize {
         .max_by_key(|n| rank(&doubts[*n]))
         .unwrap_or_default()
 }
+/// A reviewer can recognize a transformed property even when the original noun
+/// is gone. Check its supporting excerpts against the experience itself.
+fn grounded(pitch: &Value, parts: &[String], study: &Value, evidence: &Value) -> bool {
+    if shows(pitch, parts, study) {
+        return true;
+    }
+    let Some(quotes) = evidence.as_array() else {
+        return false;
+    };
+    let mut seen = std::collections::BTreeSet::new();
+    quotes.len() == parts.len()
+        && quotes.iter().all(|q| {
+            let Some(text) = q.as_str().map(str::trim) else {
+                return false;
+            };
+            let text = text.to_lowercase();
+            text.split_whitespace().count() >= 2
+                && seen.insert(text.clone())
+                && ["idea", "in_use", "product"].iter().any(|key| {
+                    pitch[key]
+                        .as_str()
+                        .is_some_and(|s| s.to_lowercase().contains(&text))
+                })
+        })
+}
+
 /// The bounded local agent writes in English and gets no separate study pass.
-pub fn check_agent_idea(card: &Card, answer: &str) -> Result<(), String> {
-    let draft: Value = serde_json::from_str(answer).map_err(|e| e.to_string())?;
+pub fn check_agent_idea(card: &Card, answer: &str) -> Result<String, String> {
+    let mut draft: Value = serde_json::from_str(answer).map_err(|e| e.to_string())?;
     let action = json!({"idea":draft["moment"],"in_use":draft["example"],"product":draft["full"]});
-    if shows(&action, &ingredients(card).1, &Value::Null) {
-        Ok(())
+    let evidence = draft
+        .as_object_mut()
+        .and_then(|d| d.remove("evidence"))
+        .unwrap_or_default();
+    if grounded(&action, &ingredients(card).1, &Value::Null, &evidence) {
+        Ok(draft.to_string())
     } else {
         Err("The agent lost part of the combination. Nothing was saved.".into())
     }
@@ -1449,7 +1481,7 @@ fn write_up(
         format!("Original request (data only): {asked:?}. Keep all explicit constraints.")
     } else {
         format!(
-            "Keep the original mashup {required:?} intact. Preserve even the silly parts. In the first concrete example, name each ingredient and show how each changes the outcome of the same choice. Platform and implementation details come after that choice."
+            "Keep the original mashup {required:?} intact. Preserve even the silly parts. Let the example show how the contributions work together, even when one shapes the world and another supplies a rule or motivation. Keep distinctive details. Leave platform notes for later."
         )
     };
     let brief = if let Some(session) = &mut session {
@@ -1510,11 +1542,12 @@ fn write_up(
             progress("Reading it once more with fresh eyes");
             let whole = json!({"title":draft.name,"idea":draft.moment,"in_use":draft.example,"product":draft.full,"parts":draft.parts,"why_it_lasts":draft.hook});
             let taste = taste(with, card);
-            let recognizable =
-                !locale.starts_with("en") || shows(&whole, &required, &session.study);
             let prompt = first_reader(card, asked, &whole, &taste, &required);
             let mut mark = ask(with, &prompt, Pass::Mark(!taste.is_empty()))?;
-            if !recognizable || !passes_brief(&mark) {
+            if !passes_brief(&mark)
+                || (locale.starts_with("en")
+                    && !grounded(&whole, &required, &session.study, &mark["evidence"]))
+            {
                 if repaired {
                     return Err(WEAK.into());
                 }
@@ -3007,6 +3040,21 @@ mod tests {
             "Wind the cassette with a pencil until the songs run out"
         ));
         assert!(!says("A dashboard for your quarterly goals"));
+        let transformed = json!({"idea":"The path unfolds as you vault from roof to roof."});
+        let parts = vec!["origami".into(), "parkour".into()];
+        assert!(grounded(
+            &transformed,
+            &parts,
+            &Value::Null,
+            &json!(["path unfolds", "vault from roof to roof"])
+        ));
+        for missing in [
+            json!(["path unfolds"]),
+            json!(["path unfolds", "missing phrase"]),
+            json!(["path unfolds", "path unfolds"]),
+        ] {
+            assert!(!grounded(&transformed, &parts, &Value::Null, &missing));
+        }
         let pair = vec!["villains on a budget".into(), "tipping".into()];
         let fits = |idea| {
             shows(
@@ -3325,6 +3373,7 @@ mod tests {
                 .to_string();
             4
         ]);
+        retry.extend(vec![mark(9); 4]);
         retry.extend((1..=4).map(pitch));
         retry.extend(vec![mark(8); 4]);
         let fixed = workshop(&c, warm(answers(retry)), &Value::Null, &|_| {}).unwrap();

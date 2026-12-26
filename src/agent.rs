@@ -8,7 +8,7 @@ const MODERN: &str = "2026-07-28";
 const LEGACY: &str = "2025-11-25";
 const VERSION: &str = "io.modelcontextprotocol/protocolVersion";
 const CAPS: &str = "io.modelcontextprotocol/clientCapabilities";
-const HINT: &str = "Ideate deals cards for games, apps, tools, services and devices. A card is raw material: a kind of project and two concepts that do not belong together. Start with ideate_roll. Use ideate_brief to develop a concept where every ingredient changes the same action. Stop at the idea. Do not implement it. The same seed always gives the same cards, so pass the same seed, index and filters to ideate_brief to get one back. Nothing here writes, spends or goes online.";
+const HINT: &str = "Ideate deals cards for games, apps, tools, services and devices. A card is raw material: a kind of project and two concepts that do not belong together. Start with ideate_roll. Use ideate_brief to develop a concept where every ingredient contributes to one coherent experience. Stop at the idea. Do not implement it. The same seed always gives the same cards, so pass the same seed, index and filters to ideate_brief to get one back. Nothing here writes, spends or goes online.";
 const START_OPTIONS: &[&str] = &["name", "language", "platform", "stack", "constraint"];
 
 const TOOLS: &[(&str, &str, &[&str])] = &[
