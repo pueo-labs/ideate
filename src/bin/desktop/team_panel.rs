@@ -98,6 +98,13 @@ impl Desktop {
         });
         ui.add_space(4.);
         strengths(ui, &self.cast.team);
+        ui.label(team::direction(&self.cast.team));
+        let gap = team::blind_spot(&self.cast.team);
+        if gap.is_empty() {
+            ui.weak("All six perspectives covered.");
+        } else {
+            ui.weak(format!("Also ask: {gap}"));
+        }
         ui.add_space(4.);
         ui.horizontal_wrapped(|ui| {
             let names = team::PARTIES.map(|(name, ..)| name);

@@ -124,7 +124,11 @@ fn live_comparison() -> Result<(), String> {
         }
         std::thread::sleep(Duration::from_millis(500));
     }
-    compare(&out, &cases(), &model, port)
+    if env::var("IDEATE_COMPARE_TEAMS").as_deref() == Ok("1") {
+        compare_teams(&out, &model, port)
+    } else {
+        compare(&out, &cases(), &model, port)
+    }
 }
 
 fn compare(out: &Path, cards: &[Card], model: &str, port: u16) -> Result<(), String> {
@@ -154,6 +158,7 @@ fn compare(out: &Path, cards: &[Card], model: &str, port: u16) -> Result<(), Str
                         card,
                         Refinement { discuss, ..with },
                         Some(session.clone()),
+                        false,
                         progress,
                     );
                     trial["elapsed_ms"] = json!(now.elapsed().as_millis());
@@ -238,4 +243,154 @@ fn one_winner_reaches_both_drafts_and_failed_rounds_stay_visible() {
             .contains("No finished concept")
     );
     fs::remove_dir_all(out).unwrap();
+}
+
+/// Identical research and constraints, different lineups. Keep every miss.
+fn compare_teams(out: &Path, model: &str, port: u16) -> Result<(), String> {
+    let service = Deck::new(
+        Filter {
+            kind: "service".into(),
+            ..Default::default()
+        },
+        9103,
+    )?;
+    let roster = team::Roster::default();
+    let cards = [service.at(5), service.at(1), cases()[1].clone()];
+    let replay = env::var_os("IDEATE_COMPARE_REPLAY").map(PathBuf::from);
+    let started = Instant::now();
+    let stop = AtomicBool::new(false);
+    for (i, card) in cards.iter().enumerate() {
+        let mut facts = if let Some(previous) = &replay {
+            let data = fs::read(previous.join(format!("{i}-0.json"))).map_err(err)?;
+            let record: Value = serde_json::from_slice(&data).map_err(err)?;
+            if record["card"] != json!(card)
+                || !record["study"].is_array()
+                || record["model"] != model
+            {
+                return Err("Replay requires matching cards, research and model".into());
+            }
+            record["study"].clone()
+        } else {
+            Value::Null
+        };
+        for preset in [0, if i == 2 { 2 } else { 1 }, if i == 2 { 7 } else { 5 }] {
+            let (name, _, ids) = team::PARTIES[preset];
+            let lineup = roster.pick(&ids.join(","))?;
+            let began = Instant::now();
+            let log = |stage| {
+                eprintln!(
+                    "{}s {} / {name}: {stage}",
+                    started.elapsed().as_secs(),
+                    card.title
+                );
+                if started.elapsed().as_secs() > if replay.is_some() { 1500 } else { 900 } {
+                    stop.store(true, Ordering::Relaxed);
+                }
+            };
+            let root = out.join(format!("{i}-{preset}"));
+            let checked = std::cell::RefCell::new(Vec::new());
+            let study = std::cell::RefCell::new(facts.clone());
+            let watch = |key: &'static str, v: &Value| {
+                if key == "checked" {
+                    checked.borrow_mut().push(v.clone());
+                }
+                if key == "study" {
+                    study.replace(v.clone());
+                }
+                if key == "pitches" {
+                    let _ = fs::write(root.with_extension("pitches.json"), v.to_string());
+                }
+            };
+            let with = Refinement {
+                team: &lineup,
+                watch: &watch,
+                warm: true,
+                stop: &stop,
+                discuss: true,
+                ..Refinement::new(model, port, "en")
+            };
+            let round = if facts.is_null() {
+                workshop(card, with, &Value::Null, &log)
+            } else {
+                pitch_round(card, with, facts.clone(), &log)
+            };
+            facts = study.borrow().clone();
+            let mut record = json!({"card":card,"study":facts,"model":model,"name":name,"team":team::minutes(&lineup),"elapsed":began.elapsed().as_secs()});
+            match round {
+                Err(e) => record["failure"] = json!(e),
+                Ok(session) => {
+                    record["winner"] = session.pitches[session.pick].clone();
+                    record["pitches"] = json!(session.pitches);
+                    record["verdict"] = session.verdict.clone();
+                    fs::write(root.with_extension("json"), record.to_string()).map_err(err)?;
+                    if replay.is_some() || preset == 0 || (i == 0 && preset == 1) {
+                        match write_up(card, with, Some(session), true, log) {
+                            Ok(s) => record["draft"] = serde_json::from_str(&s).map_err(err)?,
+                            Err(e) => record["write_failure"] = json!(e),
+                        }
+                    }
+                }
+            }
+            record["checks"] = json!(checked.into_inner());
+            fs::write(root.with_extension("json"), record.to_string()).map_err(err)?;
+            if stop.load(Ordering::Relaxed) {
+                return Err("Comparison reached the time limit".into());
+            }
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn service_briefs_need_hosted_work_and_an_observable_result() {
+    let deck = Deck::new(
+        Filter {
+            kind: "service".into(),
+            ..Default::default()
+        },
+        9103,
+    )
+    .unwrap();
+    let linux = deck.at(5);
+    let cloud = deck.at(1);
+    let pitch = json!({"idea":"The daemon reserves a slot and sends a receipt."});
+    let mut mark = json!({"service_job":"reserves a slot","service_result":"sends a receipt","critical_gap":false});
+    assert!(service_evidence(&linux, &pitch, &mark));
+    mark["critical_gap"] = json!(true);
+    assert!(!service_evidence(&linux, &pitch, &mark));
+    mark["critical_gap"] = json!(false);
+    mark["service_result"] = json!("claims a refund");
+    assert!(!service_evidence(&linux, &pitch, &mark));
+    assert!(reader_pass(&linux, false).schema()["properties"]["service_job"].is_object());
+    let prompt = service_visual(
+        &linux,
+        "macOS browser with colored dots. Ticket 52 delivered.",
+    );
+    assert!(prompt.contains("Linux terminal") && prompt.contains("Ticket 52"));
+    assert!(!prompt.contains("macOS") && !prompt.contains("browser"));
+    assert!(service_visual(&cloud, "Events").contains("hosted service activity"));
+}
+
+#[test]
+fn services_need_demand_and_the_backup_must_clear_the_bar() {
+    let story = json!({"score_fresh":10,"score_whole":9,"score_work":7,"score_want":3});
+    assert!(worth(&story) > UNRELATED);
+    assert!(score(&story, true) <= UNRELATED);
+    let useful = json!({"score_fresh":3,"score_whole":7,"score_work":9,"score_want":8});
+    assert_eq!(score(&useful, true), 33);
+    let session = Workshop {
+        what: "service".into(),
+        study: Value::Null,
+        team: Value::Null,
+        pick: 1,
+        pitches: vec![json!("a"), json!("b"), json!("c"), json!("d")],
+        verdict: json!({"pick":2,"doubts":[{"total":27},{"total":33},{"total":29,"doubt":"cost","already":"timely"},{"total":16}]}),
+    };
+    let next = reserve(&session, 29).unwrap();
+    assert_eq!(next.pick, 2);
+    assert_eq!(next.verdict["repair"], "cost");
+    assert_eq!(next.verdict["rejected"], 2);
+    assert_eq!(next.verdict["why"], "timely");
+    assert_eq!(session.pick, 1);
+    assert!(reserve(&session, 30).is_none());
 }

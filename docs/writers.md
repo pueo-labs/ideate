@@ -4,7 +4,7 @@
 
 Choose **Change the team** in the workshop. Pick four writers for 20 pitches, or **Everyone** for 85. Each writer brings five ideas. The reader scores them separately, without seeing names. With all seventeen, the four writers with the highest scoring individual pitches sit around the pot for the final choice. The larger group takes longer and is always optional.
 
-![The team screen. Four characters around a cooking pot, five ready-made teams, and a grid of all seventeen characters to choose from](screenshots/team.png)
+![The team screen. Four characters around a cooking pot, eight ready-made teams, and a grid of all seventeen characters to choose from](screenshots/team.png)
 
 **A team changes the flavor and never the standard.** The card decides what gets made. The research, the rules and the reader who marks every pitch are the same for everybody, and that reader never knows who pitched. Ask four business minds for an art project and you still get an art project. It will just have regulars.
 
@@ -15,7 +15,7 @@ Choose **Change the team** in the workshop. Pick four writers for 20 pitches, or
 | **Glitch** | Tinkerer | A cream CRT robot | Parts misused on purpose, honest machines | Surprise, craft |
 | **Sterling** | Merchant | A silver-haired man in pinstripes | Solid desktop programs, services somebody gladly pays for | Use, lasting |
 | **Morse** | Archivist | An owl with round spectacles | Keyboards, files you can keep, one job done well | Craft, lasting |
-| **Riff** | Painter | A painter with copper curls | Color, stagecraft, things made by hand | Surprise, people |
+| **Riff** | Painter | A painter with copper curls | Color, stagecraft, things made by hand | Play, people |
 
 ### Thirteen ways to approach the same idea
 
@@ -37,7 +37,9 @@ Give everyone the same card, a rescue game in a flooded city. Pick the perspecti
 | **Foil** | Conspiracy theorist | Assume the weirdest case | What if every beacon is the same parrot? Check a second signal before rerouting the fleet. |
 | **Hem** | Fashionista | Style and self-expression | A rescue coat unfolds into a bright sail, but catches the wind on rooftops. |
 
-**Ready-made teams:** The originals, Open for business, Game night, Art house and Odd jobs. **Surprise me** picks any four. You can pick writers by name or ID. Existing teams keep working with the IDs `echo` for Pulse and `quill` for Timber. The six strengths on the team screen say where a team leans. A gap is not a mistake.
+**Ready-made teams:** The originals, Open for business, Game night, Art house, Odd jobs, Public good, After hours and Chaos lab. **Surprise me** picks any four. You can pick writers by name or ID. Existing teams keep working with the IDs `echo` for Pulse and `quill` for Timber. The six strengths on the team screen say where a team leans. The originals cover all six. Pick Public good to explore cooperation and privacy or After hours for style and a crowd reaction. Custom groups draw their direction from strengths they share.
+
+Each writer tries the shared direction on two pitches and pursues three independent angles. During discussion the team checks a question about a strength it may have overlooked. The reader awards no bonus for matching a preset.
 
 Changing the team affects the next idea. One that is being made keeps its team, and a finished idea remembers who pitched it, so you can still talk to that character after they have left.
 

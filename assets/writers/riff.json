@@ -11,7 +11,7 @@
     "game": "Take a kind of game everybody knows and swap its most important rule for how an ingredient works.",
     "own": "Swap one familiar part of their idea for something nobody would expect there."
   },
-  "strengths": ["surprise", "people"],
+  "strengths": ["play", "people"],
   "prefer": "spatial,sketch,arcade",
   "pause": "smoke"
 }

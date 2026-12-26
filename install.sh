@@ -20,7 +20,7 @@ download() {
   if [ -n "${IDEATE_RELEASE_DIR:-}" ]; then
     cp "$IDEATE_RELEASE_DIR/$1" "$2"
   else
-    curl --proto '=https' --proto-redir '=https' --retry 2 -fsSL "https://github.com/pueo-labs/ideate/releases/download/v0.2.0/$1" -o "$2"
+    curl --proto '=https' --proto-redir '=https' --retry 2 -fsSL "https://github.com/pueo-labs/ideate/releases/download/v0.3.0/$1" -o "$2"
   fi
 }
 for name in ideate ideate-desktop; do

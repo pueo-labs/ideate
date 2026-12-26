@@ -930,10 +930,10 @@ impl Card {
                 "Show a player's goal, a control, a risky move and the response. Explain how the loop changes with mastery and how a round ends."
             }
             ("service", "online service") => {
-                "Show who joins, what the hosted service does between visits, what comes back and why the next visit matters. Explain why it needs a shared host."
+                "Show the recurring need, who submits what, what the host tracks or does between visits, who gets the result and how a failed delivery is retried. Explain why separate clients cannot do this alone."
             }
             ("service", _) => {
-                "Show who runs the service, who relies on it, what happens between visits and what happens when a handoff fails."
+                "Name a real operator and a recurring job worth running on this host. Trace an actual event through state kept between visits to a useful result delivered to a person or another system. Explain why self-hosting helps and what happens after a missed event or restart. Translate fictional subjects into useful behavior unless the request specifically needs fiction."
             }
             ("tool", _) => {
                 "Trace a real input through the operator's choice to a usable output. Show where it goes next and how to recover from a bad input."
@@ -952,6 +952,10 @@ impl Card {
         };
         let kind = if self.kind == "tool" { "tool" } else { form };
         let mut constraint = String::new();
+        if self.kind == "game" && self.route.legacy() {
+            constraint.push_str(" Show the move using stock controls and visible feedback. Represent speech or complex actions with simple choices. ");
+            constraint.push_str(&self.route.limits.join(" "));
+        }
         if !self.filter.language.is_empty() {
             constraint.push_str(&format!(" Use {}.", display_name(&self.language)));
         }

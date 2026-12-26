@@ -116,12 +116,20 @@ fn team(pick: &str, fmt: &str) -> Result<String, String> {
         return json(&json!({
             "team": team.iter().map(bare).collect::<Vec<_>>(),
             "characters": characters,
+            "direction":team::direction(&team),
+            "questions":team::blind_spot(&team),
+            "strengths":team::Strength::ALL.into_iter().zip(team::balance(&team)).map(|((_,name,_),count)|(name,count)).collect::<BTreeMap<_,_>>(),
             "parties": team::PARTIES.map(|(name, line, ids)| json!({"name":name,"line":line,"team":ids})),
             "problems": roster.problems.iter()
                 .map(|(path, why)| json!({"file":path,"why":why})).collect::<Vec<_>>(),
         }));
     }
-    let mut out = String::from("Your team is marked with *\n");
+    let mut out = format!("{}\n", team::direction(&team));
+    let gap = team::blind_spot(&team);
+    if !gap.is_empty() {
+        out.push_str(&format!("Check this too. {gap}\n"));
+    }
+    out.push_str("Your team is marked with *\n");
     for c in &roster.characters {
         let mark = if seated(&c.id) { '*' } else { ' ' };
         out.push_str(&format!(

@@ -45,7 +45,7 @@ Vote on the first card. Nothing needs setting up.
 - **More like this** (M) keeps one concept and the kind of project, and swaps the other concept.
 - The **die** decides how often a third concept turns up. A d6 is steadier, a d20 is stranger.
 - **Filters** (F) narrow things down. Choose a kind, then what it's for, such as puzzle, story, productivity or music, and whether it runs on your own machine or in the cloud. You can also pin a platform, language, stack, tone or size, or pick a preset such as Games, Native apps, Cloud services or Retro games.
-- [Seventeen writers](docs/writers.md) lean toward different ideas. Choose a Discover lead under **Settings > Lead**. Use **Appearance > Hide mascots** for a text-only team. Each remembers its own die, favorites and exclusions.
+- [Seventeen writers](docs/writers.md) lean toward different ideas. Try the same ingredients with **Open for business** to find a costly workaround or **Public good** to explore privacy and cooperation. The original four cover all six strengths. Choose a Discover lead under **Settings > Lead**. Use **Appearance > Hide mascots** for a text-only team. Each remembers its own die, favorites and exclusions.
 
 Everything stays on your computer, in Documents/Ideate for new profiles. Set `IDEATE_HOME` to move it. [How the controls work](docs/discovery.md) · [Themes](docs/themes.md)
 

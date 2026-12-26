@@ -205,33 +205,93 @@ pub fn originals() -> &'static [Character] {
 }
 
 /// Teams that go well together, for somebody who does not want to pick one by one.
-pub const PARTIES: [(&str, &str, [&str; SEATS]); 5] = [
+pub const PARTIES: [(&str, &str, [&str; SEATS]); 8] = [
     (
         "The originals",
-        "A bit of everything",
+        "Turn a constraint into an unexpected advantage. Keep it simple, playful and worth returning to.",
         ["glitch", "sterling", "morse", "riff"],
     ),
     (
         "Open for business",
-        "Somebody gladly pays for it",
+        "Find a costly workaround. Show who saves time or money and who would pay to switch.",
         ["sterling", "amina", "scraps", "bea"],
     ),
     (
         "Game night",
-        "Bluffs, rules and one more round",
+        "Give someone a risky choice, a way to bluff and a reason to try a different move next time.",
         ["combo", "moxie", "quill", "morse"],
     ),
     (
         "Art house",
-        "Mood first, explanations later",
+        "Make a change in what someone sees or hears alter what they can do next.",
         ["riff", "echo", "fathom", "moxie"],
     ),
     (
         "Odd jobs",
-        "Strange parts put to work",
+        "Turn waste or a physical limit into a useful resource. Show what happens under pressure.",
         ["scraps", "glitch", "quill", "fathom"],
     ),
+    (
+        "Public good",
+        "Help strangers coordinate without giving up privacy. Show who could be excluded or misled.",
+        ["hush", "bea", "foil", "amina"],
+    ),
+    (
+        "After hours",
+        "Let people signal who they are through style, timing and a shared reveal. Make the crowd part of the outcome.",
+        ["hem", "echo", "combo", "moxie"],
+    ),
+    (
+        "Chaos lab",
+        "Exploit an absurd mistake. Turn an overconfident prediction or unlikely accident into a move anyone can use.",
+        ["slop", "foil", "flint", "glitch"],
+    ),
 ];
+
+/// A preset is a group, not a seating order. Custom teams get a direction from shared strengths.
+pub fn direction(team: &[Character]) -> String {
+    if let Some((_, line, _)) = PARTIES.iter().find(|(_, _, ids)| {
+        team.len() == SEATS && ids.iter().all(|id| team.iter().any(|c| c.id == *id))
+    }) {
+        return (*line).into();
+    }
+    if team.len() > SEATS {
+        return "Explore competing interpretations. Keep the four strongest distinct pitches."
+            .into();
+    }
+    let counts = balance(team);
+    let shared = Strength::ALL
+        .iter()
+        .zip(counts)
+        .filter(|(_, n)| *n >= 2)
+        .map(|((_, _, meaning), _)| *meaning)
+        .collect::<Vec<_>>();
+    if shared.is_empty() {
+        "Give each writer a different way to make the ingredients interact.".into()
+    } else {
+        format!("Look for these shared priorities. {}.", shared.join(". "))
+    }
+}
+
+/// Name a specific tradeoff for this lineup without assigning it a power score.
+pub fn blind_spot(team: &[Character]) -> String {
+    let questions = [
+        "What would surprise someone familiar with the obvious solution?",
+        "What makes this worth switching to?",
+        "What makes the first interaction enjoyable?",
+        "Which part could we cut without losing the payoff?",
+        "Who might be left out?",
+        "Why would someone return or tell a friend?",
+    ];
+    let counts = balance(team);
+    questions
+        .into_iter()
+        .zip(counts)
+        .filter(|(_, n)| *n == 0)
+        .map(|(q, _)| q)
+        .collect::<Vec<_>>()
+        .join(" ")
+}
 
 /// Everybody who can be picked, with whoever was made on this computer at the end.
 pub struct Roster {
@@ -550,11 +610,24 @@ mod tests {
             }
         }
         let roster = Roster::default();
+        assert!(balance(originals()).iter().all(|n| (1..=2).contains(n)));
+        assert!(balance(cast()).iter().all(|n| (5..=6).contains(n)));
+        assert!(cast().iter().all(|c| {
+            PARTIES
+                .iter()
+                .any(|(_, _, ids)| ids.contains(&c.id.as_str()))
+        }));
+        let mut directions = std::collections::BTreeSet::new();
         for (name, _, team) in PARTIES {
             let team = roster.pick(&team.join(",")).expect(name);
             // No ready-made team is only good for one thing.
+            assert!(directions.insert(direction(&team)));
+            let mut swapped = team.clone();
+            swapped.reverse();
+            assert_eq!(direction(&team), direction(&swapped));
             let covered = balance(&team).iter().filter(|n| **n > 0).count();
             assert!(covered >= 4, "{name}");
+            assert_eq!(blind_spot(&team).is_empty(), covered == 6);
         }
     }
 
