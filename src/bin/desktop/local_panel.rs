@@ -235,6 +235,19 @@ impl Panel {
         }
         Some((self.model.strip_prefix("llamacpp:")?, self.port))
     }
+    #[cfg(test)]
+    pub(super) fn simulate_workshop(&mut self, pitches: Value) -> impl Clone + use<> {
+        let (tx, rx) = mpsc::channel();
+        self.pending = Some(rx);
+        self.table = Some(Table {
+            stage: "Scoring the pitches without names",
+            team: ideate::team::minutes(ideate::team::originals()),
+            pitches,
+            ..Default::default()
+        });
+        tx
+    }
+
     pub(super) fn working(&self) -> bool {
         self.pending.is_some()
     }

@@ -433,6 +433,26 @@ mod tests {
         let found = show(&mut app, None);
         show(&mut app, Some(at(&found, "Done")));
         assert!(!app.casting.open);
+        app.hide_mascots = false;
+        // Clicking the painted name follows that writer instead of advancing the deck.
+        let original = app.session.current.id.clone();
+        let _job = app.local.simulate_workshop(serde_json::json!([
+            {"title":"First","idea":"The automatic pitch."},null,
+            {"title":"Third","idea":"The pinned pitch."},null
+        ]));
+        let found = show(&mut app, None);
+        let morse = at(&found, "Morse");
+        let pot = morse.lerp(at(&found, "Sterling"), 0.5) - vec2(0., 100.);
+        let found = show(&mut app, Some(morse));
+        assert_eq!(app.table().unwrap().pinned.as_deref(), Some("morse"));
+        assert!(found.iter().any(|(s, _)| s == "The pinned pitch."));
+        show(&mut app, Some(at(&found, "Resume live")));
+        assert!(app.table().unwrap().pinned.is_none());
+        show(&mut app, Some(pot));
+        assert!(app.kitchen.peek);
+        show(&mut app, Some(pot));
+        assert!(!app.kitchen.peek);
+        assert_eq!(app.session.current.id, original);
         std::fs::remove_dir_all(home).unwrap();
     }
 }

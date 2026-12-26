@@ -188,8 +188,13 @@ fn woven() -> Catalog {
 }
 static WOVEN: LazyLock<Catalog> = LazyLock::new(woven);
 static WOVEN_CONSOLES: LazyLock<Catalog> = LazyLock::new(|| with_consoles(woven()));
+// Identity checks should not parse every archived catalog on the first roll.
+// A catalog passed here has already been initialized by its caller.
+fn is_edition(catalog: &Catalog, edition: &LazyLock<Catalog>) -> bool {
+    LazyLock::get(edition).is_some_and(|loaded| std::ptr::eq(catalog, loaded))
+}
 fn is_woven(catalog: &Catalog) -> bool {
-    std::ptr::eq(catalog, &*WOVEN) || std::ptr::eq(catalog, &*WOVEN_CONSOLES)
+    is_edition(catalog, &WOVEN) || is_edition(catalog, &WOVEN_CONSOLES)
 }
 
 /// Edition 2. Its lists replace the authored ideas instead of adding to them.
@@ -245,32 +250,32 @@ static SEEDED_CONSOLES: LazyLock<Catalog> = LazyLock::new(|| with_consoles(seede
 static SEEDED_GO: LazyLock<Catalog> = LazyLock::new(|| with_go(seeded(seed::SOURCES)));
 
 fn is_third(catalog: &Catalog) -> bool {
-    std::ptr::eq(catalog, &*THIRD_GO)
-        || std::ptr::eq(catalog, &*THIRD)
-        || std::ptr::eq(catalog, &*THIRD_CONSOLES)
+    is_edition(catalog, &THIRD_GO)
+        || is_edition(catalog, &THIRD)
+        || is_edition(catalog, &THIRD_CONSOLES)
 }
 fn is_seeded(catalog: &Catalog) -> bool {
-    std::ptr::eq(catalog, &*SEEDED_GO)
-        || std::ptr::eq(catalog, &*SEEDED)
-        || std::ptr::eq(catalog, &*SEEDED_CONSOLES)
+    is_edition(catalog, &SEEDED_GO)
+        || is_edition(catalog, &SEEDED)
+        || is_edition(catalog, &SEEDED_CONSOLES)
         || is_third(catalog)
 }
 fn is_mashed(catalog: &Catalog) -> bool {
-    std::ptr::eq(catalog, &*MASHED) || std::ptr::eq(catalog, &*MASHED_CONSOLES)
+    is_edition(catalog, &MASHED) || is_edition(catalog, &MASHED_CONSOLES)
 }
 
 fn expanded(catalog: &Catalog) -> bool {
     is_seeded(catalog)
         || is_mashed(catalog)
         || is_woven(catalog)
-        || std::ptr::eq(catalog, &*CURRENT)
-        || std::ptr::eq(catalog, &*WITH_CONSOLES)
+        || is_edition(catalog, &CURRENT)
+        || is_edition(catalog, &WITH_CONSOLES)
 }
 
 fn has_products(catalog: &Catalog) -> bool {
     expanded(catalog)
-        || std::ptr::eq(catalog, &*FIRST_PRODUCTS)
-        || std::ptr::eq(catalog, &*FIRST_CONSOLES)
+        || is_edition(catalog, &FIRST_PRODUCTS)
+        || is_edition(catalog, &FIRST_CONSOLES)
 }
 
 const SCOPE: &str = include_str!("../catalog/complex.txt");
@@ -1234,8 +1239,8 @@ impl Deck {
             .filter(|r| {
                 (console || r.id != "unity-console")
                     && (r.id != "go-fyne"
-                        || std::ptr::eq(catalog, &*SEEDED_GO)
-                        || std::ptr::eq(catalog, &*THIRD_GO))
+                        || is_edition(catalog, &SEEDED_GO)
+                        || is_edition(catalog, &THIRD_GO))
                     && filter.matches(r)
             })
             .filter(|r| {
@@ -1275,8 +1280,8 @@ impl Deck {
         }
         // Preserve the shuffle across copy edits, but bind card IDs to the exact edition.
         let composed = current_routes
-            || std::ptr::eq(catalog, &*STUDY_MIX)
-            || std::ptr::eq(catalog, &*STUDY_MIX_CONSOLES);
+            || is_edition(catalog, &STUDY_MIX)
+            || is_edition(catalog, &STUDY_MIX_CONSOLES);
         if !composed
             && (!filter.scope.is_empty() || !filter.die.is_empty() || !filter.prefer.is_empty())
         {

@@ -107,6 +107,17 @@ fn apart(a: &Concept, b: &Concept) -> bool {
     a.world != b.world && !NEAR.contains(&(a.world, b.world)) && !NEAR.contains(&(b.world, a.world))
 }
 
+// Each edition is a prefix of CONCEPTS. A world's first index stays stable
+// when new entries are appended, so every schedule can share this table.
+static HOMES: LazyLock<Vec<usize>> = LazyLock::new(|| {
+    let mut first = std::collections::BTreeMap::new();
+    CONCEPTS
+        .iter()
+        .enumerate()
+        .map(|(i, c)| *first.entry(c.world).or_insert(i))
+        .collect()
+});
+
 static FAR: LazyLock<Vec<Vec<bool>>> = LazyLock::new(|| {
     let row = |a| CONCEPTS.iter().map(|b| apart(a, b)).collect();
     CONCEPTS.iter().map(row).collect()
@@ -181,9 +192,7 @@ impl Schedule {
     /// Planning fewer cards gives the start of the same plan.
     fn plan(&self, hands: usize) -> Vec<[usize; 3]> {
         let list = self.concepts;
-        let names: Vec<_> = list.iter().map(|c| c.world).collect();
-        let home = |c: usize| names.iter().position(|w| *w == names[c]).expect("a world");
-        let homes: Vec<_> = (0..list.len()).map(home).collect();
+        let homes = &*HOMES;
         let far = &*FAR;
         let mut rng = Rng(self.key ^ 0x7365_6564_3333);
         let mut last = vec![0; list.len()];

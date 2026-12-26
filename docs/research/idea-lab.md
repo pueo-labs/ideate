@@ -40,5 +40,10 @@ We replayed 21 saved cases against the same local Qwen4 35B A3B BF16 server. Six
 | Ask for the smallest improvement | 5 | 16 | 0 |
 | Require a concrete blocker before asking for a repair | 10 | 11 | 0 |
 | Also supply the finished audience and omit absent fields | 15 | 5 | 1 |
+| Also classify the affected person's control separately | 14 | 4 | 3 |
 
-The second reader sometimes treated a null operator field as evidence that a pitch lacked an operator. With the corrected context, all six editorial examples received a keep. Two flawed finished drafts did too. The reader accepted an involuntary keyboard pause and overlooked a conflicting runtime. Language and example checks operate separately. The operator review alone is insufficient. Each configuration had one pass, the cases informed the changes, and the editorial examples are judgments. These results describe prompt behavior on this set and cannot establish an improvement on new ideas.
+The second reader sometimes treated a null operator field as evidence that a pitch lacked an operator. On the third pass, all six editorial examples received a keep. Two flawed finished drafts did too. The reader accepted an involuntary keyboard pause and overlooked a conflicting runtime. The fourth pass rejected two of the three flawed finished drafts, kept the runtime mismatch and flagged the lost reservation privilege in one editorial example. Five of the six editorial examples still received a keep. The table shows the raw votes. The selector also excludes any imposed intervention regardless of the vote. Language and example checks operate separately.
+
+In a separate five-case check, the first reader identified three forced interruptions and allowed two optional prompts. A game review found that a proposed sorting game penalized rejecting flawless panels while making every panel flawed. It quoted the actual rule and suggested adding some flawless panels. Its attempted playthrough also made a scoring error, so inspect both the quoted rule and the proposed fix.
+
+The operator review alone is insufficient. Each configuration had one pass, the cases informed the changes, and the editorial examples are judgments. These results describe prompt behavior on this set and cannot establish an improvement on new ideas.
