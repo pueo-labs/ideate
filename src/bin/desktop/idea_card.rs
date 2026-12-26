@@ -365,6 +365,9 @@ pub(super) fn body(
             ("Biggest risk", &notes.risk),
             ("First experiment", &notes.next),
         );
+        for (label, text) in ideate::pitch::tradeoffs(&sheet.saved) {
+            note(ui, label, text);
+        }
         if let Some(doubt) = sheet.saved["review"]["breaks"].as_str() {
             note(ui, "What a fresh reader worried about", doubt);
         }

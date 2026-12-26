@@ -126,7 +126,7 @@ fn live_comparison() -> Result<(), String> {
     }
     if matches!(
         env::var("IDEATE_COMPARE_TEAMS").as_deref(),
-        Ok("1" | "services" | "fresh")
+        Ok("1" | "services" | "fresh" | "unseen")
     ) {
         compare_teams(&out, &model, port)
     } else {
@@ -258,8 +258,12 @@ fn compare_teams(out: &Path, model: &str, port: u16) -> Result<(), String> {
         9103,
     )?;
     let roster = team::Roster::default();
-    let fresh = env::var("IDEATE_COMPARE_TEAMS").as_deref() == Ok("fresh");
-    let cards = if fresh {
+    let mode = env::var("IDEATE_COMPARE_TEAMS");
+    let unseen = mode.as_deref() == Ok("unseen");
+    let fresh = unseen || mode.as_deref() == Ok("fresh");
+    let cards = if unseen {
+        [service.at(14), service.at(19), service.at(23)]
+    } else if fresh {
         [service.at(5), service.at(7), service.at(11)]
     } else {
         [service.at(5), service.at(1), cases()[1].clone()]
@@ -309,8 +313,12 @@ fn compare_teams(out: &Path, model: &str, port: u16) -> Result<(), String> {
             let root = out.join(format!("{i}-{preset}"));
             let checked = std::cell::RefCell::new(Vec::new());
             let screened = std::cell::RefCell::new(Vec::new());
+            let adoption = std::cell::RefCell::new(Vec::new());
             let study = std::cell::RefCell::new(facts.clone());
             let watch = |key: &'static str, v: &Value| {
+                if key == "adoption" {
+                    adoption.borrow_mut().push(v.clone());
+                }
                 if key == "screened" {
                     screened.borrow_mut().push(v.clone());
                 }
@@ -356,6 +364,7 @@ fn compare_teams(out: &Path, model: &str, port: u16) -> Result<(), String> {
             }
             record["checks"] = json!(checked.into_inner());
             record["screening"] = json!(screened.into_inner());
+            record["adoption"] = json!(adoption.into_inner());
             fs::write(root.with_extension("json"), record.to_string()).map_err(err)?;
             if stop.load(Ordering::Relaxed) {
                 return Err("Comparison reached the time limit".into());

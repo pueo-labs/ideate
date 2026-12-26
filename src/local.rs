@@ -18,6 +18,7 @@ use std::{
     time::Duration,
 };
 
+mod adoption;
 #[cfg(test)]
 mod paired;
 
@@ -250,6 +251,11 @@ impl Pass {
             Self::Excerpts(n) => list_of("quotes", n, json!({"type":"string"})),
             Self::Grow => object(&[&notes[..], &["full", "hook", "name"]].concat()),
             Self::Comment => object(&["comment"]),
+            Self::Adoption => {
+                let mut schema = object(&["alternative", "benefit", "cost", "revision", "verdict"]);
+                schema["properties"]["verdict"]["enum"] = json!(["keep", "repair", "reject"]);
+                schema
+            }
             Self::Audit => {
                 let mut schema = object(&["calculation", "defect", "quote", "repair"]);
                 schema["properties"]["wrong"] = json!({"type":"boolean"});
@@ -331,6 +337,7 @@ enum Pass {
     ServiceMark(bool),
     Excerpts(usize),
     Audit,
+    Adoption,
     /// Work out how the winner behaves before anybody writes it up.
     Shape,
     Comment,
@@ -408,13 +415,14 @@ fn complete(
         Pass::ServiceMark(_) => 660,
         Pass::Excerpts(n) => 64 * n as u64 + 60,
         Pass::Audit => 400,
+        Pass::Adoption => 300,
     };
     let warmth = match pass {
         Pass::Comment | Pass::Write | Pass::Grow | Pass::Shape | Pass::Detail | Pass::Reply => 0.6,
         // Pitches should wander. Judging them should not.
         Pass::Pitch { .. } => 0.9,
         Pass::Study(_) => 0.4,
-        Pass::Excerpts(_) | Pass::Audit => 0.0,
+        Pass::Excerpts(_) | Pass::Audit | Pass::Adoption => 0.0,
         Pass::Mark(_) | Pass::ServiceMark(_) => 0.2,
         Pass::Sort | Pass::Fit | Pass::Native(_) => 0.3,
     };
@@ -1111,7 +1119,7 @@ fn pitch_round(
         "The one true fact it stands on. At most 15 words."
     };
     let tone = if card.kind == "service" {
-        "Surprise through the solution. Avoid invented incentives, magical signals and analogies in place of rules. Use data the operator has or can collect. At least one pitch should help both sides of a conflict without imposing a fine, blocking access or taking property. At least one should work entirely on records an operator already controls. Find a benefit beyond a scheduled notification. Prefer reversible actions and flag uncertain decisions for confirmation. Do not treat inactivity as consent or collect penalties without agreement. Borrow behavior as a design rule rather than relying on a speculative scientific claim. Identify the source of the incoming data and who can act on the result."
+        "Surprise through the solution. Avoid invented incentives, magical signals and analogies in place of rules. Use data the operator has or can collect. Make the benefit worth the effort even for the person with the least power. Find the surprise in a better option, a saved opportunity or a useful recovery. Avoid manufacturing scarcity, policing people or adding friction just to enforce the metaphor. Start from records the operator already controls. Find a benefit beyond a scheduled notification. Prefer reversible actions and flag uncertain decisions for confirmation. Do not treat inactivity as consent or collect penalties without agreement. Borrow behavior as a design rule rather than relying on a speculative scientific claim. Identify the source of the incoming data and who can act on the result."
     } else {
         "Have at least two funny ones, and no more than one sad one."
     };
@@ -1149,7 +1157,7 @@ fn pitch_round(
                 "small teams tracking invisible costs",
             ][(turn + n) % 12];
             format!(
-                " For two ideas start from a real bottleneck in {domain}, away from the ingredients' original setting. Replace the original nouns with real assets and actors. Translate each behavior into an enforceable rule, then test what breaks if either rule is removed. For the rest try different domains of your own. {}",
+                " For two ideas start from a real bottleneck in {domain}, away from the ingredients' original setting. Replace the original nouns with real assets and actors. Translate each behavior into a useful decision, then test what breaks if either rule is removed. For the rest try different domains of your own. {}",
                 angles.join(" ")
             )
         } else if game && asked.is_empty() {
@@ -1263,6 +1271,7 @@ fn pitch_round(
             });
         }
         let mut checked = vec![false; with.team.len()];
+        let mut candidates = Vec::new();
         for ((n, idea), mark) in scored {
             let mut mark = match mark {
                 Ok(mark) => mark,
@@ -1297,12 +1306,35 @@ fn pitch_round(
             let total = card_score(card, &mark);
             mark["total"] = json!(total);
             mark["doubt"] = mark["breaks"].take();
+            if card.kind == "service" {
+                if total >= with.bar {
+                    candidates.push((n, idea, mark));
+                }
+                continue;
+            }
             if table[n]
                 .as_ref()
                 .is_none_or(|(_, old)| old["total"].as_u64() < Some(total))
             {
                 table[n] = Some((idea, mark));
             }
+        }
+        if !candidates.is_empty() {
+            progress("Testing the strongest proposals against the current workaround");
+            let shortlist = adoption::shortlist(candidates, turn, with.team.len());
+            let prompts = shortlist
+                .iter()
+                .map(|(_, idea, _)| adoption::prompt(card, asked, idea))
+                .collect::<Vec<_>>();
+            let reviews = ask_all(with, &prompts, Pass::Adoption);
+            #[cfg(test)]
+            for ((seat, idea, mark), result) in shortlist.iter().zip(&reviews) {
+                (with.watch)(
+                    "adoption",
+                    &json!({"seat":seat,"pitch":idea,"score":mark["total"],"result":result}),
+                );
+            }
+            adoption::select(shortlist, reviews, &mut table, &mut feedback)?;
         }
         if table.iter().any(Option::is_some) {
             break;
@@ -1649,8 +1681,12 @@ fn finalists(table: &[Option<(Value, Value)>], turn: usize) -> Vec<usize> {
 }
 
 /// How much somebody wants it settles a tie.
-fn rank(d: &Value) -> (Option<u64>, Option<u64>) {
-    (d["total"].as_u64(), d["score_want"].as_u64())
+fn rank(d: &Value) -> (bool, Option<u64>, Option<u64>) {
+    (
+        d["adoption"]["verdict"] == "keep",
+        d["total"].as_u64(),
+        d["score_want"].as_u64(),
+    )
 }
 
 fn favorite(doubts: &[Value]) -> usize {
@@ -2072,6 +2108,14 @@ fn finish_draft(
                     mark["consistent"] = json!(false);
                 }
                 mark["audit"] = audit;
+                if passes_brief(&mark) {
+                    progress("Checking what the operator gains and who bears the cost");
+                    let review = ask(with, &adoption::prompt(card, asked, &whole), Pass::Adoption)?;
+                    if !adoption::viable(&review) || review["verdict"] != "keep" {
+                        mark["fits_format"] = json!(false);
+                    }
+                    mark["adoption"] = review;
+                }
             }
             #[cfg(test)]
             (with.watch)(

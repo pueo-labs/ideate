@@ -83,6 +83,22 @@ impl Pitch {
     }
 }
 
+/// Keep the operator's assumptions available for discussion without crowding the pitch.
+pub fn tradeoffs(saved: &Value) -> impl Iterator<Item = (&'static str, &str)> {
+    let review = &saved["review"]["adoption"];
+    [
+        ("Current workaround", "alternative"),
+        ("Expected gain", "benefit"),
+        ("Who bears the cost", "cost"),
+        ("Change to consider", "revision"),
+    ]
+    .into_iter()
+    .filter_map(move |(label, key)| {
+        let text = review[key].as_str()?.trim();
+        (!text.is_empty()).then_some((label, text))
+    })
+}
+
 /// Plain text for the terminal's drill-down screens.
 pub fn section(card: &Card, saved: Option<&Value>, view: &str) -> Result<String, String> {
     if let Some(v) = saved
@@ -104,6 +120,7 @@ pub fn section(card: &Card, saved: Option<&Value>, view: &str) -> Result<String,
             add("Risk", &notes["risk"]);
             add("First experiment", &notes["next"]);
             add("Review", &v["review"]["breaks"]);
+            lines.extend(tradeoffs(v).map(|(label, text)| format!("{label}  {text}")));
             if saved.is_none() {
                 lines.push(card.test.clone());
             }
@@ -131,6 +148,15 @@ pub fn section(card: &Card, saved: Option<&Value>, view: &str) -> Result<String,
 fn a_pitch_keeps_its_origin_and_separates_the_decision() {
     let card = crate::Deck::new(Default::default(), 12).unwrap().at(0);
     let mut saved = serde_json::json!({"parent":card.id,"notes":{"name":"Lantern","moment":"Share a light.","example":"Night","full":"Path","hook":"Return","risk":"Glare","next":"Test outdoors","scene":"Warm"},"workshop":{"verdict":{"discussion":[{"name":"Hem","comment":"Change the lamp."}]}}});
+    assert_eq!(tradeoffs(&saved).count(), 0);
+    saved["review"] = serde_json::json!({"adoption":{"alternative":"Manual rota","benefit":"Fewer gaps","cost":"A missed handoff","revision":" "}});
+    let questions = section(&card, Some(&saved), "questions").unwrap();
+    assert!(
+        questions.contains("Manual rota")
+            && questions.contains("Fewer gaps")
+            && questions.contains("A missed handoff")
+    );
+    assert!(!questions.contains("Change to consider"));
     let raw = Pitch::new(&card, None, 2).unwrap();
     assert!(!raw.finished && raw.render(false).contains(&card.angle(2)));
     let pitch = Pitch::new(&card, Some(&saved), 0).unwrap();

@@ -52,6 +52,12 @@ pub fn handoff(card: &Card, saved: Option<&Value>, folder: bool) -> String {
             card.why.clone()
         },
     );
+    if let Some(saved) = saved {
+        let tradeoffs = crate::pitch::tradeoffs(saved)
+            .map(|(label, text)| format!("- **{label}** {text}"))
+            .collect::<Vec<_>>();
+        section("Assumptions to test", &tradeoffs.join("\n"));
+    }
     let mut open = vec![];
     for doubt in [
         saved.and_then(|s| s["review"]["breaks"].as_str()),
@@ -137,7 +143,7 @@ mod tests {
         let card = crate::Deck::new(Default::default(), 42).unwrap().at(0);
         let raw = handoff(&card, None, false);
         assert!(raw.contains(&card.premise) && raw.contains("pitch at least four"));
-        let saved = json!({"workshop":{"verdict":{"discussion":[{"name":"Bea Keeper","comment":"One shared goal."}]}},"model":"m","text":"Late Start · A clock for people who are late.","review":{"breaks":"Nobody sets it twice."},
+        let saved = json!({"workshop":{"verdict":{"discussion":[{"name":"Bea Keeper","comment":"One shared goal."}]}},"model":"m","text":"Late Start · A clock for people who are late.","review":{"breaks":"Nobody sets it twice.","adoption":{"cost":"Missed calls."}},
             "notes":{"name":"Late Start","tagline":"A clock that forgives","moment":"m","example":"e","risk":"It gets boring.","next":"n","scene":"s","hook":"It waits for you.","full":"f"}});
         let full = handoff(&card, Some(&saved), false);
         assert!(full.starts_with("# Late Start: handoff"));
@@ -146,6 +152,7 @@ mod tests {
             "A clock that forgives",
             "It waits for you.",
             "Nobody sets it twice.",
+            "Who bears the cost** Missed calls.",
             "It gets boring.",
             "Trace each ingredient",
             "Optional approach outside Ideate",
