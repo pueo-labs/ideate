@@ -1079,12 +1079,16 @@ fn live(ui: &mut Ui, table: &local_panel::Table, still: bool) -> bool {
                 .rev()
                 .find(|line| line["seat"].as_u64() == Some(n as u64))
         }) {
-            ui.weak(turn["comment"].as_str().unwrap_or_default());
+            let comment = turn["comment"].as_str().unwrap_or_default();
+            if turn["topic"].as_str().is_some_and(|s| !s.trim().is_empty()) {
+                ui.weak(format!("{}   {comment}", idea_card::speaker(turn)));
+            } else {
+                ui.weak(comment);
+            }
         }
         return ui.button("Resume live").clicked();
     } else if let Some(turn) = lines.and_then(|v| v.last()) {
-        ui.strong(turn["name"].as_str().unwrap_or_default());
-        ui.label(turn["comment"].as_str().unwrap_or_default());
+        idea_card::discussion_line(ui, turn);
     } else if let Some(reason) = table.verdict["why"].as_str() {
         ui.label(reason);
     } else if let Some(n) = voice(table, live_tick(ui, still)) {
@@ -1109,8 +1113,7 @@ fn live(ui: &mut Ui, table: &local_panel::Table, still: bool) -> bool {
 pub(super) fn on_table(ui: &mut Ui, table: &local_panel::Table) {
     let winner = table.winner();
     for turn in table.verdict["discussion"].as_array().into_iter().flatten() {
-        ui.strong(turn["name"].as_str().unwrap_or_default());
-        ui.label(turn["comment"].as_str().unwrap_or_default());
+        idea_card::discussion_line(ui, turn);
     }
     for row in table.study.as_array().into_iter().flatten() {
         let text = |key: &str| row[key].as_str().unwrap_or_default();

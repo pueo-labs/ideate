@@ -67,3 +67,15 @@ The [operator review](../../src/local/adoption.rs) now reads the component descr
 Two teams tried the same three service briefs with shared research. Both completed the gardening brief, and neither finished the other two. In one finished example a service compared a photo location with a location first recorded from that upload. In the other, two visits satisfied a three-site requirement. Both cleared the previous review.
 
 The [service replay](../../src/local/inputs.rs) now records the prerequisite and its source before calculating the outcome. On these two examples the local reviewer identified both defects and quoted the relevant rules. It accepted a location captured at registration. When given a third visit it still questioned when the reminder clock started. The design prompt now asks for the event that starts each deadline. These examples were used to tune the prompt. They measure regression behavior on familiar cases, not the quality of a new workshop.
+
+## A table read before the final vote
+
+[Six rounds](../../src/local/exchange.rs) keep up to four proposals in play. Each thread starts with a different writer. Three peers take turns trying the design, challenging a causal step and resolving a disagreement. The author can defend a choice, cut a feature or introduce a better rule. The next round sees the brief, current design, latest criticism and last author decision. The other threads proceed independently. This keeps unrelated proposals out of the working context.
+
+Each revision receives its own blind reading. The writer's identity, rationale and peer comments stay off the ballot. Earlier versions remain candidates. The saved rounds record the previous and revised pitch, replies and initial scores. Clearing that first screen does not guarantee a final draft. A service must still survive operator review, and finished proposals must show how the ingredients work in the example. The history stays outside the pitch and handoff.
+
+A full four-proposal table can generate 96 design contributions before the closing discussion. Missing responses, duplicate pitches, rejected proposals and cancellation can shorten the run. The model also makes separate scoring and writing calls. Measure quality against concrete cases and time spent. A turn count by itself says nothing about quality.
+
+### When the reviewer mistakes a new opportunity for a penalty
+
+In a repeat of the three service briefs with identical research, only one of six workshops finished. On the gardening brief, 44 of 48 proposals were marked as imposing control, including a voluntary test to earn a seed grant. This replay predates the six-round exchange. The shared review guidance now distinguishes failure to earn something extra from losing an existing right. In a small isolated classification check, the revised rule caught the forced pauses and loss of property, but still mistook an immediate written waiver for a block. Check the actual workflow before accepting any such judgment.

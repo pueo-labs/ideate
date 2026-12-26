@@ -897,7 +897,17 @@ impl Panel {
                 Order::Ahead(session, filter, taken) => session
                     .upcoming(filter, |c| c.is_seed() && !taken.contains(&c.id))
                     .ok_or_else(|| DRY.to_owned())
-                    .and_then(|card| local::refine(&deal(card), Refinement { bar, ..with }, stage)),
+                    .and_then(|card| {
+                        local::refine(
+                            &deal(card),
+                            Refinement {
+                                bar,
+                                rounds: 0,
+                                ..with
+                            },
+                            stage,
+                        )
+                    }),
                 Order::Own(draft, filter, image) => (|| {
                     let combined;
                     let idea = if let Some(image) = image {

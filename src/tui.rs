@@ -10,6 +10,8 @@ use std::io::{self, IsTerminal, Write};
 
 use crate::{Card, Session};
 
+const PAGES: [&str; 5] = ["pitch", "details", "team", "questions", "rounds"];
+
 #[derive(Default)]
 struct View {
     collection: bool,
@@ -19,6 +21,7 @@ struct View {
     scroll: usize,
     status: String,
     page: usize,
+    revision: usize,
     read_only: bool,
     notes: Option<serde_json::Value>,
     angle: usize,
@@ -84,14 +87,28 @@ impl View {
             Char(c) => Char(c.to_ascii_lowercase()),
             k => k,
         };
-        if self.read_only && !matches!(code, Char('q' | '1'..='4' | 'a') | PageDown | PageUp | Home)
+        if self.read_only
+            && !matches!(
+                code,
+                Char('q' | '1'..='5' | 'a' | '[' | ']') | PageDown | PageUp | Home
+            )
         {
             return true;
         }
         let result = match code {
             Char('q') => return false,
-            Char(n @ '1'..='4') => {
+            Char(n @ '1'..='5') => {
                 self.page = (n as u8 - b'1') as usize;
+                self.revision = 0;
+                self.scroll = 0;
+                return true;
+            }
+            Char(key @ ('[' | ']')) if PAGES[self.page] == "rounds" => {
+                self.revision = if key == '[' {
+                    self.revision.saturating_sub(1)
+                } else {
+                    self.revision.saturating_add(1)
+                };
                 self.scroll = 0;
                 return true;
             }
@@ -221,16 +238,23 @@ impl View {
             });
             Some(&session.current)
         };
+        let mut debates = 0;
         if let Some(c) = card {
             let mark = if c.shiny { "[Shiny] " } else { "" };
-            let saved = self.notes.clone().or_else(|| session.preview(c));
-            let page = ["pitch", "details", "team", "questions"][self.page];
-            let text = if self.page == 0 {
-                let pitch = crate::pitch::Pitch::new(c, saved.as_ref(), self.angle)
+            let preview = self.notes.is_none().then(|| session.preview(c)).flatten();
+            let saved = self.notes.as_ref().or(preview.as_ref());
+            let entries = crate::pitch::rounds(c, saved);
+            debates = entries.len();
+            let page = PAGES[self.page];
+            let text = if page == "pitch" {
+                let pitch = crate::pitch::Pitch::new(c, saved, self.angle)
                     .or_else(|_| crate::pitch::Pitch::new(c, None, self.angle));
                 pitch.map(|p| p.render(false))
+            } else if page == "rounds" && debates > 0 {
+                self.revision = self.revision.min(debates - 1);
+                Ok(crate::pitch::revision(entries[self.revision]))
             } else {
-                crate::pitch::section(c, saved.as_ref(), page)
+                crate::pitch::section(c, saved, page)
             };
             for line in format!("{mark}{}", text.unwrap_or_else(|e| e)).lines() {
                 if line.is_empty() && h >= 20 {
@@ -260,9 +284,24 @@ impl View {
             "K Keep  X Delete  U Undo  M More like this  Tab Collection  PgUp/Dn  Q Quit"
         };
         let mut footer = Vec::new();
+        if debates > 0 && PAGES[self.page] == "rounds" {
+            let keys = if w >= 34 { "[ Prev  ] Next " } else { "[ ]" };
+            wrap(
+                &mut footer,
+                &format!("{keys} Revision {}/{debates}", self.revision + 1),
+                w,
+            );
+        }
         wrap(&mut footer, help, w);
         if !self.editing {
-            if w >= 62 && h >= 13 {
+            if debates > 0 {
+                let tabs = if w >= 50 {
+                    "1 Pitch  2 Details  3 Team  4 Questions  5 Rounds"
+                } else {
+                    "1-4 Views  5 Rounds"
+                };
+                wrap(&mut footer, tabs, w);
+            } else if w >= 62 && h >= 13 {
                 wrap(
                     &mut footer,
                     "1 Pitch  2 Details  3 Team  4 Questions  A Angle (raw)",
@@ -367,13 +406,11 @@ pub(crate) fn pitch(
     view: &str,
 ) -> Result<String, String> {
     crate::pitch::Pitch::new(card, notes.as_ref(), 0)?;
-    let page = match view {
-        "" | "pitch" => 0,
-        "details" => 1,
-        "team" => 2,
-        "questions" => 3,
-        _ => return Err("Choose pitch, details, team or questions.".into()),
-    };
+    let view = if view.is_empty() { "pitch" } else { view };
+    let page = PAGES
+        .iter()
+        .position(|&name| name == view)
+        .ok_or("Choose pitch, details, team, questions or rounds.")?;
     let mut session = Session::new(0, Default::default())?;
     session.current = card.clone();
     launch(
@@ -537,8 +574,50 @@ mod tests {
             press(&mut v, &mut s, Char(key));
         }
         assert!(s.saved.is_empty());
-        assert!(v.frame(&s, 80, 24).join(" ").contains("Glare"));
+        let questions = v.frame(&s, 80, 24).join(" ");
+        assert!(questions.contains("Glare"));
+        assert!(!questions.contains("5 Rounds"));
     }
+
+    #[test]
+    fn review_one_revision_at_a_time_and_return_to_the_pitch() {
+        let mut s = session();
+        let mut v = View {
+            read_only: true,
+            notes: Some(serde_json::json!({
+                "parent":s.current.id,
+                "notes":crate::fidelity::Notes { name:"Cabin".into(), moment:"Look up.".into(), ..Default::default() },
+                "workshop":{"verdict":{"rounds":[
+                    {"round":1,"name":"Bea","title":"North","after":"Look north."},
+                    {"round":1,"name":"Hem","title":"South","after":"Look south."},
+                    {"round":6,"name":"Bea","title":"Stars","after":"Look up."}
+                ]}}
+            })),
+            ..Default::default()
+        };
+        for w in [28, 80] {
+            let pitch = v.frame(&s, w, 24).join("\n");
+            assert!(pitch.contains("5 Rounds"));
+            assert!(!pitch.contains("Look north."));
+        }
+        for (key, position, text) in [
+            ('5', "1/3", "Look north."),
+            ('[', "1/3", "Look north."),
+            (']', "2/3", "Look south."),
+            (']', "3/3", "Round 6"),
+            (']', "3/3", "Round 6"),
+            ('[', "2/3", "Look south."),
+        ] {
+            assert!(press(&mut v, &mut s, Char(key)));
+            let frame = v.frame(&s, 80, 24).join("\n");
+            assert!(frame.contains(&format!("Revision {position}")));
+            assert!(frame.contains(text));
+        }
+        press(&mut v, &mut s, Char('1'));
+        let pitch = v.frame(&s, 80, 24).join("\n");
+        assert!(pitch.contains("Cabin") && !pitch.contains("Look south."));
+    }
+
     #[test]
     fn views_and_angles_keep_the_receipt() {
         let mut s = session();

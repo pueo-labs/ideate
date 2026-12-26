@@ -4,16 +4,19 @@ use std::cmp::Reverse;
 
 // Both readers must judge the same consequence, even when a recipient can ignore a warning.
 pub(super) const CONTROL: &str = concat!(
-    "control: trace a false alarm through the rules, steps and example BEFORE weighing any benefit. ",
-    "Separate what the system does from what a recipient may decide later. ",
-    "A flag alone is ordinary reporting. Score its value by the decision it improves without assuming or demanding enforcement. ",
-    "If any step actually blocks a transaction or changes rights, check authority for that action even if called advice. ",
-    "Never invent permission or an appeal. Permission to collect data does not authorize taking control. ",
-    "For work interruptions, denied essential access, fees or property taken, use choice only if the affected person explicitly controls the action or can immediately bypass it. ",
-    "Otherwise use imposed, even for a temporary blackout or input lock. ",
-    "A waiver they can apply on the spot counts as a bypass even if it asks for a reason. ",
-    "Installation, later removal and waiting for approval or a timer do not count. ",
-    "Normal processing, notifications, routing, game rules, file validation and protective access checks are ordinary."
+    "control: classify what each affected person can do after a false alarm. ",
+    "Use ordinary for reports, routing, file checks, game rules or qualifying for a NEW optional opportunity. ",
+    "Failure to earn an extra benefit or volunteer role leaves existing rights intact. ",
+    "A flag alone is ordinary reporting. ",
+    "Score its value by the decision it improves without assuming or demanding enforcement. ",
+    "Use choice for an optional intervention the person controls or can dismiss immediately. ",
+    "Entering a reason to proceed immediately counts as choice. ",
+    "Use imposed if the system blocks work, denies essential or existing access, takes money, changes ownership or transfers rights without the affected person's authorization or immediate bypass. ",
+    "This includes forced breaks, blocking saves and even temporary input locks. ",
+    "Automatically taking or transferring someone's property because they did not respond is imposed. ",
+    "Silence, installation and waiting for a timer are not consent. ",
+    "Check actual effects even when presented as advice. ",
+    "If multiple effects occur, imposed takes priority over choice, then ordinary.",
 );
 
 type Candidate = (usize, Value, Value);

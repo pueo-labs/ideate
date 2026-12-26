@@ -31,6 +31,21 @@ impl Sheet {
     fn rows(&self, key: &str) -> impl Iterator<Item = &Value> {
         self.saved["workshop"][key].as_array().into_iter().flatten()
     }
+    fn rounds(&self) -> std::collections::BTreeMap<u64, Vec<&Value>> {
+        let mut rounds = std::collections::BTreeMap::<_, Vec<_>>::new();
+        let Some(rows) = self.saved["workshop"]["verdict"]["rounds"].as_array() else {
+            return rounds;
+        };
+        for row in rows {
+            if let Some(round @ 1..=6) = row["round"].as_u64()
+                && row["name"].as_str().is_some_and(|s| !s.trim().is_empty())
+                && row["after"].as_str().is_some_and(|s| !s.trim().is_empty())
+            {
+                rounds.entry(round).or_default().push(row);
+            }
+        }
+        rounds
+    }
     // A review can paraphrase the idea. Only present excerpts that still occur verbatim.
     fn contributions(&self, card: &Card) -> Vec<(&'static str, &str)> {
         let parts = card.concepts();
@@ -380,6 +395,7 @@ pub(super) fn body(
             if let Some(why) = sheet.saved["workshop"]["verdict"]["why"].as_str() {
                 note(ui, "Why this pitch", why);
             }
+            history(ui, card, sheet);
             wish = others(ui, sheet, pitcher, bench).or(wish);
             research(ui, card, sheet);
         }
@@ -481,14 +497,84 @@ fn talk(
     wish
 }
 
+pub(super) fn speaker(line: &Value) -> String {
+    let name = line["name"].as_str().unwrap_or_default();
+    match line["topic"].as_str().map(str::trim) {
+        None | Some("") => name.to_owned(),
+        Some(topic) if name.is_empty() => topic.to_owned(),
+        Some(topic) => format!("{name} · {topic}"),
+    }
+}
+
+pub(super) fn discussion_line(ui: &mut Ui, line: &Value) {
+    ui.strong(speaker(line));
+    ui.label(line["comment"].as_str().unwrap_or_default());
+}
+
+// A revision can change its title. Follow the writer across rounds instead.
+fn history(ui: &mut Ui, card: &Card, sheet: &Sheet) {
+    let rounds = sheet.rounds();
+    let Some(&first) = rounds.keys().next() else {
+        return;
+    };
+    let key = page_key(card, sheet).with("pitch-history");
+    if !show_more(ui, key, "Pitch history") {
+        return;
+    }
+    section(ui, "Pitch history", |ui| {
+        let (mut round, writer) = ui
+            .data(|d| d.get_temp::<(u64, String)>(key))
+            .filter(|(n, _)| rounds.contains_key(n))
+            .unwrap_or_else(|| (first, String::new()));
+        ui.horizontal_wrapped(|ui| {
+            for &n in rounds.keys() {
+                ui.selectable_value(&mut round, n, format!("Round {n}"));
+            }
+        });
+        let entries = &rounds[&round];
+        let mut pick = entries
+            .iter()
+            .position(|p| p["name"] == writer.as_str())
+            .unwrap_or(0);
+        ui.horizontal_wrapped(|ui| {
+            for (i, entry) in entries.iter().enumerate() {
+                ui.selectable_value(&mut pick, i, entry["name"].as_str().unwrap_or_default());
+            }
+        });
+        let entry = entries[pick];
+        let text = |key: &str| entry[key].as_str().unwrap_or_default();
+        ui.data_mut(|d| d.insert_temp(key, (round, text("name").to_owned())));
+        ui.horizontal_wrapped(|ui| {
+            ui.strong(text("title"));
+            if let Some(score) = entry["score"].as_i64() {
+                ui.weak(format!("Score {score}"));
+            }
+            if let Some(eligible) = entry["eligible"].as_bool() {
+                tag(ui, if eligible { "Eligible" } else { "Ineligible" });
+            }
+        });
+        if !text("before").is_empty() {
+            tag(ui, "Before");
+            ui.label(text("before"));
+        }
+        for line in entry["lines"].as_array().into_iter().flatten() {
+            ui.horizontal_wrapped(|ui| {
+                ui.strong(line["name"].as_str().unwrap_or_default());
+                ui.label(line["comment"].as_str().unwrap_or_default());
+            });
+        }
+        tag(ui, "Revised pitch");
+        ui.label(text("after"));
+    });
+}
+
 /// The ones that lost are often somebody else's favorite.
 fn others(ui: &mut Ui, sheet: &Sheet, pitcher: usize, bench: &Bench) -> Option<Wish> {
     let mut wish = None;
     if let Some(lines) = sheet.saved["workshop"]["verdict"]["discussion"].as_array() {
         section(ui, "Team discussion", |ui| {
             for line in lines {
-                ui.strong(line["name"].as_str().unwrap_or_default());
-                ui.label(line["comment"].as_str().unwrap_or_default());
+                discussion_line(ui, line);
             }
         });
     }
@@ -560,6 +646,52 @@ pub(super) mod tests {
                 "who":line("Night people"),"parts":"Lamp: Shows where you were.\nDoor: Opens."},
             "workshop":{"study":[{"concept":"Lamps","how_it_works":"They glow."}],
                 "pitches":(1..=4).map(pitch).collect::<Vec<_>>(),"verdict":{"pick":3}}})
+    }
+
+    #[test]
+    fn history_starts_closed_and_follows_the_writer_across_title_changes() {
+        let card = Session::new(8, Filter::default()).unwrap().current;
+        let mut sheet = Sheet::new(finished(&card, "Postmarks")).unwrap();
+        assert!(sheet.rounds().is_empty());
+        let revision = |round, name, title| {
+            json!({"round":round,"name":name,"title":title,"before":"The old route.",
+                "lines":[{"name":"Foil","comment":"Try the ferry."}],
+                "after":"The ferry route.","score":24,"eligible":false})
+        };
+        sheet.saved["workshop"]["verdict"]["rounds"] = json!([
+            revision(3, "Foil", "Night mail"),
+            revision(1, "Timber", "Postmarks"),
+            revision(3, "Timber", "Last ferry"),
+            {"round":2,"name":"Foil","after":" "},
+            null
+        ]);
+        let ctx = egui::Context::default();
+        let key = page_key(&card, &sheet).with("pitch-history");
+        for (open, round) in [(false, 1), (true, 1), (true, 3)] {
+            let _ = ctx.run_ui(egui::RawInput::default(), |ui| {
+                if open {
+                    let toggle = ui.make_persistent_id(key);
+                    ui.data_mut(|d| d.insert_temp(toggle, true));
+                }
+                if round == 3 {
+                    ui.data_mut(|d| d.insert_temp(key, (3_u64, "Timber".to_owned())));
+                }
+                history(ui, &card, &sheet);
+                let selection = ui.data(|d| d.get_temp::<(u64, String)>(key));
+                assert_eq!(selection, open.then_some((round, "Timber".to_owned())));
+            });
+        }
+        assert_eq!(sheet.rounds().keys().copied().collect::<Vec<_>>(), [1, 3]);
+    }
+
+    #[test]
+    fn a_speaker_can_comment_on_a_different_pitch() {
+        let mut line = json!({"name":"Foil","comment":"Try the ferry."});
+        assert_eq!(speaker(&line), "Foil");
+        line["topic"] = json!("  Last ferry ");
+        assert_eq!(speaker(&line), "Foil · Last ferry");
+        line["topic"] = json!(" ");
+        assert_eq!(speaker(&line), "Foil");
     }
 
     #[test]

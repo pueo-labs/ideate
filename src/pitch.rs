@@ -99,6 +99,49 @@ pub fn tradeoffs(saved: &Value) -> impl Iterator<Item = (&'static str, &str)> {
     })
 }
 
+/// Only the team debate belongs here. The top-level round count tracks writing retries.
+pub(crate) fn rounds<'a>(card: &Card, saved: Option<&'a Value>) -> Vec<&'a Value> {
+    let Some(saved) = saved.filter(|v| v["parent"].as_str() == Some(&card.id)) else {
+        return Vec::new();
+    };
+    let mut entries: Vec<_> = saved["workshop"]["verdict"]["rounds"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|row| {
+            matches!(row["round"].as_u64(), Some(1..=6))
+                && row["after"].as_str().is_some_and(|s| !s.trim().is_empty())
+        })
+        .take(24)
+        .collect();
+    entries.sort_by_key(|row| row["round"].as_u64());
+    entries
+}
+
+pub(crate) fn revision(row: &Value) -> String {
+    let name = row["name"].as_str().unwrap_or("Team");
+    let title = row["title"].as_str().unwrap_or("Pitch");
+    let mut heading = format!("Round {} / {name} / {title}", row["round"]);
+    if let Some(score) = row["score"].as_i64() {
+        heading.push_str(&format!(" / Score {score}"));
+    }
+    if row["eligible"] == false {
+        heading.push_str(" / Screened out");
+    }
+    let mut lines = vec![heading];
+    let mut add = |label: &str, body: &Value| {
+        if let Some(text) = body.as_str().map(str::trim).filter(|s| !s.is_empty()) {
+            lines.push(format!("{label}  {text}"));
+        }
+    };
+    add("Before", &row["before"]);
+    for line in row["lines"].as_array().into_iter().flatten() {
+        add(line["name"].as_str().unwrap_or("Team"), &line["comment"]);
+    }
+    add("After", &row["after"]);
+    lines.join("\n\n")
+}
+
 /// Plain text for the terminal's drill-down screens.
 pub fn section(card: &Card, saved: Option<&Value>, view: &str) -> Result<String, String> {
     if let Some(v) = saved
@@ -136,7 +179,8 @@ pub fn section(card: &Card, saved: Option<&Value>, view: &str) -> Result<String,
                 add(pitch["title"].as_str().unwrap_or("Pitch"), &pitch["idea"]);
             }
         }
-        _ => return Err("Choose pitch, details, team or questions.".into()),
+        "rounds" => lines.extend(rounds(card, saved).into_iter().map(revision)),
+        _ => return Err("Choose pitch, details, team, questions or rounds.".into()),
     }
     if lines.is_empty() {
         lines.push("No notes yet for this view.".into());
@@ -177,6 +221,43 @@ fn a_pitch_keeps_its_origin_and_separates_the_decision() {
 }
 
 #[test]
+fn only_the_rounds_view_shows_the_saved_revisions() {
+    use serde_json::json;
+    let card = crate::Deck::new(Default::default(), 12).unwrap().at(0);
+    let mut saved = json!({
+        "parent":card.id,
+        "notes":Notes { name:"Lantern".into(), moment:"Share a light.".into(), ..Default::default() },
+        "rounds":2,
+        "workshop":{"verdict":{"rounds":[
+            {"round":6,"title":"Glow","name":"Bea","after":"Share a light.","score":27},
+            {"round":1,"title":"Flame","name":"Hem","before":"Light one lamp.",
+             "lines":[{"name":"Bea","comment":"Try a red shade."},{"name":"Hem","comment":"I will."}],
+             "after":"Light a red lamp.","score":0,"eligible":false},
+            {"round":7,"after":"Invalid round."},
+            {"round":1,"after":" "}
+        ]}}
+    });
+    let text = section(&card, Some(&saved), "rounds").unwrap();
+    assert_eq!(
+        text,
+        "Round 1 / Hem / Flame / Score 0 / Screened out\n\nBefore  Light one lamp.\n\nBea  Try a red shade.\n\nHem  I will.\n\nAfter  Light a red lamp.\n\nRound 6 / Bea / Glow / Score 27\n\nAfter  Share a light."
+    );
+    let pitch = Pitch::new(&card, Some(&saved), 0).unwrap();
+    for body in [
+        pitch.render(false),
+        pitch.render(true),
+        serde_json::to_string(&pitch).unwrap(),
+        section(&card, Some(&saved), "team").unwrap(),
+        crate::handoff::handoff(&card, Some(&saved), false),
+    ] {
+        assert!(!body.contains("Try a red shade."));
+    }
+    saved["parent"] = "another".into();
+    assert!(rounds(&card, Some(&saved)).is_empty());
+    assert!(section(&card, Some(&saved), "rounds").is_err());
+}
+
+#[test]
 fn command_outputs_preserve_a_single_roll() {
     let run = |tail: &str| {
         crate::dispatch(
@@ -203,5 +284,6 @@ fn command_outputs_preserve_a_single_roll() {
             .unwrap()
             .contains("No notes yet")
     );
+    assert!(run("--view rounds").unwrap().contains("No notes yet"));
     assert!(run("--view unknown").is_err());
 }
