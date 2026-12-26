@@ -37,7 +37,7 @@ pub struct Concept {
     id: String,
 }
 
-static CONCEPTS: LazyLock<Vec<Concept>> = LazyLock::new(|| {
+pub(super) static CONCEPTS: LazyLock<Vec<Concept>> = LazyLock::new(|| {
     SOURCES[0]
         .1
         .lines()

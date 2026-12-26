@@ -104,3 +104,11 @@ On December 25 we replayed the eight non-game cards from the twelve-card team co
 The card about weddings and repairs used to tell us how someone felt about finishing a repair. The new version compared the cost of a temporary fix, a kit and a tailor. One service went the other way. A proposal to record a minute of sound every night failed the final check.
 
 This was one run on familiar cards with the same model writing and judging. The first twelve ideas for a filter use the lower pitch threshold. The change helped there. It has yet to improve the stricter result or win a blind comparison with people.
+
+## Keeping the original combination
+
+A saved service from the pair “villains on a budget” and “tipping” became Field Cast, an audio marketplace. The study interpreted the first concept as making low-budget films. The pitch tipped a recorder, then the write-up changed the tip to a fixed revenue share. A match to one ingredient used to be enough.
+
+Now the study gets the intended meaning from each deck entry. The reader checks which decision would change if any ingredient disappeared. The English pitch and finished action must each show every ingredient. Titles and the explanation of the inspiration do not count. Other output languages use the reader for the final check.
+
+One local Qwen4 IQ4_XS replay rejected the result. It did not produce a replacement. A subsequent change allows one new set of pitches if no combination survives, and one rewrite if the final draft drifts. The automated tests exercise the pitch retry with scripted answers. This is still an experiment, and the word check may reject a good paraphrase.

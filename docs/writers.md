@@ -2,9 +2,9 @@
 
 [Overview](../README.md) | [Discovery](discovery.md) | [Roadmap](../ROADMAP.md) | [Make your own](../skills/ideate-character/SKILL.md)
 
-Choose **Change the team** in the workshop. Pick four writers for 20 pitches, or **All twelve** for 60. Each writer brings five ideas. The reader scores them separately, without seeing names. With all twelve, the four writers with the highest scoring individual pitches sit around the pot for the final choice. The larger group takes longer and is always optional.
+Choose **Change the team** in the workshop. Pick four writers for 20 pitches, or **Everyone** for 85. Each writer brings five ideas. The reader scores them separately, without seeing names. With all seventeen, the four writers with the highest scoring individual pitches sit around the pot for the final choice. The larger group takes longer and is always optional.
 
-![The team screen. Four characters around a cooking pot, five ready-made teams, and a grid of all twelve characters to choose from](screenshots/team.png)
+![The team screen. Four characters around a cooking pot, five ready-made teams, and a grid of all seventeen characters to choose from](screenshots/team.png)
 
 **A team changes the flavor and never the standard.** The card decides what gets made. The research, the rules and the reader who marks every pitch are the same for everybody, and that reader never knows who pitched. Ask four business minds for an art project and you still get an art project. It will just have regulars.
 
@@ -16,36 +16,28 @@ Choose **Change the team** in the workshop. Pick four writers for 20 pitches, or
 | **Sterling** | Merchant | A silver-haired man in pinstripes | Solid desktop programs, services somebody gladly pays for | Use, lasting |
 | **Morse** | Archivist | An owl with round spectacles | Keyboards, files you can keep, one job done well | Craft, lasting |
 | **Riff** | Painter | A painter with copper curls | Color, stagecraft, things made by hand | Surprise, people |
-| **Bea Keeper** | Caretaker | A beekeeper in a straw hat | Recovery after a missed day | Lasting, people |
-| **Combo** | Speedrunner | A pink-haired arcade champion | Moves that reward practice | Play, lasting |
-| **Fathom** | Cartographer | An octopus in a captain’s cap | The discovery between two maps | Surprise, lasting |
-| **Moxie** | Illusionist | A fox with a card in a top hat | Decoys, tells and fair surprises | Play, surprise |
-| **Amina Miles** | Dispatcher | A night bus driver in a teal headscarf | Asynchronous cooperation | People, use |
-| **Scraps** | Scavenger | A raccoon with a headlamp | Waste as a resource | Use, craft |
-| **Echo** | Night DJ | A ghost in studio headphones | Playing and working by ear | People, craft |
-| **Skip Trace** | Sleuth | A frog in a checked cap | Small tests with decisive results | Craft, play |
 
-### Who would you recruit?
+### Thirteen ways to approach the same idea
 
-Say the card calls for a game about a flooded city. Combo wants a risky turn that gets faster if you skim a wall. Amina Miles wants the morning ferry pilot to leave something for the night shift. Skip Trace wants you to spend your last flare finding out which way the water is moving. A writer's method changes the rules you play by.
+Give everyone the same card, a rescue game in a flooded city. Pick the perspective you want on the team.
 
-**Bea Keeper** · On her rounds, Bea found a patient crossing seven days off a chart every Sunday. She traded him a jar of honey for the truth. He could manage the exercises or the chart. Bea went home and burned a box of charts.
+| Writer | Role | Perspective | What they pitch |
+| --- | --- | --- | --- |
+| **Bea** | Beekeeper | Many hands, one goal | Each rescue boat leaves a wake. Other crews see which streets have already been searched. |
+| **Combo** | Speedrunner | Rewards practice and timing | Brake just before a corner and the current swings your boat around it. |
+| **Fathom** | Cartographer | Reveals hidden patterns | Line up the old subway map with the flood map to find where the water will rise next. |
+| **Moxie** | Illusionist | Plays with expectations | Some distress lights are reflections. Watch which ones move when the water ripples. |
+| **Amina Miles** | Dispatcher | Connects people across shifts | The night crew ties ropes between rooftops so the morning crew can ferry supplies. |
+| **Scraps** | Scavenger | Turns waste into a resource | Strip doors off abandoned houses to turn a fishing boat into a raft. |
+| **Pulse** | Rave DJ | Rave energy and EDM drops | Rescue boats answer a bass pulse. Time the drop to light up every boat at once. |
+| **Flint** | Caveman | Makes the first move obvious | A loose rope goes taut when you grab it. Pull and the boat comes to you. |
+| **Timber** | Dam builder | Finds the weak link | Open a spillway to save the hospital, knowing it will flood your fastest route home. |
+| **Sloptimus** | AI evangelist | AI for absolutely everything | A rescue bot writes epic tributes to each survivor. The crews keep just its roll call. |
+| **Hush** | Privacy detective | Leave no trace | A distress beacon erases its coordinates as soon as a crew reaches it. |
+| **Foil** | Conspiracy theorist | Assume the weirdest case | What if every beacon is the same parrot? Check a second signal before rerouting the fleet. |
+| **Hem** | Couturier | Fit, fabric and flair | A rescue coat unfolds into a bright sail, but catches the wind on rooftops. |
 
-**Combo** · Combo lost a regional final by one frame. Watching the tape, she caught her opponent braking on a straightaway. She spent the summer learning why. Now half the arcade does it and the other half calls it cheating.
-
-**Fathom** · Captain Fathom charted an island three times and got three coastlines. The admiralty wanted two maps destroyed. Fathom laid them over a lamp and discovered the migration route of a very large whale.
-
-**Moxie** · Moxie lost a stage act to an eight-year-old in the front row who spotted the trapdoor. The next night the kid got a microphone and a cut of the gate. Nobody saw the piano disappear.
-
-**Amina Miles** · Amina drove the last bus out of town. One night a baker handed her a bag of rolls for the nurses getting on at dawn. By Friday the empty bag was coming back full of mended aprons.
-
-**Scraps** · Scraps sold single gloves at the night market. Business was terrible until a puppeteer bought the whole stall. These days the first question at the salvage yard is who needs a hundred of the wrong thing.
-
-**Echo** · Echo took the midnight shift at a radio station that closed in 1986. The transmitter has been unplugged for years. Every Thursday a trucker calls to request three minutes of rain on a tin roof.
-
-**Skip Trace** · Skip solved the case of the missing lily pads with a pencil and a piece of string. The pads had stayed put. The pond had moved. He still keeps the string in an evidence bag.
-
-**Ready-made teams:** The originals, Open for business, Game night, Art house and Odd jobs. **Surprise me** picks any four. The command line still uses the original IDs, including `bea`, `amina` and `quill` for Bea Keeper, Amina Miles and Skip Trace. The six strengths on the team screen say where a team leans. A gap is not a mistake.
+**Ready-made teams:** The originals, Open for business, Game night, Art house and Odd jobs. **Surprise me** picks any four. You can pick writers by name or ID. Existing teams keep working with the IDs `echo` for Pulse and `quill` for Timber. The six strengths on the team screen say where a team leans. A gap is not a mistake.
 
 Changing the team affects the next idea. One that is being made keeps its team, and a finished idea remembers who pitched it, so you can still talk to that character after they have left.
 
@@ -55,13 +47,13 @@ In a terminal:
 ideate team
 ideate team --pick all
 ideate team --pick "art house"
-ideate team --pick bea,riff,moxie,sterling
+ideate team --pick bea,flint,timber,moxie
 ideate assist --idea card.json --team "game night"
 ```
 
 ## Make your own
 
-A character is one JSON file with a story, a taste, a method and a drawing made of letters. You draw them once, standing still and without arms. Ideate makes them blink, nod, wave, dance, drink coffee and fall asleep. The eight newest characters above are [files of exactly this kind](../assets/writers).
+A character is one JSON file with a perspective, a taste, a method and a drawing made of letters. You draw them once, standing still and without arms. Ideate makes them blink, nod, wave, dance, drink coffee and fall asleep. The eight newest characters above are [files of exactly this kind](../assets/writers).
 
 **With a coding agent.** Click **Copy a request for my agent** on the team screen and say who you have in mind. Or add the plugin, which brings the [character skill](../skills/ideate-character/SKILL.md) along:
 
@@ -143,6 +135,10 @@ A soft-spoken landscape painter with copper curls, a blue denim shirt and a pain
 4. Shiny draws are independent of the die and writer preferences. No animation advances the generator.
 
 ## Silent reactions
+
+Click a writer in the workshop or Discover for a short reaction. The team screen still uses clicks to pick seats. Type a topic they love and watch who lights up. Pulse picks up on EDM and Bea on teamwork. These cues match words and never change a score.
+
+The 21 original poses now combine into nine more reactions. Try them under **Settings > Writer**. The double take borrows the pause from [Blinking White Guy](https://knowyourmeme.com/memes/blinking-white-guy) and the arithmetic borrows the floating symbols from [Confused Math Lady](https://knowyourmeme.com/memes/confused-math-lady). Writers also take notes, wake up with a start, show a heart, throw confetti, get stuck, buffer and run out of tokens.
 
 Glitch waves on arrival, thinks on a pass, pitches and waits hopefully. A save gets a short celebration and every tenth saved idea gets a dance. A shiny gets stars and a text label. Copying a brief or viewing Hall of Fame earns a proud pose. More like this can trigger Eureka. Failed actions get a shrug, a sideways glance or an oops. A failed copy gets a facepalm. Idle writers breathe and blink, get nervous briefly, drink coffee, get bored, then nap and keep snoring until you come back. After 70 seconds of idle time the writer takes an eight-second smoke break before settling back down. AI requests move the writer to the center during work. Return to pitch keeps the job running. A newly arrived image gets the cinema pose.
 

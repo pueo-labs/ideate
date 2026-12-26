@@ -188,7 +188,7 @@ pub fn cast() -> &'static [Character] {
     CAST.get_or_init(|| {
         built_in!(
             "glitch", "sterling", "morse", "riff", "bea", "combo", "fathom", "moxie", "amina",
-            "scraps", "echo", "quill"
+            "scraps", "echo", "quill", "flint", "slop", "hush", "foil", "hem"
         )
         .iter()
         .map(|data| Character::parse(data.as_bytes()).expect("a character that comes with Ideate"))
@@ -297,14 +297,21 @@ impl Roster {
     pub fn find(&self, id: &str) -> Option<&Character> {
         self.characters.iter().find(|c| c.id == id)
     }
-    /// Four different characters by id, separated by commas.
+    pub fn named(&self, name: &str) -> Option<&Character> {
+        self.find(&name.to_lowercase()).or_else(|| {
+            self.characters
+                .iter()
+                .find(|c| c.name.eq_ignore_ascii_case(name))
+        })
+    }
+    /// Four different characters by id or name, separated by commas.
     pub fn pick(&self, ids: &str) -> Result<Vec<Character>, String> {
         if ids.trim().eq_ignore_ascii_case("all") {
             return Ok(cast().to_vec());
         }
         let mut team: Vec<Character> = vec![];
         for id in ids.split(',').map(str::trim).filter(|id| !id.is_empty()) {
-            let found = self.find(&id.to_lowercase()).ok_or_else(|| {
+            let found = self.named(id).ok_or_else(|| {
                 let names: Vec<_> = self.characters.iter().map(|c| c.id.as_str()).collect();
                 format!(
                     "Nobody here is called {id}. Choose from {}",
@@ -332,7 +339,8 @@ impl Roster {
             .and_then(|home| crate::session::read_data(&home.join(PICKED), LIMIT).ok())
             .and_then(|data| serde_json::from_slice(&data).ok())
             .unwrap_or_default();
-        if ids.iter().eq(cast().iter().map(|c| &c.id)) {
+        // Earlier builds stored the full roster as a list of twelve IDs.
+        if ids == ["*"] || (ids.len() == 12 && ids.iter().eq(cast()[..12].iter().map(|c| &c.id))) {
             return cast().to_vec();
         }
         self.seat(ids.iter().map(String::as_str))
@@ -354,7 +362,11 @@ impl Roster {
         let Some(home) = &self.home else {
             return Ok(());
         };
-        let ids: Vec<_> = team.iter().map(|c| &c.id).collect();
+        let ids: Vec<_> = if team == cast() {
+            vec!["*"]
+        } else {
+            team.iter().map(|c| c.id.as_str()).collect()
+        };
         std::fs::create_dir_all(home).map_err(|e| e.to_string())?;
         crate::session::replace(&home.join(PICKED), json!(ids).to_string().as_bytes())
             .map_err(|e| format!("Could not remember your team. {e}"))
@@ -508,6 +520,12 @@ mod tests {
         let roster = Roster::open(&dir);
         roster.remember(&roster.pick("All").unwrap()).unwrap();
         assert_eq!(Roster::open(&dir).team(), cast());
+        assert_eq!(
+            ids(&roster.pick("Pulse,Timber,Flint,Bea").unwrap()),
+            ["echo", "quill", "flint", "bea"]
+        );
+        roster.remember(&cast()[..12]).unwrap();
+        assert_eq!(Roster::open(&dir).team(), cast());
         roster.remember(originals()).unwrap();
         assert_eq!(roster.team(), originals());
         std::fs::remove_dir_all(dir).unwrap();
@@ -515,7 +533,7 @@ mod tests {
 
     #[test]
     fn everybody_who_comes_with_ideate_is_complete_and_works_in_their_own_way() {
-        assert_eq!(cast().len(), 12);
+        assert_eq!(cast().len(), 17);
         assert_eq!(ids(originals()), ["glitch", "sterling", "morse", "riff"]);
         let mut ways = std::collections::BTreeSet::new();
         for c in cast() {
@@ -554,7 +572,7 @@ mod tests {
         std::fs::write(folder(&home).join("broken.json"), "{").unwrap();
         std::fs::write(folder(&home).join("twin.json"), written(bea)).unwrap();
         let roster = Roster::open(&home);
-        assert_eq!(roster.characters.len(), 14);
+        assert_eq!(roster.characters.len(), cast().len() + 2);
         assert_eq!(roster.problems.len(), 2);
         assert!(
             starter("Copy", &originals()[0])
@@ -627,6 +645,6 @@ mod tests {
         assert_eq!(pitcher(&old, 1)[1], "Sterling");
         let new = json!({"workshop":{"team":minutes(&cast()[4..8])}});
         assert_eq!(pitcher(&new, 1)[0], "combo");
-        assert!(pitcher(&new, 0)[2].contains("nurse"));
+        assert_eq!(pitcher(&new, 0)[2], cast()[4].manner);
     }
 }

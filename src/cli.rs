@@ -160,7 +160,7 @@ fn character(opts: &BTreeMap<&str, &str>) -> Result<String, String> {
         };
         let roster = Roster::open(&crate::home()?);
         let from = roster
-            .find(from)
+            .named(from)
             .ok_or_else(|| format!("Nobody here is called {from}"))?;
         let new = team::starter(get("name"), from)?;
         create(get("path"), team::written(&new).as_bytes())?;
@@ -482,6 +482,7 @@ pub fn dispatch(args: &[String]) -> Result<String, String> {
             writer: get("writer"),
             team: &team,
             asked: get("asking"),
+            discuss: true,
             warm: true,
             ..crate::local::Refinement::new(
                 &model,
@@ -573,6 +574,7 @@ pub fn dispatch(args: &[String]) -> Result<String, String> {
                     return crate::local::refine(
                         &card,
                         crate::local::Refinement {
+                            discuss: true,
                             read_docs: opts.contains_key("research"),
                             writer: get("writer"),
                             team: &seated(get("team"))?,

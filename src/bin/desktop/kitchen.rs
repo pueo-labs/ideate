@@ -7,7 +7,7 @@ const SEAT: f32 = 84.;
 
 /// For whoever has a plan with an agent and no graphics card, or would rather use that.
 #[cfg(feature = "local-ai")]
-const REQUEST: &str = "Be the think tank for Ideate, an idea generator on this computer. Use the `ideate` skill, or read https://github.com/pueo-labs/ideate/blob/main/skills/ideate/SKILL.md if you do not have it. Deal one card with `ideate brief --format json` and a random `--seed`, and run the whole workshop on it yourself: research, pitches from the four characters in `ideate team`, a hard look at each one, and a full write-up of the best. Leave it on my shelf with `ideate annotate`, where the app shows it by itself. Use only the plan I already have. Never buy credits or switch to pay-per-use. Make one idea, tell me about it, and ask before making more.\n\nWhat I am in the mood for: ";
+const REQUEST: &str = "Be the think tank for Ideate, an idea generator on this computer. Use the `ideate` skill, or read https://github.com/pueo-labs/ideate/blob/main/skills/ideate/SKILL.md if you do not have it. Deal one card with `ideate brief --format json` and a random `--seed`, and run the whole workshop on it yourself: research, pitches from the characters in `ideate team`, a hard look at each one, and a full write-up of the best. Leave it on my shelf with `ideate annotate`, where the app shows it by itself. Use only the plan I already have. Never buy credits or switch to pay-per-use. Make one idea, tell me about it, and ask before making more.\n\nWhat I am in the mood for: ";
 
 #[cfg(feature = "local-ai")]
 fn shelf(stocked: usize) -> String {
@@ -35,6 +35,13 @@ enum Lull {
 pub(super) struct Kitchen {
     #[cfg(feature = "local-ai")]
     copied: bool,
+    #[cfg(feature = "local-ai")]
+    starters: ideate::Starters,
+    #[cfg(feature = "local-ai")]
+    attachment: super::attachments::Attachment,
+    #[cfg(feature = "local-ai")]
+    last: Option<(String, super::attachments::Attachment)>,
+
     /// Is this the screen somebody sees?
     pub open: bool,
     /// Show what is on the table so far.
@@ -70,7 +77,7 @@ fn pose(stage: Option<&str>, lull: Lull, seat: usize, winner: Option<usize>, sec
         s if s.contains("pitching") => {
             [Pose::Pitch, Pose::Thinking, Pose::Eureka, Pose::Focus][turn % 4]
         }
-        s if s.contains("Arguing") => {
+        s if s.contains("Scoring") || s.contains("Comparing") || s.contains("Arguing") => {
             [Pose::SideEye, Pose::Pitch, Pose::Shrug, Pose::Facepalm][turn % 4]
         }
         _ => [Pose::Thinking, Pose::Coffee, Pose::Focus, Pose::Smoke][turn % 4],
@@ -96,15 +103,63 @@ fn pot(ui: &Ui, center: egui::Pos2, unit: f32, lit: bool, time: f32) {
             block(x, 32. - tall * 0.6, 2., tall * 0.6 - 2., rgb(0xffc34d));
         }
     }
-    block(-17., 30., 34., 2., rgb(0x6b4a34));
-    block(-18., 4., 36., 17., iron);
-    block(-16., 21., 32., 3., iron);
-    block(-15., 7., 3., 10., shine);
-    block(-22., 7., 4., 3., rim);
-    block(18., 7., 4., 3., rim);
-    block(-20., 1., 40., 3., rim);
-    let soup = if lit { rgb(0x7bc86c) } else { rgb(0x56705a) };
-    block(-17., 0., 34., 2., soup);
+    let edge = rgb(0x191b2a);
+    let bronze = rgb(0xc06b38);
+    let gold = rgb(0xffcd75);
+    let soup = rgb(0xe87928);
+    for x in [-17., 11.] {
+        block(x, 22., 6., 7., edge);
+        block(x, 28., 6., 2., shine);
+    }
+    for x in [-27., 17.] {
+        block(x, 5., 10., 7., edge);
+        block(x + 1., 6., 8., 2., bronze);
+        block(x + 2., 6., 6., 1., gold);
+        block(x + 3., 9., 4., 1., shine);
+    }
+    for (half, y, h) in [
+        (20., 4., 12.),
+        (19., 16., 4.),
+        (17., 20., 3.),
+        (14., 23., 2.),
+        (10., 25., 2.),
+    ] {
+        block(-half, y, half * 2., h, edge);
+        block(2. - half, y, half * 2. - 5., h, iron);
+        block(4. - half, y, 4., h, shine);
+    }
+    block(-14., 12., 2., 4., rim);
+    block(-12., 16., 2., 2., rim);
+    block(-4., 13., 8., 6., bronze);
+    block(-3., 14., 6., 4., gold);
+    block(-1., 14., 2., 3., bronze);
+    for (half, y, h) in [
+        (13., -5., 16.),
+        (18., -4., 14.),
+        (21., -2., 10.),
+        (22., 0., 6.),
+    ] {
+        block(-half, y, half * 2., h, edge);
+        block(1. - half, y + 1., half * 2. - 2., h - 2., bronze);
+    }
+    block(-17., -2., 34., 9., gold);
+    block(-20., 0., 40., 5., gold);
+    block(-13., -2., 26., 9., edge);
+    block(-18., 0., 36., 5., edge);
+    block(-16., 2., 32., 3., soup);
+    block(-12., 5., 24., 2., soup);
+    block(-13., 8., 26., 1., gold);
+    for (x, y) in [(-11., 1.), (2., 2.), (-5., 4.)] {
+        block(x, y, 4., 2., rgb(0x52974b));
+        block(x + 1., y - 1., 2., 2., rgb(0x9dd74e));
+        block(x + 4., y, 3., 2., rgb(0xffe597));
+    }
+    for n in 0..10 {
+        let n = n as f32;
+        block(8. + n, 2. - n * 2., 5., 3., rgb(0x60392e));
+        block(9. + n, 2. - n * 2., 2., 3., rgb(0xd8914b));
+    }
+    block(18., -17., 3., 2., gold);
     if !lit {
         return;
     }
@@ -166,6 +221,24 @@ fn cobweb(ui: &Ui, center: egui::Pos2, unit: f32, time: f32) {
 }
 
 impl Desktop {
+    #[cfg(feature = "local-ai")]
+    pub(super) fn agent_settings(&mut self, ui: &mut Ui) {
+        self.profile_settings(ui);
+        ui.separator();
+        ui.strong("Coding agent");
+        ui.label("Run one idea with Codex and your local model. Connect AI and take a break from automatic ideas to enable it.");
+        self.offer_agent(ui);
+        ui.separator();
+        ui.label("For another agent, copy the workshop instructions and paste them into its chat. Your draft stays here.");
+        if ui.button("Copy workshop instructions").clicked() {
+            ui.ctx().copy_text(REQUEST.into());
+            self.kitchen.copied = true;
+        }
+        if self.kitchen.copied {
+            ui.weak("Instructions copied");
+        }
+    }
+
     pub(super) fn at_home(&self) -> bool {
         self.kitchen.open && !self.collection && self.draft.is_none() && self.batch.is_none()
     }
@@ -178,7 +251,9 @@ impl Desktop {
         #[cfg(feature = "local-ai")]
         let (lull, stage, winner, titles, soup) = {
             let table = self.table().filter(|_| !self.casting.open);
-            let titles: Vec<_> = (0..4)
+            let titles: Vec<_> = (0..table
+                .and_then(|t| t.team.as_array())
+                .map_or(4, |a| a.len().max(4)))
                 .map(|n| {
                     table
                         .and_then(|t| t.pitches[n]["title"].as_str())
@@ -210,14 +285,17 @@ impl Desktop {
         #[cfg(not(feature = "local-ai"))]
         let (lull, stage, winner, titles, soup) = (
             Lull::Off,
-            None,
+            None::<&str>,
             None,
             vec![String::new(); 4],
             Vec::<String>::new(),
         );
         #[cfg(feature = "local-ai")]
         let team: Vec<_> = match self.table().filter(|_| !self.casting.open) {
-            Some(table) => (0..table.team.as_array().map_or(4, |t| t.len().clamp(4, 12)))
+            Some(table) => (0..table
+                .team
+                .as_array()
+                .map_or(4, |t| t.len().clamp(4, ideate::team::cast().len())))
                 .map(|n| ideate::team::chair(&table.team, n))
                 .collect(),
             None => self.sitting(),
@@ -263,24 +341,87 @@ impl Desktop {
             );
         }
         let seconds = time as u64;
+        let filter = self.target();
+        let mut topic = format!(
+            "{} {} {} {}",
+            filter.kind, filter.topic, filter.family, filter.era
+        );
+        #[cfg(feature = "local-ai")]
+        let (speaker, casting) = {
+            let table = self.table().filter(|_| !self.casting.open);
+            let raw = self.kitchen.raw.as_ref().filter(|_| self.kitchen.sorting);
+            if let Some(c) = raw.or_else(|| table.and_then(|t| t.card.as_ref())) {
+                topic.push_str(&format!(" {} {} {}", c.title, c.premise, c.family));
+            }
+            if let Some(t) = table {
+                topic.push_str(&format!(" {}", t.asked));
+                if let Some(i) = winner {
+                    topic.push_str(&format!(" {}", t.pitches[i]["idea"]));
+                }
+            }
+            topic.push_str(&format!(" {}", self.kitchen.idea));
+            (
+                table
+                    .and_then(|t| t.verdict["discussion"].as_array()?.last()?["seat"].as_u64())
+                    .map(|n| n as usize),
+                self.casting.open,
+            )
+        };
+        #[cfg(not(feature = "local-ai"))]
+        let (speaker, casting) = {
+            topic.push_str(&self.session.current.title);
+            (None::<usize>, false)
+        };
         #[cfg(feature = "local-ai")]
         let offset = if self.casting.open {
-            self.casting.seat / 4 * 4
+            (self.casting.seat / 4 * 4).min(team.len().saturating_sub(4))
         } else {
-            (seconds / 5) as usize % (team.len() / 4).max(1) * 4
+            (seconds / 5) as usize * 4 % team.len()
         };
         #[cfg(not(feature = "local-ai"))]
         let offset = 0;
-        for (n, [id, name, _]) in team.into_iter().skip(offset).take(4).enumerate() {
+        for (n, [id, name, _]) in team.into_iter().cycle().skip(offset).take(4).enumerate() {
             let x = SEAT * n as f32 + if n > 1 { STAGE - 4. * SEAT } else { 0. };
             let rect = egui::Rect::from_min_size(
                 egui::pos2(left + (x - 6.) * unit, floor),
                 vec2(96., 76.) * unit,
             );
-            let pose = pose(stage, lull, n, winner, seconds);
-            let response =
-                self.cast
-                    .perform(ui, &id, pose, n as u64 * 700, self.reduced_motion, rect);
+            use emotes::Beat::*;
+            let speaking = speaker == Some(n) && stage.is_some_and(|s| s.contains("Comparing"));
+            let pose = if speaking {
+                Pose::Pitch
+            } else {
+                pose(stage, lull, n, winner, seconds)
+            };
+            let likes = !casting && emotes::likes(&id, &topic);
+            let cue = if casting || speaking {
+                None
+            } else if winner == Some(n) || likes && id == "echo" {
+                Some(Encore)
+            } else if likes {
+                Some(Love)
+            } else if n == (seconds / 4) as usize % 4 {
+                match stage {
+                    Some(s) if s.contains("Scoring") => Some(Math),
+                    Some(s) if s.contains("Comparing") => Some(Blink),
+                    Some(s) if s.contains("Repair") => Some(Blocked),
+                    Some(s) if s.contains("pitching") => Some(Buffer),
+                    Some(_) => Some(Notes),
+                    None if lull == Lull::Loading => Some(Buffer),
+                    None if lull == Lull::Waiting => Some(Blocked),
+                    None => None,
+                }
+            } else {
+                None
+            };
+            let response = self.cast.perform(
+                ui,
+                &id,
+                (pose, cue),
+                n as u64 * 700,
+                self.reduced_motion,
+                rect,
+            );
             #[cfg(feature = "local-ai")]
             let chosen = self.casting.open && self.casting.seat == offset + n;
             #[cfg(not(feature = "local-ai"))]
@@ -289,11 +430,9 @@ impl Desktop {
                 #[cfg(feature = "local-ai")]
                 if self.casting.open {
                     self.casting.seat = offset + n;
-                } else {
-                    self.kitchen.peek = !self.kitchen.peek;
                 }
             }
-            let won = winner == Some(n) || chosen;
+            let won = winner == Some(n) || chosen || speaking || likes;
             let accent = ui.visuals().hyperlink_color;
             let (ink, faint) = (ui.visuals().text_color(), ui.visuals().weak_text_color());
             let under = rect.center_bottom();
@@ -313,7 +452,7 @@ impl Desktop {
                 ));
             }
             let title = ui.painter().layout(
-                titles[n].clone(),
+                titles[(offset + n) % titles.len()].clone(),
                 egui::FontId::proportional(12.),
                 if won { accent } else { faint },
                 SEAT * unit,
@@ -406,8 +545,8 @@ impl Desktop {
                 ("The think tank is almost ready", "")
             } else {
                 (
-                    "The think tank is open",
-                    "Your team takes two things that don't belong together, reads up on them, pitches, and picks the best one. Then they cook it into a finished idea. It all runs on this computer.",
+                    "What should we cook up?",
+                    "Pick a topic or bring your own idea. Your team will pitch different ways to build it and cook up the best one.",
                 )
             };
             (title.into(), line.into())
@@ -436,9 +575,11 @@ impl Desktop {
             ui.label(RichText::new(line).size(16.));
         }
         ui.add_space(6.);
+        if let Some(table) = self.table() {
+            live(ui, table, self.reduced_motion);
+        }
         if on {
             self.kitchen_buttons(ui, stocked, waiting, room);
-            self.offer_agent(ui);
         } else if self.local.connecting() {
             ui.spinner();
             if stocked > 0 && ui.button(shelf(stocked)).clicked() {
@@ -446,19 +587,6 @@ impl Desktop {
             }
         } else {
             self.local.switch(ui);
-            let label = if self.kitchen.copied {
-                "Copied. Paste it into your agent"
-            } else {
-                "Use my coding agent instead"
-            };
-            if ui
-                .add(quiet(label))
-                .on_hover_text("Copies a request for Claude Code, Codex, Antigravity, Grok or another agent. It needs no graphics card and uses the plan you already have. What it makes shows up here.")
-                .clicked()
-            {
-                ui.ctx().copy_text(REQUEST.into());
-                self.kitchen.copied = true;
-            }
             if stocked > 0 {
                 if ui.button(shelf(stocked)).clicked() {
                     self.read_on();
@@ -562,45 +690,127 @@ impl Desktop {
         panel(ui).show(ui, |ui| {
             ui.set_min_width(ui.available_width());
             ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| {
-                let label = ui.strong("Got an idea of your own?");
+                let id = ui.make_persistent_id("own idea");
+                let label = ui
+                    .horizontal_wrapped(|ui| {
+                        let label = ui.strong("Got an idea of your own?");
+                        let blank = self.kitchen.idea.is_empty()
+                            && self.kitchen.attachment.picture().is_none();
+                        if blank {
+                            if ui.button("Shuffle").clicked() {
+                                self.kitchen.starters.shuffle();
+                            }
+                            if ui.button("Use this idea").clicked() {
+                                self.kitchen.idea = self.kitchen.starters.text().into();
+                                ui.memory_mut(|m| m.request_focus(id));
+                            }
+                        }
+                        let text = if blank {
+                            self.kitchen.starters.text()
+                        } else {
+                            &self.kitchen.idea
+                        };
+                        if !text.is_empty() {
+                            let copy = ui.add(Button::new("").min_size(vec2(27., 25.)));
+                            let ink = ui.style().interact(&copy).text_color();
+                            for offset in [-2., 2.] {
+                                let rect = egui::Rect::from_center_size(
+                                    copy.rect.center() + vec2(offset, offset),
+                                    vec2(11., 13.),
+                                );
+                                ui.painter().rect(
+                                    rect,
+                                    2,
+                                    ui.visuals().panel_fill,
+                                    Stroke::new(1.5, ink),
+                                    egui::StrokeKind::Inside,
+                                );
+                            }
+                            copy.widget_info(|| {
+                                egui::WidgetInfo::labeled(egui::Role::Button, true, "Copy idea")
+                            });
+                            if copy.on_hover_text("Copy idea").clicked() {
+                                ui.ctx().copy_text(text.into());
+                                self.notice = "Idea copied".into();
+                            }
+                        }
+                        label
+                    })
+                    .inner;
+                let picture = self.kitchen.attachment.picture().is_some();
+                let hint = if picture || ui.memory(|m| m.has_focus(id)) {
+                    ""
+                } else {
+                    self.kitchen.starters.text()
+                };
                 let field = ui
                     .add(
                         egui::TextEdit::multiline(&mut self.kitchen.idea)
+                            .id(id)
                             .desired_width(f32::INFINITY)
-                            .desired_rows(2)
-                            .char_limit(600)
-                            .hint_text("An app that helps me and my grandma cook the same dinner on the same evening"),
+                            .desired_rows(3)
+                            .char_limit(1200)
+                            .hint_text(hint),
                     )
                     .labelled_by(label.id);
+                self.kitchen
+                    .attachment
+                    .show(ui, &field, &mut self.kitchen.idea);
                 let enter = field.has_focus()
                     && ui.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, Key::Enter));
-                let ready = !self.kitchen.idea.trim().is_empty();
+                let picture = self.kitchen.attachment.picture();
+                let max = if picture.is_some() {
+                    800
+                } else {
+                    ideate::local::ASK_LIMIT
+                };
+                let long = self.kitchen.idea.len() > max;
+                let ready = !self.kitchen.attachment.busy()
+                    && (!self.kitchen.idea.trim().is_empty() || picture.is_some())
+                    && !long;
                 ui.horizontal_wrapped(|ui| {
                     #[cfg(windows)]
                     self.speech_button(ui, None);
                     let send = ui
-                        .add_enabled(
-                            ready,
-                            Button::new("Put it on the table"),
-                        )
+                        .add_enabled(ready, Button::new("Put it on the table"))
                         .on_hover_text("Ctrl+Enter")
                         .clicked();
                     if ready && (send || enter) {
-                        let idea = std::mem::take(&mut self.kitchen.idea);
-                        self.local.ask(&idea, ideate::pantry::goal(&self.target()));
+                        self.local.ask(
+                            &self.kitchen.idea,
+                            ideate::pantry::goal(&self.target()),
+                            picture,
+                        );
+                        self.kitchen.last = Some((
+                            std::mem::take(&mut self.kitchen.idea),
+                            std::mem::take(&mut self.kitchen.attachment),
+                        ));
+                        self.kitchen.starters.shuffle();
                         if !on {
                             self.local.connect(ui.ctx());
+                            self.save_look();
                         }
                     }
                     let waiting = self.local.waiting();
-                    if waiting > 0 {
+                    if long {
+                        ui.label(format!("Shorten to {max} bytes."));
+                    } else if waiting > 0 {
                         ui.weak(format!("{waiting} waiting"));
                     } else {
-                        ui.weak("Your team will pitch and cook it.");
+                        ui.weak("Drop text, Word, Excel, PDF, PNG or JPEG here.");
                     }
                 });
                 if let Some((_, error)) = &self.local.failure {
                     ui.label(error);
+                    if self.kitchen.last.is_some()
+                        && self.kitchen.idea.is_empty()
+                        && self.kitchen.attachment.picture().is_none()
+                        && !self.kitchen.attachment.busy()
+                        && ui.button("Restore last draft").clicked()
+                    {
+                        (self.kitchen.idea, self.kitchen.attachment) =
+                            self.kitchen.last.take().unwrap();
+                    }
                 }
             });
         });
@@ -667,10 +877,61 @@ impl Desktop {
     }
 }
 
+/// Show an actual result as soon as the worker reports one.
+#[cfg(feature = "local-ai")]
+fn live(ui: &mut Ui, table: &local_panel::Table, still: bool) {
+    let lines = &table.verdict["discussion"];
+    if let Some(turn) = lines.as_array().and_then(|v| v.last()) {
+        ui.strong(turn["name"].as_str().unwrap_or_default());
+        ui.label(turn["comment"].as_str().unwrap_or_default());
+    } else if let Some(reason) = table.verdict["why"].as_str() {
+        ui.label(reason);
+    } else if let Some(pitches) = table.pitches.as_array().filter(|p| {
+        p.iter()
+            .any(|p| p["idea"].as_str().is_some_and(|s| !s.is_empty()))
+    }) {
+        let first = if still {
+            0
+        } else {
+            ui.input(|i| i.time as usize) / 6 % pitches.len()
+        };
+        if let Some((n, pitch)) = pitches
+            .iter()
+            .enumerate()
+            .cycle()
+            .skip(first)
+            .take(pitches.len())
+            .find(|(_, p)| p["idea"].as_str().is_some_and(|s| !s.is_empty()))
+        {
+            ui.strong(format!(
+                "{} · {}",
+                ideate::team::chair(&table.team, n)[1],
+                pitch["title"].as_str().unwrap_or_default()
+            ));
+            ui.label(pitch["idea"].as_str().unwrap_or_default());
+        }
+    } else if let Some(facts) = table.study.as_array().filter(|v| !v.is_empty()) {
+        let n = if still || ui.ctx().options(|o| o.screen_reader) {
+            0
+        } else {
+            ui.input(|i| i.time as usize) / 8 % facts.len()
+        };
+        let fact = &facts[n];
+        ui.strong(fact["concept"].as_str().unwrap_or_default());
+        ui.label(fact["surprises"].as_str().unwrap_or_default());
+    } else if !table.asked.is_empty() {
+        ui.label(&table.asked);
+    }
+}
+
 /// The same view under a raw card while it is being worked on.
 #[cfg(feature = "local-ai")]
 pub(super) fn on_table(ui: &mut Ui, table: &local_panel::Table) {
     let winner = table.winner();
+    for turn in table.verdict["discussion"].as_array().into_iter().flatten() {
+        ui.strong(turn["name"].as_str().unwrap_or_default());
+        ui.label(turn["comment"].as_str().unwrap_or_default());
+    }
     for row in table.study.as_array().into_iter().flatten() {
         let text = |key: &str| row[key].as_str().unwrap_or_default();
         ui.strong(text("concept"));
@@ -685,6 +946,9 @@ pub(super) fn on_table(ui: &mut Ui, table: &local_panel::Table) {
         .take(4)
     {
         let text = |key: &str| pitch[key].as_str().unwrap_or_default();
+        if text("idea").is_empty() {
+            continue;
+        }
         ui.separator();
         ui.horizontal_wrapped(|ui| {
             ui.strong(text("title"));

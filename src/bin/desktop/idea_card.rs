@@ -322,13 +322,21 @@ fn talk(
 /// The ones that lost are often somebody else's favorite.
 fn others(ui: &mut Ui, sheet: &Sheet, pitcher: usize, bench: &Bench) -> Option<Wish> {
     let mut wish = None;
+    if let Some(lines) = sheet.saved["workshop"]["verdict"]["discussion"].as_array() {
+        section(ui, "Team discussion", |ui| {
+            for line in lines {
+                ui.strong(line["name"].as_str().unwrap_or_default());
+                ui.label(line["comment"].as_str().unwrap_or_default());
+            }
+        });
+    }
     section(ui, "Also pitched", |ui| {
         for (n, pitch) in sheet.rows("pitches").enumerate().take(4) {
             let (Some(title), Some(idea)) = (pitch["title"].as_str(), pitch["idea"].as_str())
             else {
                 continue;
             };
-            if n == pitcher {
+            if n == pitcher || idea.is_empty() {
                 continue;
             }
             ui.horizontal_wrapped(|ui| {

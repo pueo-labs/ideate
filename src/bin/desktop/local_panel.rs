@@ -49,7 +49,7 @@ enum Order {
     Wanted(Box<Card>),
     /// The next one nobody has seen, found by looking ahead in the deck.
     Ahead(Box<Session>, Box<Filter>, BTreeSet<String>),
-    Own(String, Box<Filter>),
+    Own(String, Box<Filter>, Option<std::sync::Arc<[u8]>>),
     Say(Box<Card>, String),
     Instead(Box<Card>, usize),
 }
@@ -155,7 +155,7 @@ pub(super) struct Panel {
     port: u16,
     image_port: u16,
     read_docs: bool,
-    model: String,
+    pub(super) model: String,
     /// The language finished ideas are written in.
     pub(super) locale: String,
     /// Typing a language that is not in the list.
@@ -440,6 +440,7 @@ impl Panel {
             let table = self.table.get_or_insert_default();
             match item {
                 News::Stage(stage) => table.stage = stage,
+                News::Found("brief", Value::String(text)) => table.asked = text,
                 News::Found("study", value) => table.study = value,
                 News::Found("team", value) => table.team = value,
                 News::Found("pitches", value) => table.pitches = value,
@@ -575,7 +576,7 @@ impl Panel {
             return;
         }
         // Most ingredients lead nowhere special. That is what the bar is for.
-        if error == local::WEAK {
+        if error == local::WEAK && !matches!(order, Order::Own(..)) {
             self.failed.insert(id);
             return;
         }
@@ -598,9 +599,9 @@ impl Panel {
         self.failure = None;
         self.orders.push_back(Order::Card(card.clone().into()));
     }
-    pub(super) fn ask(&mut self, idea: &str, filter: Filter) {
+    pub(super) fn ask(&mut self, idea: &str, filter: Filter, image: Option<std::sync::Arc<[u8]>>) {
         self.orders
-            .push_back(Order::Own(idea.trim().into(), filter.into()));
+            .push_back(Order::Own(idea.trim().into(), filter.into(), image));
     }
     pub(super) fn say(&mut self, card: &Card, message: &str) {
         self.orders
@@ -709,7 +710,7 @@ impl Panel {
             let more = ahead
                 && self.ahead
                 && pantry.room_for_more(filter)
-                && (!pantry.wanted().is_empty()
+                && (pantry.wanted().iter().any(|c| !self.failed.contains(&c.id))
                     || self.dry.as_ref() != Some(&pantry::goal(filter)));
             if self.can_draw()
                 && (shown.is_some() || bare.len() >= ENOUGH_BARE || (!more && !bare.is_empty()))
@@ -719,7 +720,12 @@ impl Panel {
                 let cards = shown.iter().cloned().chain(rest).take(EASEL).collect();
                 self.paint(ctx, cards);
             } else if more {
-                if let Some(card) = pantry.wanted().first().cloned() {
+                if let Some(card) = pantry
+                    .wanted()
+                    .iter()
+                    .find(|c| !self.failed.contains(&c.id))
+                    .cloned()
+                {
                     self.learn(session);
                     self.write(ctx, Order::Wanted(card.into()));
                     return;
@@ -774,7 +780,7 @@ impl Panel {
                 _ => None,
             },
             asked: match &order {
-                Order::Own(idea, _) => idea.clone(),
+                Order::Own(idea, ..) => idea.clone(),
                 _ => String::new(),
             },
             stage: "Getting ready",
@@ -810,6 +816,7 @@ impl Panel {
             };
             let with = Refinement {
                 read_docs,
+                discuss: true,
                 writer: &writer,
                 team: &team,
                 watch: &watch,
@@ -837,7 +844,17 @@ impl Panel {
                     .upcoming(filter, |c| c.is_seed() && !taken.contains(&c.id))
                     .ok_or_else(|| DRY.to_owned())
                     .and_then(|card| local::refine(&deal(card), Refinement { bar, ..with }, stage)),
-                Order::Own(idea, filter) => {
+                Order::Own(draft, filter, image) => (|| {
+                    let combined;
+                    let idea = if let Some(image) = image {
+                        stage("Studying your picture");
+                        let description = local::describe_image(&model, port, image)?;
+                        combined = format!("{draft}\nPicture: {description}");
+                        watch("brief", &Value::String(combined.clone()));
+                        &combined
+                    } else {
+                        draft
+                    };
                     let with = Refinement {
                         asked: idea,
                         ..with
@@ -845,7 +862,7 @@ impl Panel {
                     stage("Listening");
                     local::place(idea, filter, with)
                         .and_then(|card| local::refine(&deal(card), with, stage))
-                }
+                })(),
                 Order::Say(card, message) => {
                     local::talk(&deal((**card).clone()), with, &saved, message, stage)
                 }
@@ -1301,7 +1318,7 @@ mod tests {
         assert!(!panel.on() && panel.status().contains("AI turned off"));
 
         panel.connector = |_, _| Err(Trouble::NoModels { port: 9 });
-        panel.ask("A lighthouse", Filter::default());
+        panel.ask("A lighthouse", Filter::default(), None);
         panel.connect(&ctx);
         settle(&mut panel, &ctx);
         assert_eq!(panel.trouble, Some(Trouble::NoModels { port: 9 }));
@@ -1375,7 +1392,11 @@ mod tests {
         let own = ideate::Deck::new(Filter::default(), 5).unwrap().at(0);
         let mut result = finished(&own, "Ghost Light");
         result["asked"] = json!("A lighthouse for ghosts");
-        let order = Order::Own("A lighthouse for ghosts".into(), Filter::default().into());
+        let order = Order::Own(
+            "A lighthouse for ghosts".into(),
+            Filter::default().into(),
+            None,
+        );
         written(&mut panel, order, &own, Ok(result.to_string()));
         assert_eq!(panel.finished.pop_front().unwrap(), own);
         std::fs::remove_dir_all(dir).unwrap();

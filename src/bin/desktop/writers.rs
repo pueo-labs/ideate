@@ -35,6 +35,7 @@ pub(super) enum Pose {
     Cinema,
     Facepalm,
 }
+use super::emotes;
 use Pose::*;
 
 const REACTIONS: [&str; 21] = [
@@ -390,8 +391,13 @@ impl Cast {
             ui.separator();
             ui.strong("Try a reaction");
             ui.horizontal_wrapped(|ui| {
-                for (row, name) in REACTIONS.iter().enumerate() {
-                    if ui.button(*name).clicked() {
+                for (row, name) in REACTIONS
+                    .iter()
+                    .copied()
+                    .chain(emotes::EXTRA.iter().map(|p| p.1))
+                    .enumerate()
+                {
+                    if ui.button(name).clicked() {
                         self.react(None);
                         self.preview = Some(row);
                     }
@@ -412,15 +418,28 @@ impl Cast {
         if !self.writers.iter().any(|w| w.profile.id == self.selected) {
             return;
         }
-        let now = frame(elapsed, self.event, shiny, self.preview, reduced);
-        let (rect, response) = ui.allocate_exact_size(ui.available_size(), egui::Sense::hover());
+        let now = frame(
+            elapsed,
+            self.event,
+            shiny,
+            self.preview.filter(|&n| n < REACTIONS.len()),
+            reduced,
+        );
+        let cue = self
+            .preview
+            .and_then(|n| n.checked_sub(REACTIONS.len()))
+            .map(|n| emotes::EXTRA[n].0);
+        let (rect, response) = ui.allocate_exact_size(ui.available_size(), egui::Sense::click());
         let id = self.selected.clone();
+        let now = emotes::play(&response, &id, cue, now, reduced, ui);
         self.sprite(ui, &id, now, breath(now.0, elapsed, reduced), rect);
         let writer = self.writers.iter().find(|w| w.profile.id == id).unwrap();
         response.widget_info(|| {
-            egui::WidgetInfo::labeled(egui::Role::Image, true, &writer.profile.name)
+            egui::WidgetInfo::labeled(egui::Role::Button, true, &writer.profile.name)
         });
-        response.on_hover_text(&writer.profile.focus);
+        response
+            .on_hover_cursor(egui::CursorIcon::PointingHand)
+            .on_hover_text(&writer.profile.focus);
         if self.preview.is_some() {
             ui.ctx()
                 .request_repaint_after(Duration::from_millis(8000 - elapsed));
@@ -431,15 +450,16 @@ impl Cast {
         &mut self,
         ui: &mut egui::Ui,
         id: &str,
-        pose: Pose,
+        (pose, cue): (Pose, Option<emotes::Beat>),
         late: u64,
         reduced: bool,
         rect: egui::Rect,
     ) -> egui::Response {
         let elapsed = self.start.elapsed().as_millis() as u64 + late;
         let now = frame(elapsed, None, false, Some(pose as usize), reduced);
-        self.sprite(ui, id, now, breath(now.0, elapsed, reduced), rect);
         let response = ui.interact(rect, ui.scope_id().with(id), egui::Sense::click());
+        let now = emotes::play(&response, id, cue, now, reduced, ui);
+        self.sprite(ui, id, now, breath(now.0, elapsed, reduced), rect);
         let Some(writer) = self.writers.iter().find(|w| w.profile.id == id) else {
             return response;
         };
@@ -606,7 +626,7 @@ mod tests {
     #[test]
     fn writer_files_are_data_only_and_bounded() {
         let mut cast = Cast::default();
-        assert_eq!(cast.writers.len(), 12);
+        assert_eq!(cast.writers.len(), ideate::team::cast().len());
         let root = std::env::temp_dir().join(format!("ideate-packs-{}", std::process::id()));
         std::fs::create_dir(&root).unwrap();
         let file = root.join("test.json");

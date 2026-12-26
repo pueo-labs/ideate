@@ -19,9 +19,9 @@ On 2026-12-25 four agents went through the whole round trip on Windows: find the
 
 Hermes found the skill but never connected to MCP, because its own Python packages failed to load from the long test path. Antigravity and Grok Build have not been tried. They only run on a paid account.
 
-**An agent instead of a local model.** The first screen of the app offers **Use my coding agent instead**. It copies a request to run the whole workshop on one card and leave the result with `ideate annotate`. From 0.2.0 on, such an idea goes on the shelf and the app picks it up while it is open. Ideate never overwrites or deletes it. The copy button leaves the decision to run it with you.
+**An agent instead of a local model.** Open **Settings > Agent > Copy workshop instructions**. It copies a request to run the whole workshop on one card and leave the result with `ideate annotate`. From 0.2.0 on, such an idea goes on the shelf and the app picks it up while it is open. Ideate never overwrites or deletes it. The copy button leaves the decision to run it with you.
 
-**Local launch preview.** With llama.cpp connected and background work paused, **Ask Codex for one idea** runs the installed CLI once with a temporary profile and working folder, a read-only sandbox, web search disabled and a loopback provider. Ideate accepts one JSON answer for the card it dealt and applies the usual note checks. In a Windows command-line trial, Codex CLI 0.180.0 with local Qwen4 returned a wedding planning app that passed the checks. This trial covered one synthetic card and did not exercise a subscription or any other host.
+**Local launch preview.** With llama.cpp connected and background work paused, **Settings > Agent > Ask Codex for one idea** runs the installed CLI once with a temporary profile and working folder, a read-only sandbox, web search disabled and a loopback provider. Ideate accepts one JSON answer for the card it dealt and applies the usual note checks. In a Windows command-line trial, Codex CLI 0.180.0 with local Qwen4 returned a wedding planning app that passed the checks. This trial covered one synthetic card and did not exercise a subscription or any other host.
 
 Things to know on Windows:
 

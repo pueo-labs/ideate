@@ -2,10 +2,10 @@
 use super::*;
 use ideate::team::{self, Character, SEATS, Strength};
 
-const CARD: egui::Vec2 = vec2(148., 172.);
+const CARD: egui::Vec2 = vec2(124., 172.);
 
 /// Something a coding agent can act on without knowing Ideate.
-const REQUEST: &str = "Make me a new character for the think tank in Ideate, an idea generator on this computer. Read https://github.com/pueo-labs/ideate/blob/main/skills/ideate-character/SKILL.md, or run `ideate character --name NAME --from bea --path NAME.json` to get a file to start from. Ask me who I have in mind if I did not say. Give them a background, a way of working and a taste that differ from everybody in `ideate team`, and draw them in the rows of the file. Check the file and look at the picture with `ideate character --check NAME.json --output NAME.png`, fix what looks off, then move them in with `ideate character --add NAME.json`.\n\nWho I have in mind: ";
+const REQUEST: &str = "Make me a new character for the think tank in Ideate, an idea generator on this computer. Read https://github.com/pueo-labs/ideate/blob/main/skills/ideate-character/SKILL.md, or run `ideate character --name NAME --from bea --path NAME.json` to get a file to start from. Ask me who I have in mind if I did not say. Give them a distinct perspective that fits how they look. Show how it would change a pitch. Make their approach different from everybody in `ideate team`, and draw them in the rows of the file. Check the file and look at the picture with `ideate character --check NAME.json --output NAME.png`, fix what looks off, then move them in with `ideate character --add NAME.json`.\n\nWho I have in mind: ";
 
 #[derive(Default)]
 pub(super) struct Casting {
@@ -92,9 +92,9 @@ impl Desktop {
         let sitting = self.cast.team[seat].clone();
         ui.label(headline(ui, "Who do you want on your team?", 26.));
         ui.label(if all {
-            "All twelve pitch five ideas each. The four best writers for this card take the seats."
+            "Everyone pitches five ideas. The four strongest pitches earn a seat at the table."
         } else {
-            "Pick four writers for 20 pitches, or bring everyone for 60. The same reader judges each pitch."
+            "Pick four writers for 20 pitches, or bring everyone for 85. The same reader judges each pitch."
         });
         ui.add_space(4.);
         strengths(ui, &self.cast.team);
@@ -103,7 +103,7 @@ impl Desktop {
             let names = team::PARTIES.map(|(name, ..)| name);
             center(
                 ui,
-                &[&names[..], &["All twelve", "Surprise me", "Done"]].concat(),
+                &[&names[..], &["Everyone", "Surprise me", "Done"]].concat(),
             );
             for (name, line, ids) in team::PARTIES {
                 let now = self.cast.team.iter().map(|c| c.id.as_str()).eq(ids);
@@ -113,8 +113,8 @@ impl Desktop {
                 }
             }
             if ui
-                .selectable_label(all, "All twelve")
-                .on_hover_text("60 pitches per card. Takes longer and uses more of your computer.")
+                .selectable_label(all, "Everyone")
+                .on_hover_text("85 pitches per card. Takes longer and uses more of your computer.")
                 .clicked()
             {
                 self.take_team(team::cast().to_vec());
@@ -150,7 +150,9 @@ impl Desktop {
         });
         ui.add_space(6.);
         if self.cast.team.len() > SEATS {
-            ui.weak("Pick a portrait to read their story. Choose a team above to go back to four.");
+            ui.weak(
+                "Pick a portrait to see how they think. Choose a team above to go back to four.",
+            );
         } else {
             ui.weak(format!(
                 "Pick who takes the chair of {}. Click anybody at the table to change another one.",
@@ -171,7 +173,7 @@ impl Desktop {
         for row in people.chunks(across) {
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = 8.;
-                let wide = across as f32 * (CARD.x + 8.) - 8.;
+                let wide = row.len() as f32 * (CARD.x + 8.) - 8.;
                 ui.add_space(((ui.available_width() - wide) / 2.).max(0.));
                 for who in row {
                     let at = self.cast.team.iter().position(|c| c.id == who.id);
@@ -281,7 +283,7 @@ impl Desktop {
             ui.set_min_width(ui.available_width());
             ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| {
                 ui.strong("Somebody missing?");
-                ui.label("A character is one small file with a story, a taste and a drawing. Your coding agent can make one with you.");
+                ui.label("A character is one small file with a point of view and a drawing. Your coding agent can make one with you.");
                 ui.horizontal_wrapped(|ui| {
                     if ui
                         .button("Copy a request for my agent")
@@ -376,8 +378,8 @@ mod tests {
         };
         show(&mut app, None);
         let found = show(&mut app, None);
-        // The chair of Glitch goes to Echo, who has to be below the table.
-        show(&mut app, Some(at(&found, "Echo")));
+        // The chair of Glitch goes to Pulse, who has to be below the table.
+        show(&mut app, Some(at(&found, "Pulse")));
         assert_eq!(names(&app), ["echo", "sterling", "morse", "riff"]);
         assert_eq!(app.local.team, app.cast.team);
         let found = show(&mut app, None);
@@ -389,10 +391,10 @@ mod tests {
         assert_eq!(names(&app), ["combo", "moxie", "quill", "morse"]);
         assert_eq!(writers::Cast::open(&home).team, app.cast.team);
         let found = show(&mut app, None);
-        show(&mut app, Some(at(&found, "All twelve")));
+        show(&mut app, Some(at(&found, "Everyone")));
         assert_eq!(app.local.team, team::cast());
         let found = show(&mut app, None);
-        show(&mut app, Some(at(&found, "Echo")));
+        show(&mut app, Some(at(&found, "Pulse")));
         assert_eq!(app.casting.seat, 10);
         let found = show(&mut app, None);
         show(&mut app, Some(at(&found, "The originals")));

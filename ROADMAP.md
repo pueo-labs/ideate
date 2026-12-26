@@ -28,7 +28,7 @@ A card is now raw material: what kind of thing to make, and two concepts that do
 - **Done:** twenty ideas per card, each judged alone. The judge used to favor whatever it read last. [What we measured](docs/research/workshop.md)
 - **Done:** weak ingredients are dropped, the best idea comes first, and the writers learn from what you like.
 - **Done:** the language and tools are checked against the finished design.
-- **Done:** pick four writers or let all twelve pitch and send four finalists to the table. Twelve characters with their own taste and method, ready-made teams, and [a skill for making your own](skills/ideate-character/SKILL.md).
+- **Done:** pick four writers or let everyone pitch and send four finalists to the table. Seventeen characters with their own taste and method, ready-made teams, and [a skill for making your own](skills/ideate-character/SKILL.md).
 - **Done:** redrew the eight newer characters and checked their gestures on dark and light. Glitch, Sterling, Morse and Riff keep their original drawings and reactions. See [issue 13](https://github.com/pueo-labs/ideate/issues/13).
 - **Done:** copy a handoff for a coding agent. It passes on an idea and not a spec, and asks for research, a design, docs and a plan first.
 - **Done:** we looked at [what great writers' rooms do](docs/research/writers-rooms.md) and wrote down what is still missing.
@@ -78,9 +78,13 @@ Take three cards to working prototypes and write down what the card got wrong. T
 
 Explore a native Android and iOS edition of Ideate after the desktop review loop is stable. Share the Rust generator, support offline touch review and local export, and verify accessibility and receipt parity on physical phones. The engine already compiles for both, and CI keeps it that way. Generating ideas for phones works independently of these planned interfaces.
 
-## Later, multiplayer and Hives
+## Later, multiplayer and Parties
 
-Invite another person running Ideate on the same LAN or over Tailscale. Pick a card together, suggest changes and vote on which idea to cook. With three or more people the session becomes a **Hive**. Show each vote after everyone has voted, then let the group discuss a split decision and vote again.
+Invite another person running Ideate on the same LAN or over Tailscale. Pick a card together, suggest changes and vote on which idea to cook. Two people form a **Duo**. When the third person joins, the group becomes a **Party**. Play a one-time party emote with confetti around the pot, then keep a Party badge while three or more people are connected. Show only the badge with reduced motion. Count people separately from writers and agents. Show each vote after everyone has voted, then let the group discuss a split decision and vote again.
+
+Let each person bring a local model or a coding harness such as Claude Code, Codex, Antigravity or Grok. Each person picks a writer and a model independently. Hush can question what leaves the device while Pulse tests whether the same idea would move a crowd. Show the writer, participant and model on each contribution. Send one approved brief, collect independent pitches, then let each seat answer one objection before a final revision. One person gets one vote, however many agents they bring.
+
+Run harnesses on their owners' machines. Preview the shared text and name the provider before sending. Keep credentials, source files and private research local. Set a round limit and a time limit, support Stop, and let the group continue if a harness leaves. No participant can run commands on somebody else's machine.
 
 Keep solo play offline by default. Only start listening when someone hosts a session. Let the host approve each join, share only cards people bring to the table and let each person decide what to save. Leaving ends sharing without changing anyone's collection.
 

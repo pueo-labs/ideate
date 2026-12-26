@@ -42,7 +42,7 @@ Vote on the first card. Nothing needs setting up.
 - **More like this** (M) keeps one concept and the kind of project, and swaps the other concept.
 - The **die** decides how often a third concept turns up. A d6 is steadier, a d20 is stranger.
 - **Filters** (F) narrow things down. Choose a kind, then what it's for, such as puzzle, story, productivity or music, and whether it runs on your own machine or in the cloud. You can also pin a platform, language, stack, tone or size, or pick a preset such as Games, Native apps, Cloud services or Retro games.
-- [Twelve writers](docs/writers.md) lean toward different ideas. Pick one for company in Discover. Each remembers its own die, favorites and exclusions.
+- [Seventeen writers](docs/writers.md) lean toward different ideas. Pick one for company in Discover. Each remembers its own die, favorites and exclusions.
 
 Everything stays on your computer, in Documents/Ideate for new profiles. Set `IDEATE_HOME` to move it. [How the controls work](docs/discovery.md) · [Themes](docs/themes.md)
 
@@ -72,7 +72,7 @@ The interface and decks are in English. Finished ideas can be written in 20 lang
 
 ## Let them cook
 
-The writers start by themselves when there is a model to think with. Ideate finds [Ollama](https://ollama.com) or llama.cpp on whatever port it is using, and model files you have already downloaded. It picks the best one that fits your graphics card and starts whatever it needs. If you have none, it suggests one that fits your graphics memory. If something is missing, it says what, and can copy a request for an AI assistant to sort it out with you.
+The writers try your saved model at startup unless you switched AI off. Ideate finds [Ollama](https://ollama.com) or llama.cpp on whatever port it is using, and model files you have already downloaded. It picks the best one that fits your graphics card and starts whatever it needs. If you have none, it suggests one that fits your graphics memory. If something is missing, it says what, and can copy a request for an AI assistant to sort it out with you.
 
 ![The top of a finished card. Hoard Ledger, a service that grew out of dragons and pawn shops, with a drawn screenshot](docs/screenshots/finished-idea.png)
 
@@ -80,16 +80,19 @@ The writers start by themselves when there is a model to think with. Ideate find
 - **They work ahead.** Up to 420 finished ideas wait on the shelf, best first. The team saves the last 28 spaces for new filters and pairs you pick. A hard-to-please reader looks at every idea twice, and gimmicks and things that make no sense are dropped before you see them. This keeps your graphics card busy, so there is a **Take a break** button. If the computer is busy with a game or another model when you open Ideate, they wait until there is room.
 - **Say what you are into**, or leave it empty for a bit of everything. "Rust, puzzle games, tools for small shops, no social networks" steers the writers, the reader and the choice of tools.
 - **They learn what you like.** After three likes, two of the writers and the judge go by what you kept and passed on. The other two keep surprising you. This stays on your computer.
+- **Shuffle** cycles through 1,000 combinations of 50 starters and 20 twists, each with a random ingredient from the deck. Click the overlapping squares to copy one or **Use this idea** to edit it.
+- **Watch the discussion.** After blind scoring, the finalists respond to one another. The author goes last. Their comments guide the revision and stay with the idea. The local model plays all four roles. Its research notes can contain mistakes.
+- **Personalize from public repos** under **Settings > Agent** lets your own agent suggest a team and interests using the public projects you choose. Paste its suggestion for review. Limiting ideas to a language and platform is a separate choice.
 - **Sort raw concepts** shows only the pairs. The ones you like get cooked first.
-- **Bring your own idea.** Type it on the first screen and it goes through the same workshop. On Windows, **Dictate** puts one spoken phrase into the box for you to edit. **Read pitch aloud** reads a finished pitch. Both use installed Windows speech offline.
+- **Bring your own idea.** Type in the workshop or drop a text file, Word document, Excel sheet, searchable PDF, PNG or JPEG into the box. Review the imported excerpt before sending. The box takes 1,200 bytes of text, or 800 with one picture. A local vision model describes pictures. Files are limited to 8 MB. Scanned PDFs need OCR first. On Windows, **Dictate** puts one spoken phrase into the box for you to edit. **Read pitch aloud** reads a finished pitch. Both use installed Windows speech offline.
 - **Talk to whoever pitched it.** Ask a question or say what to change. They answer, rewrite the idea and can go one step back. You can also have them build a pitch that lost.
 - **Two days later** it asks once whether you still want to build what you liked. What faded stops being an example for the writers.
-- **Pick your team.** Pick four writers for 20 pitches or **All twelve** for 60. In the larger group, the four writers with the strongest pitches take the seats around the pot. Every team is held to the same standard. Who you pick changes where the ideas go. You can also [make your own](docs/writers.md#make-your-own), by hand or with a coding agent.
+- **Pick your team.** Pick four writers for 20 pitches or **Everyone** for 85. In the larger group, the four writers with the strongest pitches take the seats around the pot. Every team is held to the same standard. Who you pick changes where the ideas go. You can also [make your own](docs/writers.md#make-your-own), by hand or with a coding agent.
 - **Copy handoff** copies a note for a coding agent: what the idea is, what to question, what to research, and how to build it in waves without spending money. **Copy brief** copies only the write-up.
 
 Pictures need a separate download of 5.2 GB, offered under the AI button. Without it you still get everything else.
 
-A card takes about a minute on an RTX 4090. Results vary, and games come out strongest. Plain rules catch filler, repair it or take it out, but they cannot tell a good idea from a bad one. Nothing a model writes has been checked by anyone.
+A card can take a minute or more on an RTX 4090. Larger teams, discussion and rewrites take longer. Results vary, and games come out strongest. Plain rules catch filler, repair it or take it out, but they cannot tell a good idea from a bad one. Nothing a model writes has been checked by anyone.
 
 Everything runs on your own computer unless you ask it to check documentation online, and it never falls back to a paid service. [Models, sizes and pictures](docs/models.md)
 
@@ -104,14 +107,14 @@ Ideate never needs a paid plan. If you already have one with Claude Code, Codex,
    codex plugin marketplace add pueo-labs/ideate && codex plugin add ideate@ideate
    ```
 
-2. In the app, click **Use my coding agent instead** and paste what it copies. Any other agent that can run commands can read the skill from the link in there.
+2. In the app, open the gear, choose **Agent**, click **Copy workshop instructions** and paste what it copies. Any other agent that can run commands can read the skill from the link in there.
 3. It deals a card, pitches as your team, checks the web if it can, and leaves the finished idea on your shelf. The app shows it within a few seconds.
 
 The pasted request uses some of your plan. The request tells the agent to make one idea at a time, buy nothing and never switch to pay-per-use. Ideate cannot enforce that, so check the limits in your plan. [What has been tried with which agent](docs/harness-adapters.md)
 
 ### Ask a local agent for one idea
 
-With a llama.cpp model connected, click **Take a break**, wait for the current job to stop, then **Ask Codex for one idea**. This preview needs the Codex CLI and a local server that supports the Responses API. It uses your filters and team methods to request one English pitch. **Stop Codex** cancels it. Ideate allows five minutes and checks the answer before saving one card. This runs separately from the twenty-pitch workshop.
+With a llama.cpp model connected, click **Take a break**, wait for the current job to stop, then open **Settings > Agent > Ask Codex for one idea**. This preview needs the Codex CLI and a local server that supports the Responses API. It uses your filters and team methods to request one English pitch. **Stop Codex** cancels it. Ideate allows five minutes and checks the answer before saving one card. This runs separately from the twenty-pitch workshop.
 
 ## Build the one you like
 

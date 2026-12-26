@@ -17,6 +17,8 @@ mod deal;
 mod mash;
 mod mix;
 mod seed;
+mod starters;
+pub use starters::Starters;
 mod weave;
 pub use mash::{Blocks, topics, topics_for};
 pub use mix::face;

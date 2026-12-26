@@ -9,7 +9,7 @@ compatibility: Needs an Ideate command line that knows `ideate team`. No image t
 
 A character is one JSON file: a person, a taste, a way of working and a small drawing made of letters. Ideate animates the drawing. The characters it comes with use the same format, so any of them can serve as an example.
 
-Four writers pitch each idea by default. In All twelve, every built-in writer pitches. **A character colors the ideas and never the quality.** What the card asks for, the research and the reader who marks each pitch are the same for everybody. So give them a point of view that could improve any project, not a subject they are limited to. A merchant can pitch an art project. They will just ask who comes back for it.
+Four writers pitch each idea by default. With Everyone, every built-in writer pitches. **A character colors the ideas and never the quality.** What the card asks for, the research and the reader who marks each pitch are the same for everybody. So give them a point of view that could improve any project, not a subject they are limited to. A merchant can pitch an art project. They will just ask who comes back for it.
 
 ## Steps
 
@@ -28,7 +28,7 @@ Four writers pitch each idea by default. In All twelve, every built-in writer pi
    `ideate character --add nova.json`
    This copies the file into their Ideate folder, so do it only when they want the character in the app. In the app, **Change the team** and **Look for new faces** show who just moved in.
 
-To pick a team for them: `ideate team --pick nova,riff,echo,sterling`, or a ready-made one such as `ideate team --pick "game night"`.
+To pick a team for them: `ideate team --pick nova,riff,pulse,sterling`, or a ready-made one such as `ideate team --pick "game night"`.
 
 ## The person
 
@@ -38,7 +38,7 @@ To pick a team for them: `ideate team --pick nova,riff,echo,sterling`, or a read
 | `name` | Up to 24 characters |
 | `role` | One or two words, such as Keeper or Trickster |
 | `focus` | What they are good for, in one line of up to 80 characters |
-| `story` | Two to four sentences. One real job, one odd thing that happened, one habit that is left of it |
+| `story` | Their perspective in one or two sentences. Say how it changes an idea and make it fit the character. Skip the biography |
 | `manner` | How they talk and think. Starts with "You". Used when somebody talks to them about an idea |
 | `taste` | What they lean toward and what bores them, whatever the project is. Starts with a verb, such as "Loves" |
 | `method` | How they get from odd ingredients to an idea. See below |

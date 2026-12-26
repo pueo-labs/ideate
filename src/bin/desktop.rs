@@ -3,8 +3,13 @@
 #[cfg(feature = "local-ai")]
 #[path = "desktop/agent_run.rs"]
 mod agent_run;
+#[cfg(feature = "local-ai")]
+#[path = "desktop/attachments.rs"]
+mod attachments;
 #[path = "desktop/dice.rs"]
 mod dice;
+#[path = "desktop/emotes.rs"]
+mod emotes;
 #[path = "desktop/idea_card.rs"]
 mod idea_card;
 #[path = "desktop/kitchen.rs"]
@@ -12,6 +17,9 @@ mod kitchen;
 #[cfg(feature = "local-ai")]
 #[path = "desktop/local_panel.rs"]
 mod local_panel;
+#[cfg(feature = "local-ai")]
+#[path = "desktop/personalize.rs"]
+mod personalize;
 #[cfg(all(windows, feature = "local-ai"))]
 #[path = "desktop/speech.rs"]
 mod speech;
@@ -505,6 +513,8 @@ struct Appearance {
     /// Somebody switched AI off, so nothing starts by itself.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     ai_off: bool,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    model: String,
     /// The writers only work when asked.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     on_break: bool,
@@ -1466,6 +1476,8 @@ enum SettingsPage {
     Look,
     Writer,
     Rolls,
+    #[cfg(feature = "local-ai")]
+    Agent,
 }
 
 struct Desktop {
@@ -1476,6 +1488,8 @@ struct Desktop {
     favorites: String,
     exclude: String,
     settings_page: SettingsPage,
+    #[cfg(feature = "local-ai")]
+    suggestion: personalize::Suggestion,
     transfer: bool,
     import_path: String,
     transfer_result: String,
@@ -1532,6 +1546,8 @@ impl Desktop {
             favorites: session.filter.favorites.clone(),
             exclude: session.filter.exclude.clone(),
             settings_page: SettingsPage::Look,
+            #[cfg(feature = "local-ai")]
+            suggestion: Default::default(),
             transfer: false,
             import_path: String::new(),
             transfer_result: String::new(),
@@ -1590,6 +1606,10 @@ impl Desktop {
             ai_off: !self.local.wanted,
             #[cfg(not(feature = "local-ai"))]
             ai_off: false,
+            #[cfg(feature = "local-ai")]
+            model: self.local.model.clone(),
+            #[cfg(not(feature = "local-ai"))]
+            model: String::new(),
             #[cfg(feature = "local-ai")]
             on_break: !self.local.ahead,
             #[cfg(not(feature = "local-ai"))]
@@ -1670,6 +1690,7 @@ impl Desktop {
         #[cfg(feature = "local-ai")]
         {
             self.local.wanted = !state.ai_off;
+            self.local.model = state.model;
             self.local.ahead = !state.on_break;
             self.local.art = !state.no_art;
             self.local.likes = state.likes.chars().take(300).collect();
@@ -1947,6 +1968,8 @@ impl Desktop {
             ui.selectable_value(&mut self.settings_page, SettingsPage::Look, "Appearance");
             ui.selectable_value(&mut self.settings_page, SettingsPage::Writer, "Writer");
             ui.selectable_value(&mut self.settings_page, SettingsPage::Rolls, "Rolls");
+            #[cfg(feature = "local-ai")]
+            ui.selectable_value(&mut self.settings_page, SettingsPage::Agent, "Agent");
         });
         ui.separator();
         egui::ScrollArea::vertical()
@@ -1955,6 +1978,8 @@ impl Desktop {
             .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysVisible)
             .show(ui, |ui| match self.settings_page {
                 SettingsPage::Look => self.look(ui),
+                #[cfg(feature = "local-ai")]
+                SettingsPage::Agent => self.agent_settings(ui),
                 SettingsPage::Writer => {
                     let old = self.cast.selected.clone();
                     self.cast
@@ -3277,6 +3302,13 @@ mod tests {
             std::fs::write(&path, r#"{"ai_off":true}"#).unwrap();
             app.restore_appearance(&ctx).unwrap();
             assert!(!app.local.wanted);
+            app.local.model = "llamacpp:my-local".into();
+            app.local.wanted = true;
+            app.appearance().store(&path).unwrap();
+            app.local.model.clear();
+            app.restore_appearance(&ctx).unwrap();
+            assert_eq!(app.local.model, "llamacpp:my-local");
+            assert!(app.local.wanted);
         }
         assert_eq!(app.appearance().mode, "System");
         assert_eq!(app.appearance().palette, "Neutral");
