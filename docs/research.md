@@ -4,6 +4,8 @@ Ideate pairs original pitches with implementation routes that have explicit cons
 
 ## Research library
 
+- [How to keep an idea intact](research/workshop-engineering.md) maps prompting, context, retries, harnesses and workflow graphs to the workshop.
+
 - [What makes an idea generator good](research/generators.md) is the research behind the current deck, and what we got wrong first.
 - [How the workshop finds a good idea](research/workshop.md) shows why the old judge picked by position, and what replaced it.
 - [What great writers' rooms do](research/writers-rooms.md) compares The Simpsons, South Park and studies of groups with our workshop, and says what we tried.

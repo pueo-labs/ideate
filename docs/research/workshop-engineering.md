@@ -1,0 +1,50 @@
+# How to keep an idea intact through a workshop
+
+[Research library](../research.md) | [Earlier experiments](workshop.md) | [Implementation](../../src/local.rs)
+
+Reviewed December 25, 2026. The test for a finished concept is whether each ingredient contributes to one coherent experience in the requested format. A person might want to use it, laugh at it, play it, share it or start a company around it. The original pair stays on the table throughout.
+
+## Five decisions
+
+| Area | What the sources suggest | What that means for Ideate |
+| --- | --- | --- |
+| Prompt | [Anthropic's prompting guide](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices) recommends separating examples from variable input and varying demonstrations. | A request for one replacement gets its own short task. The earlier prompt asked for five different approaches and at least two jokes even on a one-pitch retry. Keep examples of very different kinds of success in future trials. |
+| Context | [Context engineering](https://www.anthropic.com/research/effective-context-engineering-for-ai-agents) treats attention as scarce and suggests fetching information when needed. | Give discussion and follow-up the actual brief, the target and the pertinent evidence. For a person's own idea the underlying roll supplies a platform only. Never inject its unrelated ingredients. Bigger windows alone cannot recover missing constraints. |
+| Loop | [IBM's loop overview](https://www.ibm.com/think/topics/loop-engineering) and [Building effective agents](https://www.anthropic.com/research/building-effective-agents) put evaluation and stopping conditions inside the process. | Give the writer a concrete rejected attempt and the reason. Try one replacement per seat if the round fails. If the final case contradicts the description, allow one rewrite before dropping it. Invalid JSON and editorial repair have separate limits. Check cancellation during recovery. |
+| Harness | [OpenAI's harness engineering report](https://openai.com/index/harness-engineering/) describes putting verifiable rules in the environment. [Anthropic's evaluation guide](https://www.anthropic.com/research/demystifying-evals-for-ai-agents) distinguishes a run from its outcome. | Rust owns the card, selection, evidence checks, cancellation and storage. The model proposes meaning. An excerpt can be checked against the text, but only a reviewer can decide if it really represents an ingredient. Rechecking numbers with the same model is fallible. No invented source or guarantee. |
+| Graph | [LangGraph's graph engineering discussion](https://www.langchain.com/blog/3-years-of-graph-engineering-with-langgraph) describes explicit state and conditional transitions. | Keep the graph in Rust. Fan out independent pitches, join before judging and fan out again for independent marks. Collapse duplicate actions before voting. Only then allow a sequential discussion. Keep the author last. No extra orchestration service is required. |
+
+These are engineering choices to test. Recommendations for coding agents or a different model do not establish that a local creative workshop produces better ideas.
+
+## What runs
+
+~~~mermaid
+flowchart TD
+  A[Offline deal or personal brief] --> B[Study the subjects]
+  B --> C[Independent pitches]
+  C --> D[Collapse identical actions]
+  D --> E[Read each anonymously]
+  E -->|No usable pitch, once| C
+  E -->|Fails again or below threshold| X[Leave the idea unsaved]
+  E -->|Winner| F[Optional discussion and author response]
+  F --> G[Design and write one concept]
+  G --> H[Review the whole case]
+  H -->|One targeted rewrite| G
+  H -->|Still fails| X
+  H -->|Accept| I[Concept and optional mock image]
+  I --> J[Optional Markdown handoff]
+~~~
+
+The single local Codex request has a separate five-minute limit and uses the local provider. It does not run this full graph. An external harness using the portable skill controls its own calls. Multiplayer remains a proposal. A future Party can exchange approved pitches and objections at the joins, keeping raw files and credentials on their owners' machines. Votes belong to people.
+
+## What to measure next
+
+In the older 40-card review folder, seven opening scenes mention Tuesday and seven taglines mention a stranger or strangers. The featured ledger's worked example says 60 plus 30 percent is 84. It is 78. Those are observations about one old batch. They motivate a diversity check and a consistency check. They don't justify banning a weekday or a setting.
+
+1. Keep a fixed mix of games, retro targets, apps, tools, devices and services. Include third ingredients, narrow filters and user briefs. Record seed, index, filters, team, model, quantization, time and prompt revision. Use an isolated profile and count every attempt, including empty results.
+2. Compare two executions of the same brief. Show the ingredients, hide the writer and version, randomize sides and allow a tie or two misses. [Shi and colleagues](https://arxiv.org/abs/2406.07791) describe position effects in model judges. Reversing a sample helps detect order effects.
+3. For each ingredient, write down its contribution. A concept can supply a method, a motive, an example with specific inputs, a setting with consequences or a punchline. Check whether the result is possible in the requested format. Replay one example and reconcile quantities. Record what someone would tell a friend tomorrow.
+4. Check the whole session for repeated interactions behind different titles. [Doshi and Hauser](https://arxiv.org/abs/2312.00506) observed greater similarity across AI-assisted stories. That finding suggests a test for this deck. Exact duplicate removal alone misses paraphrases.
+5. Compare discussion on and off at equal budgets. Count a useful intervention only if it catches a specific mistake or changes a decision in the final idea. Track accepted ideas per minute, time to the first interesting line and next-day recall alongside model scores.
+
+Protocol fixtures cover duplicate proposals, disagreement, a wrong format despite high marks, a contradictory final review followed by repair, and cancellation. They test routing. A fresh blind human comparison of outputs is still outstanding.
