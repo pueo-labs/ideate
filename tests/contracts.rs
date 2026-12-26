@@ -418,27 +418,27 @@ fn stable_receipts_on_every_host() {
     for (args, expected) in [
         (
             "--seed 731 --index 400",
-            "07f9b1e07e33dd5d790cab78347f78239a94e246dcc2daf2144391fa9d8afc99",
+            "7caad62c29989fe8588e9839b7a0572f383054a96ddb6043afdb755b5fc497b9",
         ),
         (
             "--seed 18 --platform nes --index 1",
-            "1ca9eb3955166d4bb7d4b4c6c34a8b993f89070fbc45eabcce214e45847186f3",
+            "02fdac5f2a88c4e607412457365af82475da1bf0c01ca63f5c8e9b59958206f0",
         ),
         (
             "--seed 30 --platform ios,android --scope complex --prefer arcade --die d20",
-            "a180f8c4541adb56d1f5691959047fc2eb4f4435eeb0c05712070196fd073976",
+            "3bcfaf9b4dd59de259d4f5a1703a61625368411e1ae3b3fb342b9ab5e01df673",
         ),
         (
             "--seed 1 --platform amiga --index 87",
-            "a81349fdcb3be2662ccce25267a8377fa30257e45d614ec5d5b2355a94c1eade",
+            "46d4f2f99652d5b8709dc28a5196731a0cae0c3d6796a3602c7738120ffbfd8f",
         ),
         (
             "--seed 19 --language fortran",
-            "c66810233639e8ed6d42e0bf11a4fa1a1e43864450bf533e1ab3cb163b5b6220",
+            "72c4c38af0f120625ded1d23d8e941f23540ace4448acdb784e42cf3cc9f594f",
         ),
         (
             "--seed 91 --platform switch",
-            "c01bc26ce6facf2b427c87c97d528877fe22db568cbd514923a4731322869f7f",
+            "64ddd587004c63bb535b1b534258e6a81cd2abe3f998bfefdc8935fd50cf889b",
         ),
     ] {
         let card = cli(&format!("brief --format json {args}")).unwrap();

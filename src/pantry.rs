@@ -319,8 +319,16 @@ impl Pantry {
     /// What somebody has liked and passed on lately, for the people coming up with the next
     /// ones. Collection has the newest like first. Says nothing until there are a few.
     pub fn taste(&self, liked: &[Card]) -> String {
+        self.taste_excluding(liked, &BTreeSet::new())
+    }
+
+    /// Losing interest later is neutral. The pass ledger also contains saved cards.
+    pub fn taste_excluding(&self, liked: &[Card], faded: &BTreeSet<String>) -> String {
         const LATEST: usize = 6;
         let line = |id: &str| {
+            if faded.contains(id) {
+                return None;
+            }
             let notes = self.read(id)?["notes"].take();
             let (name, tagline) = (notes["name"].as_str()?, notes["tagline"].as_str()?);
             (!name.is_empty() && !tagline.is_empty()).then(|| format!("{name} ({tagline})"))
@@ -534,6 +542,14 @@ mod tests {
             pantry.pass(&card.id, &liked).unwrap();
         }
         assert_eq!(pantry.taste(&cards[..2]), "", "too early to tell");
+        let faded = BTreeSet::from([cards[3].id.clone()]);
+        let taste = pantry.taste_excluding(&cards[..4], &faded);
+        assert_eq!(
+            taste,
+            "Kept: Idea 0 (Line 0.); Idea 1 (Line 1.); Idea 2 (Line 2.)"
+        );
+        assert_eq!(pantry.taste_excluding(&cards[..3], &faded), taste);
+        assert_eq!(pantry.taste_excluding(&cards[1..4], &faded), "");
         assert_eq!(
             pantry.taste(&cards[..3]),
             "Kept: Idea 0 (Line 0.); Idea 1 (Line 1.); Idea 2 (Line 2.)\nPassed on: Idea 3 (Line 3.)"

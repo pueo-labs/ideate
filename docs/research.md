@@ -4,6 +4,7 @@ Ideate pairs original pitches with implementation routes that have explicit cons
 
 ## Research library
 
+- [Would someone switch?](research/idea-lab.md) explains the operator review, what the team remembers and how to test its judgment.
 - [How to keep an idea intact](research/workshop-engineering.md) maps prompting, context, retries, harnesses and workflow graphs to the workshop.
 
 - [What makes an idea generator good](research/generators.md) is the research behind the current deck, and what we got wrong first.

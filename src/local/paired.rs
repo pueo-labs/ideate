@@ -27,7 +27,7 @@ fn cases() -> Vec<Card> {
     filters
         .into_iter()
         .zip([5, 1, 2])
-        .map(|(f, i)| Deck::new(f, 92).unwrap().at(i))
+        .map(|(f, i)| Deck::edition_three(f, 92).unwrap().at(i))
         .collect()
 }
 
@@ -250,7 +250,7 @@ fn one_winner_reaches_both_drafts_and_failed_rounds_stay_visible() {
 
 /// Identical research and constraints, different lineups. Keep every miss.
 fn compare_teams(out: &Path, model: &str, port: u16) -> Result<(), String> {
-    let service = Deck::new(
+    let service = Deck::edition_three(
         Filter {
             kind: "service".into(),
             ..Default::default()
@@ -376,7 +376,7 @@ fn compare_teams(out: &Path, model: &str, port: u16) -> Result<(), String> {
 
 #[test]
 fn service_briefs_need_hosted_work_and_an_observable_result() {
-    let deck = Deck::new(
+    let deck = Deck::edition_three(
         Filter {
             kind: "service".into(),
             ..Default::default()

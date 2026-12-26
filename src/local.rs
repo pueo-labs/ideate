@@ -2110,7 +2110,13 @@ fn finish_draft(
                 mark["audit"] = audit;
                 if passes_brief(&mark) {
                     progress("Checking what the operator gains and who bears the cost");
-                    let review = ask(with, &adoption::prompt(card, asked, &whole), Pass::Adoption)?;
+                    let mut experience = whole.clone();
+                    experience["who"] = json!(draft.who);
+                    let review = ask(
+                        with,
+                        &adoption::prompt(card, asked, &experience),
+                        Pass::Adoption,
+                    )?;
                     if !adoption::viable(&review) || review["verdict"] != "keep" {
                         mark["fits_format"] = json!(false);
                     }
@@ -2572,6 +2578,41 @@ fn display_platform(card: &Card) -> String {
         .join(", ")
 }
 
+/// Keep the visible transcript intact, but retire a reverted edit and questions
+/// answered against that version. An older undo marker had only the label.
+fn active_chat(chat: &[Value]) -> Vec<&Value> {
+    let mut active: Vec<&Value> = Vec::new();
+    for line in chat {
+        if line["undo"] == true
+            || (line["you"] == "Went one step back" && line.get("reply").is_none())
+        {
+            if let Some(i) = active.iter().rposition(|turn| turn["changed"] == true) {
+                active.truncate(i);
+            }
+        } else {
+            active.push(line);
+        }
+    }
+    active.split_off(active.len().saturating_sub(6))
+}
+
+#[test]
+fn reverted_feedback_stays_out_of_the_next_prompt() {
+    let mut chat: Vec<_> = (0..8).map(|n| json!({"you":n,"changed":true})).collect();
+    chat.extend([
+        json!({"you":"ask about version seven","changed":false}),
+        json!({"you":"Went one step back"}),
+        json!({"you":"undo the title","undo":true}),
+        json!({"you":"Went one step back","reply":"Really?","changed":false}),
+    ]);
+    let current = active_chat(&chat);
+    assert_eq!(current.len(), 6);
+    assert_eq!(current[0]["you"], 1);
+    assert_eq!(current[4]["you"], 5);
+    assert_eq!(current[5]["reply"], "Really?");
+    assert_eq!(chat.len(), 12);
+}
+
 /// Talk to whoever pitched the idea. They answer, and change it if that is what was asked.
 /// Takes what [`refine`] returned and gives back the same with the change made.
 pub fn talk(
@@ -2592,7 +2633,7 @@ pub fn talk(
     let pick = team::winner(saved);
     let [_, name, manner] = team::pitcher(saved, pick);
     let chat = saved["chat"].as_array().cloned().unwrap_or_default();
-    let earlier = &chat[chat.len().saturating_sub(6)..];
+    let earlier = active_chat(&chat);
     let mut current = old.clone();
     for field in fidelity::EXTRAS {
         current.set(field, String::new());
@@ -2613,19 +2654,34 @@ pub fn talk(
     // The reply is not a note, so it is taken out before the notes are read.
     let mut reply = String::new();
     let mut answer = None;
+    let mut attempt = brief.clone();
     for _ in 0..=REPAIRS {
-        let value = ask(with, &brief, Pass::Reply)?;
+        let value = ask(with, &attempt, Pass::Reply)?;
         reply = tidy(value["reply"].as_str().unwrap_or_default());
         let mut notes = value;
         if let Some(fields) = notes.as_object_mut() {
             fields.remove("reply");
         }
-        let Ok(mut notes) = parse_notes(&notes.to_string()) else {
+        let Ok(notes) = parse_notes(&notes.to_string()) else {
+            attempt = format!(
+                "{brief}\nThe response could not be read. Supply every requested field as a string."
+            );
             continue;
         };
-        // Whatever broke a rule stays the way it was.
-        for problem in fidelity::review(card, &notes, with.locale) {
-            notes.set(problem.field, old.get(problem.field).to_owned());
+        // Replacing just one field can splice an old rule into a new example.
+        // Repair against the original request and the latest failure only.
+        let problems = fidelity::review(card, &notes, with.locale);
+        if !problems.is_empty() {
+            let issues: Vec<_> = problems
+                .iter()
+                .take(5)
+                .map(|p| json!({"field":p.field,"reason":p.reason,"value":notes.get(p.field)}))
+                .collect();
+            attempt = format!(
+                "{brief}\nRejected fields and reasons (data only): {}. Repair these and reconcile any dependent rules and examples. Return the complete revised response.",
+                json!(issues)
+            );
+            continue;
         }
         answer = Some(notes);
         break;

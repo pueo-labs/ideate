@@ -82,6 +82,8 @@ pub(super) struct Table {
     pub stage: &'static str,
     pub study: Value,
     pub pitches: Value,
+    /// Follow this writer through reseating, only for the current workshop.
+    pub pinned: Option<String>,
     pub verdict: Value,
     /// Who is at it, as the workshop writes it down.
     pub team: Value,
@@ -447,7 +449,13 @@ impl Panel {
                 News::Stage(stage) => table.stage = stage,
                 News::Found("brief", Value::String(text)) => table.asked = text,
                 News::Found("study", value) => table.study = value,
-                News::Found("team", value) => table.team = value,
+                News::Found("team", value) => {
+                    if table.team != value {
+                        // The full cast has narrowed to finalists. Their pitches follow separately.
+                        table.pitches = Value::Null;
+                    }
+                    table.team = value;
+                }
                 News::Found("pitches", value) => table.pitches = value,
                 News::Found(_, value) => table.verdict = value,
                 News::Dealt(card) => table.card = Some(*card),
@@ -657,7 +665,7 @@ impl Panel {
             saved[key] = value.clone();
         }
         if let Some(chat) = saved["chat"].as_array_mut() {
-            chat.push(json!({"you":"Went one step back"}));
+            chat.push(json!({"you":"Went one step back","undo":true}));
         }
         pantry.put(card, &saved)?;
         pantry.redraw(&card.id);
@@ -777,12 +785,7 @@ impl Panel {
     /// What somebody liked, without what they went off a few days later.
     fn learn(&mut self, session: &Session) {
         let Some(pantry) = &self.pantry else { return };
-        let liked = session.saved.iter();
-        let liked: Vec<_> = liked
-            .filter(|c| !self.faded.contains(&c.id))
-            .cloned()
-            .collect();
-        self.taste = pantry.taste(&liked);
+        self.taste = pantry.taste_excluding(&session.saved, &self.faded);
     }
     fn write(&mut self, ctx: &egui::Context, order: Order) {
         let tx = self.desk();

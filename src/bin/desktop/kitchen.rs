@@ -42,10 +42,11 @@ pub(super) struct Kitchen {
     #[cfg(feature = "local-ai")]
     last: Option<(String, super::attachments::Attachment)>,
 
+    /// A tap on the idle pot starts a short wave, independent of the generator.
+    wave: Option<f64>,
     /// Is this the screen somebody sees?
     pub open: bool,
     /// Show what is on the table so far.
-    #[cfg_attr(not(feature = "local-ai"), expect(dead_code))]
     pub peek: bool,
     /// Going through raw cards. The one on top.
     pub sorting: bool,
@@ -335,17 +336,60 @@ impl Desktop {
             ui.allocate_exact_size(vec2(ui.available_width(), size.y), egui::Sense::hover());
         let left = area.center().x - STAGE * unit / 2.;
         let floor = area.top() + head;
+        let now = ui.input(|i| i.time);
+        #[cfg(feature = "local-ai")]
+        let active = self.table().is_some() && !self.casting.open;
+        #[cfg(not(feature = "local-ai"))]
+        let active = false;
+        let middle = egui::pos2(area.center().x, floor + 40. * unit);
+        let bowl =
+            egui::Rect::from_center_size(middle + vec2(0., 6.) * unit, vec2(60., 54.) * unit);
+        let action = if active {
+            if self.kitchen.peek {
+                "Hide the table"
+            } else {
+                "See what the team has so far"
+            }
+        } else {
+            "Start a wave"
+        };
+        let stir = ui
+            .interact(bowl, ui.scope_id().with("stir"), egui::Sense::click())
+            .on_hover_cursor(egui::CursorIcon::PointingHand)
+            .on_hover_text(action);
+        stir.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, action));
+        if stir.has_focus() {
+            ui.painter().rect_stroke(
+                bowl,
+                6.,
+                egui::Stroke::new(2., ui.visuals().hyperlink_color),
+                egui::StrokeKind::Inside,
+            );
+        }
+        if stir.clicked() {
+            if active {
+                self.kitchen.peek = !self.kitchen.peek;
+            } else {
+                self.kitchen.wave = Some(now);
+                ui.ctx()
+                    .request_repaint_after(std::time::Duration::from_secs(3));
+            }
+        }
+        let wave = self
+            .kitchen
+            .wave
+            .map(|start| now - start)
+            .filter(|t| !active && (0.0..3.0).contains(t));
         // The pot goes behind them, so nobody loses an elbow.
         pot(
             ui,
             egui::pos2(area.center().x, floor + 40. * unit),
             unit,
             // They are writers first. The fire is for the pitch that wins.
-            winner.is_some(),
+            winner.is_some() || wave.is_some() || stir.hovered(),
             time,
         );
         if lull == Lull::Waiting && stage.is_none() {
-            let middle = egui::pos2(area.center().x, floor + 40. * unit);
             cobweb(ui, middle, unit, time);
         }
         for (n, word) in soup.iter().enumerate() {
@@ -378,11 +422,19 @@ impl Desktop {
                     topic.push_str(&format!(" {}", t.pitches[i]["idea"]));
                 }
             }
-            topic.push_str(&format!(" {}", self.kitchen.idea));
+            if table.is_none() && raw.is_none() {
+                let visible = if self.kitchen.idea.is_empty()
+                    && self.kitchen.attachment.picture().is_none()
+                {
+                    self.kitchen.starters.text()
+                } else {
+                    &self.kitchen.idea
+                };
+                topic.push(' ');
+                topic.push_str(visible);
+            }
             (
-                table
-                    .and_then(|t| t.verdict["discussion"].as_array()?.last()?["seat"].as_u64())
-                    .map(|n| n as usize),
+                table.and_then(|t| voice(t, live_tick(ui, self.reduced_motion))),
                 self.casting.open,
             )
         };
@@ -395,10 +447,14 @@ impl Desktop {
         let offset = if self.casting.open {
             (self.casting.seat / 4 * 4).min(team.len().saturating_sub(4))
         } else {
-            (seconds / 5) as usize * 4 % team.len()
+            speaker.filter(|&seat| seat < team.len()).map_or_else(
+                || (seconds / 6) as usize * 4 % team.len(),
+                |seat| (seat / 4 * 4).min(team.len().saturating_sub(4)),
+            )
         };
         #[cfg(not(feature = "local-ai"))]
         let offset = 0;
+        let count = team.len();
         for (n, [id, name, _]) in team.into_iter().cycle().skip(offset).take(4).enumerate() {
             let x = SEAT * n as f32 + if n > 1 { STAGE - 4. * SEAT } else { 0. };
             let rect = egui::Rect::from_min_size(
@@ -406,11 +462,12 @@ impl Desktop {
                 vec2(96., 76.) * unit,
             );
             use emotes::Beat::*;
-            let speaking = speaker == Some(n) && stage.is_some_and(|s| s.contains("Comparing"));
+            let seat = (offset + n) % count;
+            let speaking = speaker == Some(seat);
             let pose = if speaking {
                 Pose::Pitch
             } else {
-                pose(stage, lull, n, winner, seconds)
+                pose(stage, lull, seat, winner, seconds)
             };
             let interests = self
                 .cast
@@ -418,9 +475,15 @@ impl Desktop {
                 .find(&id)
                 .map_or("", |p| p.interests.as_str());
             let likes = !casting && emotes::likes(&id, interests, &topic);
-            let cue = if casting || speaking {
+            let cue = if let Some(age) = wave {
+                if self.reduced_motion || age >= n as f64 * 0.23 {
+                    Some(Encore)
+                } else {
+                    None
+                }
+            } else if casting || speaking {
                 None
-            } else if winner == Some(n) {
+            } else if winner == Some(seat) {
                 Some(Drop)
             } else if likes {
                 Some(match id.as_str() {
@@ -432,7 +495,9 @@ impl Desktop {
                 })
             } else if n == (seconds / 4) as usize % 4 {
                 match stage {
-                    Some(s) if s.contains("Scoring") => Some(Math),
+                    Some(s) if s.contains("Scoring") || s.contains("Checking") => Some(Math),
+                    Some(s) if s.contains("Testing") => Some(Blink),
+                    Some(s) if s.contains("Revising") => Some(Fine),
                     Some(s) if s.contains("Comparing") => Some(Blink),
                     Some(s) if s.contains("Repair") => Some(Fine),
                     Some(s) if s.contains("pitching") => Some(Buffer),
@@ -459,12 +524,25 @@ impl Desktop {
             if response.clicked() {
                 #[cfg(feature = "local-ai")]
                 if self.casting.open {
-                    self.casting.seat = offset + n;
+                    self.casting.seat = seat;
+                } else if active
+                    && let Some(table) = self.local.table.as_mut()
+                    && has_pitch(table, seat)
+                {
+                    table.pinned = (table.pinned.as_deref() != Some(id.as_str())).then_some(id);
                 }
             }
-            let won = winner == Some(n) || chosen || speaking || likes;
+            let won = winner == Some(seat) || chosen || speaking || likes;
             let accent = ui.visuals().hyperlink_color;
             let (ink, faint) = (ui.visuals().text_color(), ui.visuals().weak_text_color());
+            if speaking {
+                let tip = rect.center_top() - vec2(0., 2.);
+                ui.painter().add(egui::Shape::convex_polygon(
+                    vec![tip, tip + vec2(-6., -7.), tip + vec2(6., -7.)],
+                    accent,
+                    egui::Stroke::NONE,
+                ));
+            }
             let under = rect.center_bottom();
             ui.painter().text(
                 under + vec2(0., 3.),
@@ -629,8 +707,11 @@ impl Desktop {
             ui.label(RichText::new(line).size(16.));
         }
         ui.add_space(6.);
-        if let Some(table) = self.table() {
-            live(ui, table, self.reduced_motion);
+        if let Some(table) = self.table()
+            && live(ui, table, self.reduced_motion)
+            && let Some(table) = self.local.table.as_mut()
+        {
+            table.pinned = None;
         }
         if on {
             self.kitchen_buttons(ui, stocked, waiting, room);
@@ -932,39 +1013,82 @@ impl Desktop {
     }
 }
 
-/// Show an actual result as soon as the worker reports one.
 #[cfg(feature = "local-ai")]
-fn live(ui: &mut Ui, table: &local_panel::Table, still: bool) {
-    let lines = &table.verdict["discussion"];
-    if let Some(turn) = lines.as_array().and_then(|v| v.last()) {
+fn live_tick(ui: &Ui, still: bool) -> usize {
+    if still || ui.ctx().options(|o| o.screen_reader) {
+        0
+    } else {
+        ui.input(|i| i.time as usize) / 6
+    }
+}
+
+#[cfg(feature = "local-ai")]
+fn has_pitch(table: &local_panel::Table, seat: usize) -> bool {
+    table.pitches[seat]["idea"]
+        .as_str()
+        .is_some_and(|s| !s.trim().is_empty())
+}
+
+#[cfg(feature = "local-ai")]
+fn pinned(table: &local_panel::Table) -> Option<usize> {
+    let id = table.pinned.as_deref()?;
+    (0..table.pitches.as_array()?.len())
+        .find(|&n| has_pitch(table, n) && ideate::team::chair(&table.team, n)[0] == id)
+}
+
+/// Both the stage and the live transcript follow the same person.
+#[cfg(feature = "local-ai")]
+fn voice(table: &local_panel::Table, tick: usize) -> Option<usize> {
+    if let Some(n) = pinned(table) {
+        return Some(n);
+    }
+    if let Some(turn) = table.verdict["discussion"]
+        .as_array()
+        .and_then(|v| v.last())
+    {
+        return turn["seat"].as_u64().map(|n| n as usize);
+    }
+    if table.verdict["why"].is_string() {
+        return None;
+    }
+    let pitches = table.pitches.as_array()?;
+    let speakers: Vec<_> = (0..pitches.len())
+        .filter(|&n| has_pitch(table, n))
+        .collect();
+    (!speakers.is_empty()).then(|| speakers[tick % speakers.len()])
+}
+
+/// Show an actual result as soon as the worker reports one. True resumes live updates.
+#[cfg(feature = "local-ai")]
+fn live(ui: &mut Ui, table: &local_panel::Table, still: bool) -> bool {
+    let lines = table.verdict["discussion"].as_array();
+    let pin = pinned(table);
+    let pitch = |ui: &mut Ui, n: usize| {
+        let entry = &table.pitches[n];
+        ui.strong(format!(
+            "{} · {}",
+            ideate::team::chair(&table.team, n)[1],
+            entry["title"].as_str().unwrap_or_default()
+        ));
+        ui.label(entry["idea"].as_str().unwrap_or_default());
+    };
+    if let Some(n) = pin {
+        pitch(ui, n);
+        if let Some(turn) = lines.and_then(|v| {
+            v.iter()
+                .rev()
+                .find(|line| line["seat"].as_u64() == Some(n as u64))
+        }) {
+            ui.weak(turn["comment"].as_str().unwrap_or_default());
+        }
+        return ui.button("Resume live").clicked();
+    } else if let Some(turn) = lines.and_then(|v| v.last()) {
         ui.strong(turn["name"].as_str().unwrap_or_default());
         ui.label(turn["comment"].as_str().unwrap_or_default());
     } else if let Some(reason) = table.verdict["why"].as_str() {
         ui.label(reason);
-    } else if let Some(pitches) = table.pitches.as_array().filter(|p| {
-        p.iter()
-            .any(|p| p["idea"].as_str().is_some_and(|s| !s.is_empty()))
-    }) {
-        let first = if still {
-            0
-        } else {
-            ui.input(|i| i.time as usize) / 6 % pitches.len()
-        };
-        if let Some((n, pitch)) = pitches
-            .iter()
-            .enumerate()
-            .cycle()
-            .skip(first)
-            .take(pitches.len())
-            .find(|(_, p)| p["idea"].as_str().is_some_and(|s| !s.is_empty()))
-        {
-            ui.strong(format!(
-                "{} · {}",
-                ideate::team::chair(&table.team, n)[1],
-                pitch["title"].as_str().unwrap_or_default()
-            ));
-            ui.label(pitch["idea"].as_str().unwrap_or_default());
-        }
+    } else if let Some(n) = voice(table, live_tick(ui, still)) {
+        pitch(ui, n);
     } else if let Some(facts) = table.study.as_array().filter(|v| !v.is_empty()) {
         let n = if still || ui.ctx().options(|o| o.screen_reader) {
             0
@@ -977,6 +1101,7 @@ fn live(ui: &mut Ui, table: &local_panel::Table, still: bool) {
     } else if !table.asked.is_empty() {
         ui.label(&table.asked);
     }
+    false
 }
 
 /// The same view under a raw card while it is being worked on.
@@ -992,14 +1117,7 @@ pub(super) fn on_table(ui: &mut Ui, table: &local_panel::Table) {
         ui.strong(text("concept"));
         ui.label(text("surprises"));
     }
-    for (n, pitch) in table
-        .pitches
-        .as_array()
-        .into_iter()
-        .flatten()
-        .enumerate()
-        .take(4)
-    {
+    for (n, pitch) in table.pitches.as_array().into_iter().flatten().enumerate() {
         let text = |key: &str| pitch[key].as_str().unwrap_or_default();
         if text("idea").is_empty() {
             continue;
@@ -1026,6 +1144,29 @@ pub(super) fn on_table(ui: &mut Ui, table: &local_panel::Table) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(feature = "local-ai")]
+    #[test]
+    fn speaker_follows_the_pitch_and_a_pin_follows_the_writer() {
+        use serde_json::json;
+        let mut t = local_panel::Table::default();
+        assert_eq!(voice(&t, 0), None);
+        t.team = json!([{"id":"a"},{"id":"b"},{"id":"c"},{"id":"d"},{"id":"e"}]);
+        t.pitches = json!([{"idea":"First"},null,null,null,{"idea":"Last"}]);
+        assert_eq!(voice(&t, 0), Some(0));
+        assert_eq!(voice(&t, 1), Some(4));
+        t.verdict = json!({"why":"works","discussion":[{"seat":0,"comment":"One doubt"}]});
+        assert_eq!(voice(&t, 1), Some(0));
+        t.pinned = Some("e".into());
+        assert_eq!(voice(&t, 0), Some(4));
+        t.team = json!([{"id":"a"},{"id":"e"},{"id":"b"},{"id":"c"}]);
+        t.pitches = json!([null,{"idea":"Last"},null,null]);
+        assert_eq!(voice(&t, 0), Some(1));
+        t.pitches = serde_json::Value::Null;
+        assert_eq!(voice(&t, 0), Some(0));
+        t.verdict = json!({"why":"works"});
+        assert_eq!(voice(&t, 0), None);
+    }
 
     #[test]
     fn everybody_has_something_to_do_at_every_stage() {

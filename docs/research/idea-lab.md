@@ -1,0 +1,44 @@
+# Would someone switch to this service?
+
+[Research library](../research.md) | [Workshop experiments](workshop-engineering.md) | [Harness trials](../harness-adapters.md)
+
+Suppose a clinic has a cancellation. A receptionist usually calls down a list. Offering the slot to willing patients could save calls. Automatically moving another patient's appointment could cost them a day's wages. The distinction turns on who can say yes and what happens when someone declines.
+
+## What Ideate does today
+
+The [local workshop](../../src/local.rs) sends up to eight qualifying service pitches per round to an [operator review](../../src/local/adoption.rs). Each writer's best candidate gets priority over second choices. The model sees the brief, platform, operator, action, rules and example. It gets neither the author's name nor the first reader's marks.
+
+The reviewer must identify the current workaround, a decision that improves and who bears the cost of an error. A repair needs a specific change. A keep outranks a repair. The workshop checks the finished service again because a rewrite can introduce a new permission or cost. It allows one corrective rewrite, then drops a draft that still fails. A keep is a prediction about a pilot.
+
+The desktop tracks two different kinds of feedback.
+
+- [Interest](../../src/later.rs) starts with a like. After 48 hours the oldest eligible like can come up again. The tally separates raw cards from finished ideas at answer time. A negative answer removes that card from both lists of [taste examples](../../src/pantry.rs). Writers get examples only after three usable likes, with at most six kept and six passed over.
+- [Editing](../../src/local.rs) preserves the visible conversation. Undo removes the reverted change and subsequent questions about that version from the next prompt. Up to six active turns remain.
+
+## Engineering proposals
+
+| Published practice | Experiment for Ideate |
+| --- | --- |
+| [Pi reconstructs the active branch](https://docs.earendil.com/pi/latest/how-pi-works). Its [event stream](https://docs.earendil.com/pi/latest/json) distinguishes a finished attempt from a settled run. | Give each revision a parent ID. Replay two undos and a different edit after reopening. Check the prompt against the restored branch and count one terminal outcome across retries. |
+| [Hermes snapshots a bounded memory at session start](https://hermesagent.com/docs/user-guide/features/memory) and searches older sessions separately. | Pin the selected example IDs for one workshop. Apply new answers on the next deal. Check that a mid-round change cannot give competing drafts different feedback. |
+| [Zep's temporal graph](https://arxiv.org/html/2501.13956v1) links facts to source episodes and separates when a fact held from when the system learned it. | Link local feedback to the exact card revision with event and recording times. Replay a Monday like and a Wednesday decline recorded Thursday. Wednesday's run still sees the like. Thursday's sees neither a like nor a pass. |
+| [Context engineering](https://www.anthropic.com/research/effective-context-engineering-for-ai-agents) describes fetching details on demand. [Evaluator loops](https://www.anthropic.com/research/building-effective-agents) work best with clear criteria and measurable gains. | Test a shorter repair prompt carrying the brief, failed step and relevant rule. Recheck the whole example afterward. Count fixes that preserved both ingredients and new errors introduced by the edit. |
+
+## Proposed evaluation
+
+1. Freeze a set of unseen briefs, studies and candidate pitches. Compare the current review with one change at a time. The existing [team replay](../../src/local/paired.rs) reuses studies and generates fresh pitches, so it cannot isolate a reviewer change on its own.
+2. Change only how the clinic fills a slot. Expect a keep if the patient accepts an offer, a repair if acceptance is required but the patient has no way to reply, and a rejection if the clinic forces a move. Inspect false rejections as well as harmful approvals.
+3. Follow [agent evaluation guidance](https://www.anthropic.com/research/demystifying-evals-for-ai-agents) with repeated trials and human review of outcomes. Hold model, team and budget fixed. Randomize sides, hide versions and allow ties or two misses. Report useful drafts per attempted brief, including empty rounds, plus calls and elapsed time.
+4. Measure likes per card shown, follow-up answers per card due and renewed interest per answer. Leave silence unknown. Evidence of adoption would require observing a consenting clinic use the service again. Compare calls per filled slot and unwanted moves with its previous process.
+
+## Local calibration on December 26
+
+We replayed 21 saved cases against the same local Qwen4 35B A3B BF16 server. Six initial finalists, six alternatives, three finished drafts with known problems and six editorial examples gave us both weak and promising cases. The service reviewer saw each in isolation. The team did not regenerate the proposals.
+
+| Review | Keep | Repair | Reject |
+| --- | ---: | ---: | ---: |
+| Ask for the smallest improvement | 5 | 16 | 0 |
+| Require a concrete blocker before asking for a repair | 10 | 11 | 0 |
+| Also supply the finished audience and omit absent fields | 15 | 5 | 1 |
+
+The second reader sometimes treated a null operator field as evidence that a pitch lacked an operator. With the corrected context, all six editorial examples received a keep. Two flawed finished drafts did too. The reader accepted an involuntary keyboard pause and overlooked a conflicting runtime. Language and example checks operate separately. The operator review alone is insufficient. Each configuration had one pass, the cases informed the changes, and the editorial examples are judgments. These results describe prompt behavior on this set and cannot establish an improvement on new ideas.

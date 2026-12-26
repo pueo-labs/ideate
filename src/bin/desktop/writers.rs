@@ -210,7 +210,8 @@ fn frame(
             _ => 1400,
         };
         if time < duration {
-            return animated(pose as usize, time);
+            let (row, col, wait) = animated(pose as usize, time);
+            return (row, col, wait.min(duration - time));
         }
         time -= duration;
     }
@@ -251,6 +252,14 @@ pub(super) fn dock(area: egui::Rect) -> egui::Rect {
         .max(0.);
     let size = egui::vec2(width, width * 76. / 96.);
     egui::Rect::from_min_size(area.right_bottom() - size, size)
+}
+
+// The stage overlaps adjacent 96-pixel frames by 12 pixels. Give each writer
+// their own seat and the name printed underneath, keeping the art full size.
+fn seat(rect: egui::Rect) -> egui::Rect {
+    let mut hit = rect.shrink2(egui::vec2(rect.width() / 16., 0.));
+    hit.max.y += 20.;
+    hit
 }
 
 impl Cast {
@@ -454,13 +463,17 @@ impl Cast {
             self.preview.filter(|&n| n < REACTIONS.len()),
             reduced,
         );
-        let cue = self
-            .preview
-            .and_then(|n| n.checked_sub(REACTIONS.len()))
-            .map(|n| emotes::EXTRA[n].0);
         let (rect, response) = ui.allocate_exact_size(ui.available_size(), egui::Sense::click());
         let id = self.selected.clone();
-        let now = emotes::play(&response, &id, cue, now, reduced, ui);
+        // The studio has its own clock. A repeated selection restarts at zero
+        // and a cut to another pose takes effect immediately.
+        let now = match self.preview {
+            Some(n) if n >= REACTIONS.len() => emotes::EXTRA[n - REACTIONS.len()]
+                .0
+                .paint(ui, rect, elapsed, reduced),
+            Some(_) => now,
+            None => emotes::play(&response, rect, &id, None, now, reduced, ui),
+        };
         self.sprite(ui, &id, now, breath(now.0, elapsed, reduced), rect);
         let writer = self.writers.iter().find(|w| w.profile.id == id).unwrap();
         response.widget_info(|| {
@@ -486,9 +499,18 @@ impl Cast {
     ) -> egui::Response {
         let elapsed = self.start.elapsed().as_millis() as u64 + late;
         let now = frame(elapsed, None, false, Some(pose as usize), reduced);
-        let response = ui.interact(rect, ui.scope_id().with(id), egui::Sense::click());
-        let now = emotes::play(&response, id, cue, now, reduced, ui);
+        let hit = seat(rect);
+        let response = ui.interact(hit, ui.scope_id().with(id), egui::Sense::click());
+        let now = emotes::play(&response, rect, id, cue, now, reduced, ui);
         self.sprite(ui, id, now, breath(now.0, elapsed, reduced), rect);
+        if response.has_focus() {
+            ui.painter().rect_stroke(
+                hit,
+                4,
+                egui::Stroke::new(2., ui.visuals().selection.stroke.color),
+                egui::StrokeKind::Inside,
+            );
+        }
         let Some(writer) = self.writers.iter().find(|w| w.profile.id == id) else {
             return response;
         };
@@ -580,6 +602,27 @@ impl Cast {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn seats_meet_at_their_edges_and_include_the_name() {
+        for scale in [0.5, 1., 2.] {
+            let rect = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(96., 76.) * scale);
+            let first = seat(rect);
+            let next = seat(rect.translate(egui::vec2(84. * scale, 0.)));
+            assert_eq!(first.right(), next.left());
+            assert_eq!(first.top(), rect.top());
+            assert_eq!(first.bottom(), rect.bottom() + 20.);
+        }
+    }
+
+    #[test]
+    fn facepalm_repaints_at_the_cut_even_between_frames() {
+        assert_eq!(frame(3690, Some(Facepalm), false, None, false).2, 10);
+        assert_eq!(
+            frame(3700, Some(Facepalm), false, None, false).0,
+            Idle as usize
+        );
+    }
+
     #[test]
     fn every_pose_keeps_moving_and_milestones_play_once() {
         for row in 0..REACTIONS.len() {

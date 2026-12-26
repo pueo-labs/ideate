@@ -31,12 +31,24 @@ pub enum Strength {
 }
 impl Strength {
     pub const ALL: [(Self, &str, &str); 6] = [
-        (Self::Surprise, "Surprise", "Turns nobody saw coming"),
-        (Self::Use, "Use", "Worth switching to"),
-        (Self::Play, "Play", "Fun from the first minute"),
-        (Self::Craft, "Craft", "Few parts that fit well"),
-        (Self::People, "People", "Feeling and company"),
-        (Self::Lasting, "Lasting", "A reason to come back"),
+        (
+            Self::Surprise,
+            "Surprise",
+            "Give a familiar action an unexpected payoff.",
+        ),
+        (Self::Use, "Use", "Show which workaround someone can drop."),
+        (Self::Play, "Play", "Make the first move fun to try."),
+        (Self::Craft, "Craft", "Let one part do two jobs."),
+        (
+            Self::People,
+            "People",
+            "Show who else feels the effect of a choice.",
+        ),
+        (
+            Self::Lasting,
+            "Lasting",
+            "Give someone a reason to return tomorrow.",
+        ),
     ];
 }
 
@@ -224,12 +236,12 @@ pub const PARTIES: [(&str, &str, [&str; SEATS]); 8] = [
     (
         "Art house",
         "Make a change in what someone sees or hears alter what they can do next.",
-        ["riff", "echo", "fathom", "moxie"],
+        ["riff", "echo", "fathom", "hem"],
     ),
     (
         "Odd jobs",
         "Turn waste or a physical limit into a useful resource. Show what happens under pressure.",
-        ["scraps", "glitch", "quill", "fathom"],
+        ["scraps", "flint", "quill", "fathom"],
     ),
     (
         "Public good",
@@ -259,18 +271,21 @@ pub fn direction(team: &[Character]) -> String {
         return "Explore competing interpretations. Keep the four strongest distinct pitches."
             .into();
     }
-    let counts = balance(team);
-    let shared = Strength::ALL
-        .iter()
-        .zip(counts)
+    // Lead with the widest agreement. Ties keep the order on the team screen.
+    let mut shared = Strength::ALL
+        .into_iter()
+        .zip(balance(team))
         .filter(|(_, n)| *n >= 2)
-        .map(|((_, _, meaning), _)| *meaning)
         .collect::<Vec<_>>();
     if shared.is_empty() {
-        "Give each writer a different way to make the ingredients interact.".into()
-    } else {
-        format!("Look for these shared priorities. {}.", shared.join(". "))
+        return "Give each writer a different way to make the ingredients interact.".into();
     }
+    shared.sort_by_key(|(_, n)| std::cmp::Reverse(*n));
+    shared
+        .into_iter()
+        .map(|((_, _, action), _)| action)
+        .collect::<Vec<_>>()
+        .join(" ")
 }
 
 /// Name a specific tradeoff for this lineup without assigning it a power score.
@@ -612,15 +627,19 @@ mod tests {
         let roster = Roster::default();
         assert!(balance(originals()).iter().all(|n| (1..=2).contains(n)));
         assert!(balance(cast()).iter().all(|n| (5..=6).contains(n)));
-        assert!(cast().iter().all(|c| {
-            PARTIES
+        for writer in cast() {
+            let seats = PARTIES
                 .iter()
-                .any(|(_, _, ids)| ids.contains(&c.id.as_str()))
-        }));
+                .filter(|(_, _, ids)| ids.contains(&writer.id.as_str()))
+                .count();
+            assert!((1..=2).contains(&seats), "{}", writer.name);
+        }
         let mut directions = std::collections::BTreeSet::new();
+        let mut profiles = std::collections::BTreeSet::new();
         for (name, _, team) in PARTIES {
             let team = roster.pick(&team.join(",")).expect(name);
             // No ready-made team is only good for one thing.
+            assert!(profiles.insert(balance(&team)), "{name}");
             assert!(directions.insert(direction(&team)));
             let mut swapped = team.clone();
             swapped.reverse();
@@ -629,6 +648,63 @@ mod tests {
             assert!(covered >= 4, "{name}");
             assert_eq!(blind_spot(&team).is_empty(), covered == 6);
         }
+    }
+
+    #[test]
+    fn every_pair_of_strengths_has_a_writer() {
+        for (i, (a, ..)) in Strength::ALL.into_iter().enumerate() {
+            for &(b, ..) in &Strength::ALL[i + 1..] {
+                assert!(
+                    cast().iter().any(|writer| {
+                        writer.strengths.contains(&a) && writer.strengths.contains(&b)
+                    }),
+                    "Nobody combines {a:?} and {b:?}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn the_originals_cover_every_category_and_each_writer_has_a_distinct_mix() {
+        use std::collections::{BTreeMap, BTreeSet};
+
+        let mut mixes = BTreeSet::new();
+        let mut counts = BTreeMap::new();
+        for writer in cast() {
+            let mix: BTreeSet<_> = writer.prefer.split(',').map(str::trim).collect();
+            for &category in &mix {
+                *counts.entry(category).or_insert(0) += 1;
+            }
+            assert!(mixes.insert(mix), "{}", writer.name);
+        }
+        assert_eq!(counts.len(), 10);
+        for (category, count) in counts {
+            assert!((3..=4).contains(&count), "{category} has {count} writers");
+            assert!(
+                originals()
+                    .iter()
+                    .any(|writer| writer.prefer.split(',').any(|s| s.trim() == category)),
+                "Missing {category} in the starter team"
+            );
+        }
+    }
+
+    #[test]
+    fn custom_teams_lead_with_the_strongest_shared_perspective() {
+        let mut team = Roster::default().pick("echo,bea,riff,moxie").unwrap();
+        // Three care about people, two about surprise and two about play.
+        let expected = [Strength::People, Strength::Surprise, Strength::Play]
+            .map(|strength| {
+                Strength::ALL
+                    .into_iter()
+                    .find(|s| s.0 == strength)
+                    .unwrap()
+                    .2
+            })
+            .join(" ");
+        assert_eq!(direction(&team), expected);
+        team.reverse();
+        assert_eq!(direction(&team), expected);
     }
 
     #[test]

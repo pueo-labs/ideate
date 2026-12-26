@@ -12,7 +12,8 @@ Reviewed December 23, 2026. Built into the binary with no runtime lookup.
 | [rust.json](rust.json) | 25 | Rust UI, terminal, game, simulation, service and hardware routes |
 | [platforms.json](platforms.json) | 16 | Desktop, CLI, web, self-hosted and managed services |
 | [retro.json](retro.json) | 20 | Additional consoles, handhelds and computers for small homebrew games |
-| [decks/3](decks/3) | 1 | The current deck. 304 concepts in 19 worlds |
+| [decks/4](decks/4) | 208 | The current deck adds 16 worlds to edition 3, bringing the total to 512 concepts in 35 worlds |
+| [decks/3](decks/3) | 304 | The original 19 worlds, kept in order for replay |
 | [decks/2](decks/2) | 5 | Now decides which kinds of project suit a filter. Its own cards still open. 211 forms, 228 themes, 320 rules, 50 limits and 56 questions about 14 core subjects |
 | [decks/1](decks/1) | 10 | An older deck, kept so saved cards still open |
 | [mixes](mixes) | 10 | An older deck, kept so saved cards still open |
@@ -43,9 +44,13 @@ Take **Pickpockets × old photographs, a mobile app.**
 
 No model is involved, and the card adds no premise of its own. Working out what the concepts have to do with each other is the part worth doing yourself, or with the workshop.
 
+Edition 4 offers 278 plain concepts and 234 odd ones. After excluding pairs from the same world or from neighboring worlds, 120,760 different pairs remain, up from 42,240 in edition 3. This counts each pair once regardless of order, platform or third concept.
+
+Try **memory palaces × canal locks**. One stores a list along a familiar walk. The other moves a roomful of water between levels. What could someone remember by raising or lowering a room?
+
 ## Writing for the deck
 
-[decks/3/concepts.deck](decks/3/concepts.deck) is plain text, one entry a line: world, plain or odd, the concept, and a Wikipedia article to start from.
+The engine reads [edition 3](decks/3/concepts.deck) followed by [edition 4](decks/4/concepts.deck). Each line lists the world, plain or odd, the concept and a Wikipedia article to start from.
 
 - A concept is **something you could talk about for ten minutes**. "Homing pigeons" has rules, history and people who care. "Blue" does not.
 - Six words at most, and no story. "Dogs with jobs" leaves room. "A guard dog who hates his job" has already decided.
@@ -59,10 +64,12 @@ A published edition never changes, because saved cards depend on it. Put later c
 
 ## Replay and review
 
+Both editions 3 and 4 use engine `0.1.5`. The catalog digest on a saved card or batch identifies the edition and route pack, including the separate console and Go desktop packs. No conversion is needed. New deals use edition 4, so the same seed and filter can now produce different ingredients. To reproduce an edition 3 example from a seed and filter alone, use `Deck::edition_three(filter, seed)` in Rust.
+
 The history/0.1.0 and history/0.1.1 directories freeze previous writing packs for old receipts. These packs share the five unchanged route files. Preserve those files too before changing their content. The original digest seeds the shuffle. The active digest identifies the exact edition of a card. See the [review method](../docs/research/quality.md).
 
 ## Offline questions and Go desktop apps
 
-Each concept has an optional action in [angles.deck](decks/3/angles.deck). The question combines actions from the card in order or in reverse. This text lives outside the saved receipt, so refining a question leaves the original deal intact. The team can use the actions as inspiration or find another link in the underlying concepts.
+Each concept has an action in the matching list for [edition 3](decks/3/angles.deck) or [edition 4](decks/4/angles.deck). The question combines actions from the card in order or in reverse. This text lives outside the saved receipt, so refining a question leaves the original deal intact. The team can use the actions as inspiration or find another link in the underlying concepts.
 
 Select both `--kind app --language go` or choose `--stack go-fyne` for the [Fyne desktop route](go-desktop.json). It has a separate catalog digest to keep existing decks reproducible. See the [Fyne prerequisites](https://docs.fyne.io/started/quick/) and [desktop packaging guide](https://docs.fyne.io/started/packaging/). This route describes a possible target for an idea. No example application was built.

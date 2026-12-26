@@ -15,7 +15,7 @@
     "surprise",
     "play"
   ],
-  "prefer": "service,arcade",
+  "prefer": "service,device",
   "pause": "bubbles",
   "interests": "ai agents chatbot viral automation slop llm gpu inference models prompts",
   "art": {

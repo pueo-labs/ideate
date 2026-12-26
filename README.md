@@ -70,7 +70,7 @@ ideate audit --platform nes
 
 ## What is in the deck
 
-- 304 concepts from 19 worlds, such as animals, crime, food, the body and things that don't exist. Each has a [handwritten angle](catalog/decks/3/angles.deck) that gives the offline deck something to ask about. Each links to an article to start reading from.
+- 512 concepts from 35 worlds yield 120,760 possible pairs. The deck ranges from backstage rituals to deep-sea creatures. Each has a handwritten angle ([original deck](catalog/decks/3/angles.deck), [expansion](catalog/decks/4/angles.deck)) that gives the offline deck something to ask about. Each links to an article to start reading from.
 - Two concepts on a card always come from different worlds, and worlds that are too close never meet. Grounded cards use two ordinary concepts, twisted ones add something odd, and wild cards use two odd ones. [How cards are put together](catalog/README.md) · [The research behind it](docs/research/generators.md)
 - 117 documented ways to build them, from iOS and Android to Godot, web, cloud services, small boards, the NES, C64 and Amiga. Each lists its requirements, limits, sources and a platform test. Documented does not mean we have built it. [Validation](docs/validation.md) lists what has actually run.
 - By default, three grounded, five twisted and two wild cards in every ten.
@@ -79,6 +79,10 @@ ideate audit --platform nes
 The interface and decks are in English. Finished ideas can be written in 20 languages or any other your model knows. [Languages](docs/research/languages.md) · [Culture and perspectives](docs/research/perspectives.md)
 
 ## Let them cook
+
+Click a writer during a live pitch to follow their idea and latest comment. Choose **Resume live** to return to the discussion. Click the pot to see all proposals during a workshop or start a wave when the team is idle. The visible starter can catch a writer's attention even with AI turned off.
+
+For services, the team compares promising pitches with the current workaround. Select **Open questions** to see the expected gain, who bears the cost of a mistake and what to test. These are hypotheses for a pilot. [How the review works](docs/research/idea-lab.md)
 
 The writers try your saved model at startup unless you switched AI off. Ideate finds [Ollama](https://ollama.com) or llama.cpp on whatever port it is using, and model files you have already downloaded. It picks the best one that fits your graphics card and starts whatever it needs. If you have none, it suggests one that fits your graphics memory. If something is missing, it says what, and can copy a request for an AI assistant to sort it out with you.
 

@@ -15,7 +15,7 @@
     "play",
     "surprise"
   ],
-  "prefer": "narrative,arcade",
+  "prefer": "narrative,sketch",
   "pause": "smoke",
   "art": {
     "neck": 38,

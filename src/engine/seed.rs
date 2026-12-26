@@ -8,15 +8,22 @@ use std::{
     sync::{LazyLock, OnceLock},
 };
 
-pub(super) const SOURCES: &[(&str, &str)] = &[(
-    "concepts",
-    include_str!("../../catalog/decks/3/concepts.deck"),
-)];
+pub(super) const SOURCES: &[(&str, &str)] = &[
+    (
+        "concepts",
+        include_str!("../../catalog/decks/3/concepts.deck"),
+    ),
+    ("more", include_str!("../../catalog/decks/4/concepts.deck")),
+];
+const ANGLES: [&str; 2] = [
+    include_str!("../../catalog/decks/3/angles.deck"),
+    include_str!("../../catalog/decks/4/angles.deck"),
+];
 /// Cards to plan before the schedule starts over.
 const HORIZON: usize = 1000;
 const HEAD: usize = 60;
 /// Worlds that sit too close together to surprise anybody.
-const NEAR: [(&str, &str); 7] = [
+const NEAR: &[(&str, &str)] = &[
     ("animals", "nature"),
     ("nature", "science"),
     ("history", "machines"),
@@ -24,6 +31,32 @@ const NEAR: [(&str, &str); 7] = [
     ("myth", "rituals"),
     ("machines", "science"),
     ("city", "home"),
+    ("backstage", "cinema"),
+    ("backstage", "music"),
+    ("backstage", "rituals"),
+    ("cinema", "music"),
+    ("publishing", "language"),
+    ("publishing", "learning"),
+    ("language", "learning"),
+    ("signals", "language"),
+    ("signals", "machines"),
+    ("delivery", "travel"),
+    ("seafaring", "travel"),
+    ("seafaring", "delivery"),
+    ("athletics", "play"),
+    ("athletics", "body"),
+    ("architecture", "city"),
+    ("architecture", "home"),
+    ("civic", "city"),
+    ("fashion", "craft"),
+    ("astronomy", "science"),
+    ("astronomy", "measure"),
+    ("farming", "food"),
+    ("farming", "nature"),
+    ("farming", "animals"),
+    ("measure", "science"),
+    ("geology", "nature"),
+    ("geology", "science"),
 ];
 
 /// Something worth thinking about, and where to read about it.
@@ -39,15 +72,17 @@ pub struct Concept {
     id: String,
 }
 
+// New editions append to the list. The first 304 indices always have their old meaning.
+const THIRD_LEN: usize = 304;
 pub(super) static CONCEPTS: LazyLock<Vec<Concept>> = LazyLock::new(|| {
-    let angles: std::collections::BTreeMap<_, _> =
-        include_str!("../../catalog/decks/3/angles.deck")
-            .lines()
-            .map(|l| l.split_once(" | ").expect("concept and angle"))
-            .collect();
-    SOURCES[0]
-        .1
-        .lines()
+    let angles: std::collections::BTreeMap<_, _> = ANGLES
+        .into_iter()
+        .flat_map(str::lines)
+        .map(|l| l.split_once(" | ").expect("concept and angle"))
+        .collect();
+    SOURCES
+        .iter()
+        .flat_map(|(_, text)| text.lines())
         .map(str::trim)
         .filter(|l| !l.is_empty() && !l.starts_with('#'))
         .map(|line| {
@@ -117,6 +152,7 @@ pub fn label(card: &Card) -> &'static str {
 
 pub(super) struct Schedule {
     key: u64,
+    concepts: &'static [Concept],
     /// The places in dealt order, as an id and a tone.
     order: Vec<(&'static str, &'static str)>,
     head: OnceLock<Vec<[usize; 3]>>,
@@ -124,9 +160,14 @@ pub(super) struct Schedule {
 }
 
 impl Schedule {
-    pub(super) fn new(order: &[&'static Idea], key: u64) -> Self {
+    pub(super) fn new(order: &[&'static Idea], key: u64, third: bool) -> Self {
         Self {
             key,
+            concepts: if third {
+                &CONCEPTS[..THIRD_LEN]
+            } else {
+                &CONCEPTS
+            },
             order: order
                 .iter()
                 .map(|i| (i.id.as_str(), i.tone.as_str()))
@@ -139,7 +180,7 @@ impl Schedule {
     /// Always take what has gone longest without being used, among the things that fit.
     /// Planning fewer cards gives the start of the same plan.
     fn plan(&self, hands: usize) -> Vec<[usize; 3]> {
-        let list = &*CONCEPTS;
+        let list = self.concepts;
         let names: Vec<_> = list.iter().map(|c| c.world).collect();
         let home = |c: usize| names.iter().position(|w| *w == names[c]).expect("a world");
         let homes: Vec<_> = (0..list.len()).map(home).collect();
@@ -284,15 +325,47 @@ mod tests {
         assert!(prompts.iter().all(|s| !s.is_empty() && s.len() <= 80));
         assert_eq!(
             prompts.len(),
-            include_str!("../../catalog/decks/3/angles.deck")
-                .lines()
-                .count()
+            ANGLES.into_iter().flat_map(str::lines).count()
         );
+        assert_eq!(ANGLES[0].lines().count(), THIRD_LEN);
         let worlds: BTreeSet<_> = CONCEPTS.iter().map(|c| c.world).collect();
         assert!(
             NEAR.iter()
                 .all(|(a, b)| worlds.contains(a) && worlds.contains(b))
         );
+    }
+
+    #[test]
+    fn both_decks_replay_every_route_pack() {
+        use super::super::Deck;
+        for platform in ["", "switch", "windows"] {
+            let mut filter = Filter {
+                platform: platform.into(),
+                ..Default::default()
+            };
+            if platform == "windows" {
+                filter.stack = "go-fyne".into();
+            }
+            let old = Deck::edition_three(filter.clone(), 9103).unwrap();
+            let new = Deck::new(filter, 9103).unwrap();
+            let old_card = old.at(92);
+            let new_card = new.at(92);
+            assert_ne!(old_card.catalog, new_card.catalog);
+            old_card.validate().unwrap();
+            new_card.validate().unwrap();
+            assert!((0..150).all(|n| {
+                old.at(n)
+                    .concepts()
+                    .iter()
+                    .all(|c| CONCEPTS[..THIRD_LEN].contains(c))
+            }));
+            assert!((0..30).any(|n| {
+                new.at(n)
+                    .concepts()
+                    .iter()
+                    .any(|c| CONCEPTS[THIRD_LEN..].contains(c))
+            }));
+        }
     }
 
     #[test]

@@ -212,12 +212,12 @@ fn mashed() -> Catalog {
 static MASHED: LazyLock<Catalog> = LazyLock::new(mashed);
 static MASHED_CONSOLES: LazyLock<Catalog> = LazyLock::new(|| with_consoles(mashed()));
 
-/// The current deck: the same places and fits as edition 2, filled with raw concepts.
-fn seeded() -> Catalog {
+/// Editions 3 and 4 use the places and fits from edition 2.
+fn seeded(sources: &[(&str, &str)]) -> Catalog {
     let base = mashed();
     let mut hash = Sha256::new();
     hash.update(&base.digest);
-    for (name, source) in seed::SOURCES {
+    for (name, source) in sources {
         hash.update(name);
         hash.update(source.replace("\r\n", "\n").trim_end().as_bytes());
         hash.update([0]);
@@ -227,21 +227,33 @@ fn seeded() -> Catalog {
         ..base
     }
 }
-static SEEDED: LazyLock<Catalog> = LazyLock::new(seeded);
-static SEEDED_CONSOLES: LazyLock<Catalog> = LazyLock::new(|| with_consoles(seeded()));
-// Keep the existing edition stable for every previously supported filter.
-static SEEDED_GO: LazyLock<Catalog> = LazyLock::new(|| {
-    let mut catalog = seeded();
+fn with_go(mut catalog: Catalog) -> Catalog {
     let mut hash = Sha256::new();
     hash.update(&catalog.digest);
     hash.update(GO_DESKTOP.replace("\r\n", "\n").trim_end().as_bytes());
     catalog.digest = format!("{:x}", hash.finalize());
     catalog
-});
+}
+
+// The first source alone is the exact ordered snapshot used for edition 3.
+static THIRD: LazyLock<Catalog> = LazyLock::new(|| seeded(&seed::SOURCES[..1]));
+static THIRD_CONSOLES: LazyLock<Catalog> =
+    LazyLock::new(|| with_consoles(seeded(&seed::SOURCES[..1])));
+static THIRD_GO: LazyLock<Catalog> = LazyLock::new(|| with_go(seeded(&seed::SOURCES[..1])));
+static SEEDED: LazyLock<Catalog> = LazyLock::new(|| seeded(seed::SOURCES));
+static SEEDED_CONSOLES: LazyLock<Catalog> = LazyLock::new(|| with_consoles(seeded(seed::SOURCES)));
+static SEEDED_GO: LazyLock<Catalog> = LazyLock::new(|| with_go(seeded(seed::SOURCES)));
+
+fn is_third(catalog: &Catalog) -> bool {
+    std::ptr::eq(catalog, &*THIRD_GO)
+        || std::ptr::eq(catalog, &*THIRD)
+        || std::ptr::eq(catalog, &*THIRD_CONSOLES)
+}
 fn is_seeded(catalog: &Catalog) -> bool {
     std::ptr::eq(catalog, &*SEEDED_GO)
         || std::ptr::eq(catalog, &*SEEDED)
         || std::ptr::eq(catalog, &*SEEDED_CONSOLES)
+        || is_third(catalog)
 }
 fn is_mashed(catalog: &Catalog) -> bool {
     std::ptr::eq(catalog, &*MASHED) || std::ptr::eq(catalog, &*MASHED_CONSOLES)
@@ -286,12 +298,15 @@ fn previous() -> Catalog {
 static PREVIOUS: LazyLock<Catalog> = LazyLock::new(previous);
 static PREVIOUS_CONSOLES: LazyLock<Catalog> = LazyLock::new(|| with_consoles(previous()));
 fn edition(console: bool, digest: &str) -> Option<(&'static Catalog, &'static str)> {
-    if !console && digest == SEEDED_GO.digest {
-        return Some((&*SEEDED_GO, ENGINE_VERSION));
-    }
-    let seeded = if console { &*SEEDED_CONSOLES } else { &*SEEDED };
-    if seeded.digest == digest {
-        return Some((seeded, ENGINE_VERSION));
+    let editions = if console {
+        &[&SEEDED_CONSOLES, &THIRD_CONSOLES][..]
+    } else {
+        &[&SEEDED, &SEEDED_GO, &THIRD, &THIRD_GO][..]
+    };
+    for &catalog in editions {
+        if catalog.digest == digest {
+            return Some((catalog, ENGINE_VERSION));
+        }
     }
     let mashed = if console { &*MASHED_CONSOLES } else { &*MASHED };
     if mashed.digest == digest {
@@ -1174,14 +1189,28 @@ pub struct Deck {
 }
 impl Deck {
     pub fn new(filter: Filter, seed: u64) -> Result<Self, String> {
-        let digest = if filter.requests_consoles() {
-            &SEEDED_CONSOLES.digest
+        Self::from_sources(filter, seed, [&SEEDED, &SEEDED_CONSOLES, &SEEDED_GO])
+    }
+
+    /// Repeat a pre-expansion deal when only the seed and filter are known.
+    /// Saved cards and batches select their own edition from their catalog digest.
+    pub fn edition_three(filter: Filter, seed: u64) -> Result<Self, String> {
+        Self::from_sources(filter, seed, [&THIRD, &THIRD_CONSOLES, &THIRD_GO])
+    }
+
+    fn from_sources(
+        filter: Filter,
+        seed: u64,
+        [base, consoles, go]: [&LazyLock<Catalog>; 3],
+    ) -> Result<Self, String> {
+        let catalog = if filter.requests_consoles() {
+            consoles
         } else if (filter.language == "go" && filter.kind == "app") || filter.stack == "go-fyne" {
-            &SEEDED_GO.digest
+            go
         } else {
-            &SEEDED.digest
+            base
         };
-        Self::for_catalog(filter, seed, digest)
+        Self::for_catalog(filter, seed, &catalog.digest)
     }
 
     pub(crate) fn for_catalog(filter: Filter, seed: u64, digest: &str) -> Result<Self, String> {
@@ -1204,7 +1233,9 @@ impl Deck {
             .iter()
             .filter(|r| {
                 (console || r.id != "unity-console")
-                    && (r.id != "go-fyne" || std::ptr::eq(catalog, &*SEEDED_GO))
+                    && (r.id != "go-fyne"
+                        || std::ptr::eq(catalog, &*SEEDED_GO)
+                        || std::ptr::eq(catalog, &*THIRD_GO))
                     && filter.matches(r)
             })
             .filter(|r| {
@@ -1290,7 +1321,7 @@ impl Deck {
             )
         };
         let weave = is_woven(catalog).then(|| weave::Schedule::new(&order, key));
-        let seeds = is_seeded(catalog).then(|| seed::Schedule::new(&order, key));
+        let seeds = is_seeded(catalog).then(|| seed::Schedule::new(&order, key, is_third(catalog)));
         let mash = is_mashed(catalog).then(|| mash::Schedule::new(&order, &pool, &filter, key));
         Ok(Self {
             mash,

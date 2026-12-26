@@ -1,0 +1,223 @@
+backstage | plain | auditions | Audition
+backstage | plain | dress rehearsals | Dress rehearsal
+backstage | plain | curtain calls | Curtain call
+backstage | plain | comedy clubs | Stand-up comedy
+backstage | plain | scene changes | Stagecraft
+backstage | plain | spotlights | Spotlight (theatre lighting)
+backstage | plain | costume parties | Costume party
+backstage | odd | trapdoors | Trapdoor
+backstage | odd | stage blood | Theatrical blood
+backstage | odd | audiences for hire | Claque
+backstage | odd | shadow puppets | Shadow play
+backstage | odd | voices from the wings | Prompter (theatre)
+backstage | odd | revolving stages | Revolving stage
+
+delivery | plain | return addresses | Return address
+delivery | plain | postage stamps | Postage stamp
+delivery | plain | shipping containers | Intermodal container
+delivery | plain | barcodes | Barcode
+delivery | plain | bubble wrap | Bubble wrap
+delivery | plain | mailboxes | Letter box
+delivery | plain | cargo bikes | Cargo bike
+delivery | odd | pneumatic tubes | Pneumatic tube
+delivery | odd | post offices for lost letters | Dead letter mail
+delivery | odd | carrier bags on parachutes | Airdrop
+delivery | odd | messages by rocket | Rocket mail
+delivery | odd | floating post offices | Mail boat
+delivery | odd | mail by horseback | Pony Express
+
+language | plain | nicknames | Nickname
+language | plain | sign languages | Sign language
+language | plain | tongue twisters | Tongue twister
+language | plain | rhyming slang | Rhyming slang
+language | plain | subtitles | Subtitles
+language | plain | puns | Pun
+language | plain | baby talk | Baby talk
+language | odd | words that mean their opposite | Contronym
+language | odd | whistled conversations | Whistled language
+language | odd | invented alphabets | Constructed writing system
+language | odd | sentences missing a letter | Lipogram
+language | odd | words that mirror themselves | Palindrome
+language | odd | misheard lyrics | Mondegreen
+
+athletics | plain | relay races | Relay race
+athletics | plain | practice laps | Warming up
+athletics | plain | penalty shootouts | Penalty shoot-out (association football)
+athletics | plain | climbing walls | Climbing wall
+athletics | plain | swimming lanes | Swimming pool
+athletics | plain | photo finishes | Photo finish
+athletics | plain | team captains | Captain (sports)
+athletics | odd | chessboxing | Chess boxing
+athletics | odd | underwater hockey | Underwater hockey
+athletics | odd | running with a pacer | Pacemaker (running)
+athletics | odd | backwards running | Backward running
+athletics | odd | barefoot marathons | Barefoot running
+athletics | odd | broom crews on ice | Curling
+
+architecture | plain | staircases | Stairs
+architecture | plain | courtyards | Courtyard
+architecture | plain | balconies | Balcony
+architecture | plain | skylights | Skylight
+architecture | plain | emergency exits | Emergency exit
+architecture | plain | revolving doors | Revolving door
+architecture | plain | scaffolding | Scaffolding
+architecture | odd | buildings on stilts | Stilt house
+architecture | odd | moving whole houses | Structure relocation
+architecture | odd | stairways to nowhere | Folly
+architecture | odd | underground homes | Earth shelter
+architecture | odd | houses built out of spite | Spite house
+architecture | odd | courtyards that catch the wind | Windcatcher
+
+learning | plain | flash cards | Flashcard
+learning | plain | pop quizzes | Quiz
+learning | plain | show and tell | Show and tell
+learning | plain | field trips | Field trip
+learning | plain | study groups | Study group
+learning | plain | spelling bees | Spelling bee
+learning | plain | school bells | School bell
+learning | odd | schools on the radio | School of the Air
+learning | odd | teaching without speaking | Silent Way
+learning | odd | a lesson taught by students | Peer learning
+learning | odd | classrooms in forests | Forest school (learning style)
+learning | odd | memory palaces | Method of loci
+learning | odd | exams with open books | Exam
+
+publishing | plain | book clubs | Book discussion club
+publishing | plain | bookmarks | Bookmark
+publishing | plain | footnotes | Note (typography)
+publishing | plain | comic strips | Comic strip
+publishing | plain | crossed-out words | Strikethrough
+publishing | plain | book jackets | Dust jacket
+publishing | plain | library cards | Library card
+publishing | odd | books printed by hand | Letterpress printing
+publishing | odd | names shared by several authors | Pseudonym
+publishing | odd | books written in the margins | Marginalia
+publishing | odd | pictures that flip into motion | Flip book
+publishing | odd | stories with movable pages | Pop-up book
+publishing | odd | books with two front covers | Dos-à-dos binding
+
+seafaring | plain | anchors | Anchor
+seafaring | plain | cargo ships | Cargo ship
+seafaring | plain | sailing lessons | Sailing
+seafaring | plain | lifeboats | Lifeboat (shipboard)
+seafaring | plain | canal locks | Lock (water navigation)
+seafaring | plain | buoys | Buoy
+seafaring | plain | fishing nets | Fishing net
+seafaring | odd | ships in dry docks | Dry dock
+seafaring | odd | ships pulled by horses | Horse-drawn boat
+seafaring | odd | star navigation | Celestial navigation
+seafaring | odd | ships that break ice | Icebreaker
+seafaring | odd | ghost ships | Ghost ship
+seafaring | odd | travel by ocean current | Kon-Tiki expedition
+
+fashion | plain | matching socks | Sock
+fashion | plain | school uniforms | School uniform
+fashion | plain | raincoats | Raincoat
+fashion | plain | hand-me-downs | Used clothes
+fashion | plain | sneaker collecting | Sneaker collecting
+fashion | plain | zippers | Zipper
+fashion | plain | dress codes | Dress code
+fashion | odd | invisible pockets | Pocket
+fashion | odd | dresses made of paper | Paper clothing
+fashion | odd | clothes that change color | Thermochromism
+fashion | odd | mending in public | Visible mending
+fashion | odd | shoes with wheels | Roller shoe
+fashion | odd | jackets that work backwards | Reversible garment
+
+astronomy | plain | shooting stars | Meteoroid
+astronomy | plain | moon phases | Lunar phase
+astronomy | plain | telescopes | Telescope
+astronomy | plain | constellations | Constellation
+astronomy | plain | planetariums | Planetarium
+astronomy | plain | eclipses | Solar eclipse
+astronomy | plain | comets | Comet
+astronomy | odd | planets without stars | Rogue planet
+astronomy | odd | two suns in one sky | Binary star
+astronomy | odd | pulsars | Pulsar
+astronomy | odd | light pollution | Light pollution
+astronomy | odd | the far side of the moon | Far side of the Moon
+astronomy | odd | stars that eat their neighbors | Interacting binary
+
+civic | plain | public hearings | Public hearing
+civic | plain | voting booths | Voting booth
+civic | plain | petitions | Petition
+civic | plain | public holidays | Public holiday
+civic | plain | city limits | City limits
+civic | plain | recycling bins | Waste sorting
+civic | plain | bus passes | Transit pass
+civic | odd | choosing officials by lottery | Sortition
+civic | odd | voting with your feet | Foot voting
+civic | odd | budgets decided by neighbors | Participatory budgeting
+civic | odd | towns with twin towns | Sister city
+civic | odd | stateless people | Statelessness
+civic | odd | land inside another country | Enclave and exclave
+
+farming | plain | harvest time | Harvest
+farming | plain | scarecrows | Scarecrow
+farming | plain | farmers' markets | Farmers' market
+farming | plain | crop rotation | Crop rotation
+farming | plain | greenhouses | Greenhouse
+farming | plain | fruit trees | Orchard
+farming | plain | hay bales | Hay
+farming | odd | floating gardens | Chinampa
+farming | odd | trees with many fruits | Grafting
+farming | odd | corn mazes | Corn maze
+farming | odd | fields watered by fog | Fog collection
+farming | odd | truffle pigs | Truffle pig
+farming | odd | terraces carved into hills | Terrace (earthworks)
+
+cinema | plain | movie trailers | Trailer (promotion)
+cinema | plain | opening credits | Opening credits
+cinema | plain | drive-in movies | Drive-in theater
+cinema | plain | slow motion | Slow motion
+cinema | plain | home movies | Home movie
+cinema | plain | casting calls | Casting (performing arts)
+cinema | plain | deleted scenes | Deleted scene
+cinema | odd | silent films | Silent film
+cinema | odd | films made in one take | One-shot film
+cinema | odd | sound effects made by hand | Foley (sound design)
+cinema | odd | tiny cities on camera | Miniature effect
+cinema | odd | effects painted on glass | Matte painting
+cinema | odd | background actors | Extra (acting)
+
+measure | plain | kitchen scales | Weighing scale
+measure | plain | stopwatches | Stopwatch
+measure | plain | thermometers | Thermometer
+measure | plain | measuring tapes | Tape measure
+measure | plain | speed limits | Speed limit
+measure | plain | growth charts | Growth chart
+measure | plain | calendars | Calendar
+measure | odd | sundials | Sundial
+measure | odd | counting with stones | Abacus
+measure | odd | an unofficial unit of length | Smoot
+measure | odd | time kept by dripping water | Water clock
+measure | odd | rings inside trees | Dendrochronology
+measure | odd | weighing a mountain | Schiehallion experiment
+
+signals | plain | door knockers | Door knocker
+signals | plain | hand signals | Hand signals
+signals | plain | warning lights | Tell-tale (automotive)
+signals | plain | flags at half mast | Half-mast
+signals | plain | smoke alarms | Smoke detector
+signals | plain | air horns | Air horn
+signals | plain | church bells | Church bell
+signals | odd | messages made of flags | Flag semaphore
+signals | odd | messages in smoke | Smoke signal
+signals | odd | lights that answer ships | Signal lamp
+signals | odd | secret marks on trails | Trail blazing
+signals | odd | talking drums | Talking drum
+signals | odd | birds warning miners | Sentinel species
+
+geology | plain | sand dunes | Dune
+geology | plain | hot springs | Hot spring
+geology | plain | fossils | Fossil
+geology | plain | earthquakes | Earthquake
+geology | plain | glaciers | Glacier
+geology | plain | waterfalls | Waterfall
+geology | plain | caves | Cave
+geology | odd | stones that move by themselves | Sailing stones
+geology | odd | singing dunes | Singing sand
+geology | odd | crystals inside rocks | Geode
+geology | odd | forests turned to stone | Petrified wood
+geology | odd | rivers under the ground | Subterranean river
+geology | odd | caves full of giant crystals | Cave of the Crystals

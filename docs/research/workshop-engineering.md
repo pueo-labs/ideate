@@ -51,7 +51,7 @@ Protocol fixtures cover duplicate proposals, disagreement, a wrong format despit
 
 ## Compare discussion on and off
 
-The [paired check](../../src/local/paired.rs) uses the original four writers. It deals three fixed briefs from seed 92, including a Go desktop productivity app, a three-ingredient NES game and a hosted service. Each runs the study, pitches and scoring once. Both drafts receive the same winner, research, objections and constraints. Only one gets the live discussion. The order alternates. The two generations can still differ by chance.
+The [paired check](../../src/local/paired.rs) uses the original four writers. It deals three fixed briefs from deck 3, seed 92, including a Go desktop productivity app, a three-ingredient NES game and a hosted service. Each runs the study, pitches and scoring once. Both drafts receive the same winner, research, objections and constraints. Only one gets the live discussion. The order alternates. The two generations can still differ by chance.
 
 Ordinary tests use scripted loopback responses. They check that the drafts share a winner, only one includes a discussion and a missed round stays visible. They never start a model. To opt in to a live run with a downloaded local model, set `IDEATE_COMPARE_MODEL` to its full `llamacpp:` name and `IDEATE_COMPARE_DIR` to a new directory under an existing parent. Leave `IDEATE_RESEARCH` unset. The following command loads the selected model once and can use substantial GPU memory.
 
@@ -65,7 +65,7 @@ Read each `review-*.md` before opening its `key-*.json`. The labels are randomiz
 
 Use the same opt-in command above with `IDEATE_COMPARE_TEAMS=1`. It deals a self-hosted service, a cloud service and an NES game. Three teams per card share the first study. Each writer proposes five pitches. Scores are anonymous, and the lineup has no scoring bonus. The first run writes out the original team's winners and one business alternative in full. The other records stop after selection.
 
-Use `IDEATE_COMPARE_TEAMS=fresh` with no replay directory for six full workshops. The originals and Open for business try service cards 5, 7 and 11 from seed 9103, sharing a study per card. The run checks a 25 minute budget at stage boundaries. A separate reader replays each otherwise accepted service example against its own rules. A contradiction needs an exact quote and an explanation before it can trigger revision. Check the arithmetic and timing yourself when reviewing the saved cases.
+Use `IDEATE_COMPARE_TEAMS=fresh` with no replay directory for six full workshops. The originals and Open for business try service cards 5, 7 and 11 from deck 3, seed 9103, sharing a study per card. The run checks a 25 minute budget at stage boundaries. A separate reader replays each otherwise accepted service example against its own rules. A contradiction needs an exact quote and an explanation before it can trigger revision. Check the arithmetic and timing yourself when reviewing the saved cases.
 
 Use `IDEATE_COMPARE_TEAMS=unseen` for the same two lineups and time budget on service cards 14, 19 and 23. Once you have tuned against these cards they are regression cases. Choose new indices for another blind comparison.
 
