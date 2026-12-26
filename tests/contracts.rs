@@ -1,6 +1,6 @@
 use ideate::{Card, Deck, Filter, Session, dispatch, routes};
 use serde_json::Value;
-use std::{collections::BTreeSet, fs, path::PathBuf, process::Command};
+use std::{collections::BTreeSet, fs, process::Command};
 #[test]
 fn briefs_include_the_labels_shown_on_cards() {
     let mut card = Deck::new(
@@ -29,26 +29,8 @@ fn briefs_include_the_labels_shown_on_cards() {
     );
 }
 
-struct Sandbox(PathBuf);
-impl Sandbox {
-    fn new(id: &str) -> Self {
-        let p = std::env::temp_dir().join(format!(
-            "ideate-{}-{}-{id}",
-            std::process::id(),
-            std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .unwrap()
-                .as_nanos()
-        ));
-        fs::create_dir(&p).unwrap();
-        Self(p)
-    }
-}
-impl Drop for Sandbox {
-    fn drop(&mut self) {
-        fs::remove_dir_all(&self.0).unwrap()
-    }
-}
+mod support;
+use support::Sandbox;
 fn cli(s: &str) -> Result<String, String> {
     dispatch(&s.split_whitespace().map(String::from).collect::<Vec<_>>())
 }
@@ -595,35 +577,4 @@ fn twists_split_cleanly_from_matched_cards() {
     }
     // About one card in six has a third concept.
     assert!((30..80).contains(&twisted), "{twisted}");
-}
-
-/// A shelf of 420 ideas, each from its own deck, once took seconds to open.
-#[test]
-fn a_full_collection_opens_quickly_and_one_bad_card_is_still_found() {
-    let dir = Sandbox::new("full");
-    let mut cards = Vec::new();
-    for seed in 0..60 {
-        let deck = Deck::new(Filter::default(), seed).unwrap();
-        cards.extend((0..7).map(|index| deck.at(index)));
-    }
-    let file = dir.0.join("likes.json");
-    fs::write(&file, serde_json::to_vec(&cards).unwrap()).unwrap();
-    let mut session = Session::load(&dir.0).unwrap();
-    assert_eq!(session.import_likes(&file).unwrap(), 420);
-    let start = std::time::Instant::now();
-    let session = Session::load(&dir.0).unwrap();
-    let took = start.elapsed();
-    assert_eq!(session.saved.len(), 420);
-    // Checking a card alone deals its whole deck again. Seven cards share each deck here, so
-    // opening them together has to beat that on any computer, however slow or busy it is.
-    let start = std::time::Instant::now();
-    for card in cards.iter().step_by(7) {
-        card.validate().unwrap();
-    }
-    let alone = start.elapsed() * 7;
-    assert!(took * 3 < alone, "{took:?} together, {alone:?} one by one");
-    cards[300].title.push('!');
-    cards[417].title.push('!');
-    let (place, _) = ideate::check_all(&cards).unwrap_err();
-    assert_eq!(place, 300);
 }

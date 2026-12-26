@@ -222,9 +222,18 @@ impl Session {
     }
     pub fn load(dir: &Path) -> Result<Self, String> {
         let path = dir.join("collection.json");
-        let recovered = Self::mend(&path)?;
+        // A successful typed read already establishes that the JSON is complete.
+        // Only inspect a file for truncation and recovery if that read fails.
+        let mut recovered = None;
         let mut s = if path.try_exists().map_err(io_error)? {
-            Self::read(&path)?
+            match Self::read(&path) {
+                Ok(session) => session,
+                Err(_) => {
+                    recovered = Self::mend(&path)?;
+                    // A second window may also have repaired it in the meantime.
+                    Self::read(&path)?
+                }
+            }
         } else {
             Self::new(seed_now(), Filter::default())?
         };
