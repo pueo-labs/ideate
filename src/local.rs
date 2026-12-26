@@ -19,6 +19,7 @@ use std::{
 };
 
 mod adoption;
+mod contributions;
 #[cfg(test)]
 mod paired;
 
@@ -251,6 +252,11 @@ impl Pass {
             Self::Excerpts(n) => list_of("quotes", n, json!({"type":"string"})),
             Self::Grow => object(&[&notes[..], &["full", "hook", "name"]].concat()),
             Self::Comment => object(&["comment"]),
+            Self::Contribution => {
+                let mut schema = object(&["behavior", "excerpt", "loss", "role", "second_excerpt"]);
+                schema["properties"]["role"]["enum"] = json!(["essential", "decorative", "absent"]);
+                schema
+            }
             Self::Adoption => {
                 let mut schema = object(&[
                     "alternative",
@@ -349,6 +355,7 @@ enum Pass {
     Excerpts(usize),
     Audit,
     Adoption,
+    Contribution,
     /// Work out how the winner behaves before anybody writes it up.
     Shape,
     Comment,
@@ -427,13 +434,14 @@ fn complete(
         Pass::Excerpts(n) => 64 * n as u64 + 60,
         Pass::Audit => 400,
         Pass::Adoption => 350,
+        Pass::Contribution => 290,
     };
     let warmth = match pass {
         Pass::Comment | Pass::Write | Pass::Grow | Pass::Shape | Pass::Detail | Pass::Reply => 0.6,
         // Pitches should wander. Judging them should not.
         Pass::Pitch { .. } => 0.9,
         Pass::Study(_) => 0.4,
-        Pass::Excerpts(_) | Pass::Audit | Pass::Adoption => 0.0,
+        Pass::Excerpts(_) | Pass::Audit | Pass::Adoption | Pass::Contribution => 0.0,
         Pass::Mark(_) | Pass::ServiceMark(_) => 0.2,
         Pass::Sort | Pass::Fit | Pass::Native(_) => 0.3,
     };
@@ -2098,26 +2106,27 @@ fn finish_draft(
             let prompt = first_reader(card, asked, &whole, &taste, &required);
             let mut mark = ask(with, &prompt, reader_pass(card, !taste.is_empty()))?;
             let total = card_score(card, &mark);
-            let missing = locale.starts_with("en")
-                && !grounded(&whole, &required, &session.study, &mark["evidence"]);
             let job = !service_evidence(card, &whole, &mark);
             if card.kind == "service"
-                && (missing || job)
+                && job
                 && passes_brief(&mark)
                 && mark["critical_gap"] == false
                 && total > UNRELATED
             {
-                recover_quotes(
-                    with,
-                    &whole,
-                    if missing { &required } else { &[] },
-                    &mut mark,
-                    job,
-                )?;
+                recover_quotes(with, &whole, &[], &mut mark, true)?;
             }
             let usable = service_evidence(card, &whole, &mark);
-            let connected = !locale.starts_with("en")
-                || grounded(&whole, &required, &session.study, &mark["evidence"]);
+            let mut connected = required.is_empty();
+            if !connected
+                && usable
+                && passes_brief(&mark)
+                && (card.kind != "service" || total > UNRELATED)
+            {
+                progress("Checking what changes without each ingredient");
+                let mut case = whole.clone();
+                case["interpretation"] = json!(draft.roots);
+                connected = contributions::check(with, &case, &required, &mut mark)?;
+            }
             if card.kind == "game" && passes_brief(&mark) && connected {
                 progress("Playing two moves and testing the end condition");
                 let audit = audit_game(with, &draft, &card.platform)?;
@@ -4172,9 +4181,11 @@ mod tests {
             .to_string(),
             mark(8),
         ];
+        let proofs = contributions::fixtures(&c);
         let port = fixture(
             answers
                 .iter()
+                .chain(proofs.iter())
                 .flat_map(|a| [tag.clone(), reply(a)])
                 .chain([reply("")])
                 .collect(),
@@ -4254,7 +4265,8 @@ mod tests {
                 "{}",
                 r#"{"essential":true,"fits_format":true,"consistent":true,"connection":"One shared decision."}"#,
             ]
-            .iter()
+            .into_iter()
+            .chain(proofs.iter().map(String::as_str))
             .flat_map(|a| [tag.clone(), reply(a)])
             .collect(),
         );

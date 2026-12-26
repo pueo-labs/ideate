@@ -47,3 +47,11 @@ The second reader sometimes treated a null operator field as evidence that a pit
 In a separate five-case check, the first reader identified three forced interruptions and allowed two optional prompts. A game review found that a proposed sorting game penalized rejecting flawless panels while making every panel flawed. It quoted the actual rule and suggested adding some flawless panels. Its attempted playthrough also made a scoring error, so inspect both the quoted rule and the proposed fix.
 
 The operator review alone is insufficient. Each configuration had one pass, the cases informed the changes, and the editorial examples are judgments. These results describe prompt behavior on this set and cannot establish an improvement on new ideas.
+
+## Checking each ingredient
+
+The [contribution check](../../src/local/contributions.rs) gives each required ingredient a separate reading of a finished proposal. It asks what behavior transfers and which decision, risk or outcome would vanish without it. The writer's explanation is a hypothesis. Only a span from the pitch, rules or worked example counts as evidence. The reader may supply a second excerpt so two readers can choose different evidence when the idea is tightly integrated. The check recovers the original typography before display. A missing role triggers the existing bounded rewrite. A person's own request skips the unrelated seed ingredients.
+
+Five variations ran on the same nine cases, each with two ingredients. The first prompt accepted one of six editorial examples. The last accepted five of six. Both questioned a phone validator derived from lighthouse keepers and vending machines. The last version still credited generic logging as a keeper behavior and failed the validator on the vending machine side. It also questioned the dragon's role in a reciprocal tool loan. Check these disagreements instead of treating the overall verdict as proof.
+
+A game also gets a separate paper playtest. A reviewer tries a shortcut, tests the end threshold and looks for impossible outcomes. A finding must include both a concrete defect and a matching quote to trigger revision. These checks describe model judgments. They do not establish whether the game is fun.

@@ -211,6 +211,11 @@ fn one_winner_reaches_both_drafts_and_failed_rounds_stay_visible() {
         responses.push(json!(super::tests::notes(card)));
         responses.push(json!({}));
         responses.push(mark.clone());
+        responses.extend(
+            contributions::fixtures(card)
+                .iter()
+                .map(|s| serde_json::from_str::<Value>(s).unwrap()),
+        );
     }
     // Empty study and four missing pitches on the next card.
     responses.extend(vec![json!({}); 5]);
