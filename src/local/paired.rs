@@ -124,7 +124,10 @@ fn live_comparison() -> Result<(), String> {
         }
         std::thread::sleep(Duration::from_millis(500));
     }
-    if env::var("IDEATE_COMPARE_TEAMS").as_deref() == Ok("1") {
+    if matches!(
+        env::var("IDEATE_COMPARE_TEAMS").as_deref(),
+        Ok("1" | "services")
+    ) {
         compare_teams(&out, &model, port)
     } else {
         compare(&out, &cases(), &model, port)
@@ -260,6 +263,9 @@ fn compare_teams(out: &Path, model: &str, port: u16) -> Result<(), String> {
     let started = Instant::now();
     let stop = AtomicBool::new(false);
     for (i, card) in cards.iter().enumerate() {
+        if env::var("IDEATE_COMPARE_TEAMS").as_deref() == Ok("services") && card.kind != "service" {
+            continue;
+        }
         let mut facts = if let Some(previous) = &replay {
             let data = fs::read(previous.join(format!("{i}-0.json"))).map_err(err)?;
             let record: Value = serde_json::from_slice(&data).map_err(err)?;
@@ -289,8 +295,12 @@ fn compare_teams(out: &Path, model: &str, port: u16) -> Result<(), String> {
             };
             let root = out.join(format!("{i}-{preset}"));
             let checked = std::cell::RefCell::new(Vec::new());
+            let screened = std::cell::RefCell::new(Vec::new());
             let study = std::cell::RefCell::new(facts.clone());
             let watch = |key: &'static str, v: &Value| {
+                if key == "screened" {
+                    screened.borrow_mut().push(v.clone());
+                }
                 if key == "checked" {
                     checked.borrow_mut().push(v.clone());
                 }
@@ -332,6 +342,7 @@ fn compare_teams(out: &Path, model: &str, port: u16) -> Result<(), String> {
                 }
             }
             record["checks"] = json!(checked.into_inner());
+            record["screening"] = json!(screened.into_inner());
             fs::write(root.with_extension("json"), record.to_string()).map_err(err)?;
             if stop.load(Ordering::Relaxed) {
                 return Err("Comparison reached the time limit".into());
@@ -356,6 +367,11 @@ fn service_briefs_need_hosted_work_and_an_observable_result() {
     let pitch = json!({"idea":"The daemon reserves a slot and sends a receipt."});
     let mut mark = json!({"service_job":"reserves a slot","service_result":"sends a receipt","critical_gap":false});
     assert!(service_evidence(&linux, &pitch, &mark));
+    let expanded = json!({"idea":"The daemon reserves a slot.","parts":"Worker: sends a\nreceipt on completion."});
+    assert!(service_evidence(&linux, &expanded, &mark));
+    let explanation_only =
+        json!({"idea":"The daemon reserves a slot.","interpretation":"sends a receipt"});
+    assert!(!service_evidence(&linux, &explanation_only, &mark));
     mark["critical_gap"] = json!(true);
     assert!(!service_evidence(&linux, &pitch, &mark));
     mark["critical_gap"] = json!(false);
