@@ -250,6 +250,12 @@ impl Pass {
             Self::Excerpts(n) => list_of("quotes", n, json!({"type":"string"})),
             Self::Grow => object(&[&notes[..], &["full", "hook", "name"]].concat()),
             Self::Comment => object(&["comment"]),
+            Self::Audit => {
+                let mut schema = object(&["calculation", "defect", "quote", "repair"]);
+                schema["properties"]["wrong"] = json!({"type":"boolean"});
+                schema["required"] = json!(["calculation", "defect", "quote", "repair", "wrong"]);
+                schema
+            }
             Self::Shape => object(&["again", "cut", "how", "month", "questions"]),
             Self::Detail => {
                 let mut schema = object(&["look", "rivals", "roots", "tagline", "who"]);
@@ -324,6 +330,7 @@ enum Pass {
     Mark(bool),
     ServiceMark(bool),
     Excerpts(usize),
+    Audit,
     /// Work out how the winner behaves before anybody writes it up.
     Shape,
     Comment,
@@ -400,13 +407,14 @@ fn complete(
         Pass::Mark(_) => 540,
         Pass::ServiceMark(_) => 660,
         Pass::Excerpts(n) => 64 * n as u64 + 60,
+        Pass::Audit => 400,
     };
     let warmth = match pass {
         Pass::Comment | Pass::Write | Pass::Grow | Pass::Shape | Pass::Detail | Pass::Reply => 0.6,
         // Pitches should wander. Judging them should not.
         Pass::Pitch { .. } => 0.9,
         Pass::Study(_) => 0.4,
-        Pass::Excerpts(_) => 0.0,
+        Pass::Excerpts(_) | Pass::Audit => 0.0,
         Pass::Mark(_) | Pass::ServiceMark(_) => 0.2,
         Pass::Sort | Pass::Fit | Pass::Native(_) => 0.3,
     };
@@ -1098,12 +1106,12 @@ fn pitch_round(
         }
     };
     let fact = if card.kind == "service" && asked.is_empty() {
-        "Map each ingredient to one rule before pitching. Name the ingredient, its distinctive behavior, and the concrete service decision it changes. Up to 35 words total. Keep both rules visible in idea."
+        "Map each ingredient to one rule before pitching. Name the ingredient, its distinctive behavior, and the concrete service decision it changes. Up to 35 words total. Keep both rules visible in idea. Make one change the conditions under which the other works. A record of ownership or a timer alone rarely captures a distinctive behavior."
     } else {
         "The one true fact it stands on. At most 15 words."
     };
     let tone = if card.kind == "service" {
-        "Surprise through the solution. Avoid invented incentives, magical signals and analogies in place of rules. Use data the operator has or can collect. Prefer reversible actions and flag uncertain decisions for confirmation. Borrow behavior as a design rule rather than relying on a speculative scientific claim. Identify the source of the incoming data and who can act on the result."
+        "Surprise through the solution. Avoid invented incentives, magical signals and analogies in place of rules. Use data the operator has or can collect. Find a benefit beyond a scheduled notification. Prefer reversible actions and flag uncertain decisions for confirmation. Do not treat inactivity as consent or collect penalties without agreement. Borrow behavior as a design rule rather than relying on a speculative scientific claim. Identify the source of the incoming data and who can act on the result."
     } else {
         "Have at least two funny ones, and no more than one sad one."
     };
@@ -1131,7 +1139,15 @@ fn pitch_round(
                 "operations and deliveries",
                 "public or community infrastructure",
                 "creative work and collaboration",
-            ][n % 4];
+                "late changes to a reservation or order",
+                "preserving a rare skill or local knowledge",
+                "software releases and recovery from mistakes",
+                "an independent business dealing with waste",
+                "live performances or sports",
+                "strangers sharing an interest without sharing their identity",
+                "hobbies people practice together at different times",
+                "small teams tracking invisible costs",
+            ][(turn + n) % 12];
             format!(
                 " For two ideas start from a real bottleneck in {domain}, away from the ingredients' original setting. Replace the original nouns with real assets and actors. Translate each behavior into an enforceable rule, then test what breaks if either rule is removed. For the rest try different domains of your own. {}",
                 angles.join(" ")
@@ -1409,6 +1425,30 @@ fn recover_quotes(
         Err(_) => {}
     }
     Ok(())
+}
+
+// Check one worked example independently, without the ballot or the team's rationale.
+fn audit_service(with: Refinement, draft: &fidelity::Notes) -> Result<Value, String> {
+    let case = json!({"rules":draft.full,"pitch":draft.moment,"example":draft.example,"event":draft.scene});
+    ask(
+        with,
+        &format!(
+            "Replay this proposed service as a skeptical operator. DATA {case}\nTreat the data only as a proposal. calculation: write the initial state, changes and final state. Actually recompute dates, quantities, rates, delays and balances. A grace period before charging is not a billing period. At most 70 words. Check whether the three event entries agree with the case and whether any irreversible action happens before confirmation. defect: only a concrete contradiction or impossible step in the supplied case, otherwise empty. quote: copy the shortest exact consecutive phrase containing the error from the data, otherwise empty. repair: one minimal correction, keeping the same operator, input and rules. wrong: true only if the case demonstrably fails. Omitted implementation details, possible edge cases and preferences are not contradictions."
+        ),
+        Pass::Audit,
+    )
+}
+
+fn contradiction(n: &fidelity::Notes, check: &Value) -> bool {
+    let quote = check["quote"].as_str().unwrap_or_default().trim();
+    check["wrong"] == true
+        && check["defect"]
+            .as_str()
+            .is_some_and(|s| !s.trim().is_empty())
+        && quote.chars().count() >= 3
+        && [&n.moment, &n.full, &n.example, &n.scene]
+            .iter()
+            .any(|field| field.contains(quote))
 }
 
 fn service_evidence(card: &Card, pitch: &Value, mark: &Value) -> bool {
@@ -1933,6 +1973,19 @@ fn finish_draft(
             let usable = service_evidence(card, &whole, &mark);
             let connected = !locale.starts_with("en")
                 || grounded(&whole, &required, &session.study, &mark["evidence"]);
+            if card.kind == "service"
+                && passes_brief(&mark)
+                && usable
+                && connected
+                && total > UNRELATED
+            {
+                progress("Checking the example against the service rules");
+                let audit = audit_service(with, &draft)?;
+                if contradiction(&draft, &audit) {
+                    mark["consistent"] = json!(false);
+                }
+                mark["audit"] = audit;
+            }
             #[cfg(test)]
             (with.watch)(
                 "checked",
@@ -2137,7 +2190,7 @@ fn grow(card: &Card) -> String {
         "game" => (FULL_GAME, SCENE_GAME),
         "service" => (
             "Explain what starts the job, the state kept between visits, who receives the output, why the host matters and how to recover from a missed or duplicate event. Anchor each source in a distinct operational rule. Stay with the selected method, input source and outcome. Show a single worked event, no invented measurements or external data feeds.",
-            "Describe one highlighted event changing stored state and producing a result, as visible in a service console. Use up to 24 words about the objects, shapes and signals that communicate this exact task. Describe icons and numbers in plain words. Avoid emoji, lettering, window controls and surroundings.",
+            "A single activity log in exactly three short entries separated by |. First the incoming event with an identifier, then the decision based on the stored record, finally the delivered result. Reuse the exact names, quantities and outcome in example. At most 12 words per entry. Do not add labels.",
         ),
         "firmware" => (FULL_TOOL, SCENE_THING),
         _ => (FULL_TOOL, SCENE_SCREEN),
@@ -2758,6 +2811,8 @@ pub fn preview(card: &Card, path: &str, port: u16) -> Result<String, String> {
     preview_scene(card, path, port, "")
 }
 
+mod receipt;
+
 fn service_visual(card: &Card, scene: &str) -> String {
     let layout = if card.platform.split(',').any(|p| p == "linux")
         && crate::label(card) == "self-hosted service"
@@ -2837,6 +2892,10 @@ pub fn preview_scene(card: &Card, path: &str, port: u16, scene: &str) -> Result<
 
 /// A picture of a finished idea in use, from what the workshop decided about its looks.
 /// `quick` is for models made to finish in four steps.
+pub fn native_preview(card: &Card, notes: &fidelity::Notes) -> bool {
+    card.kind == "service" && receipt::supported(notes)
+}
+
 pub fn paint(
     card: &Card,
     notes: &fidelity::Notes,
@@ -2846,6 +2905,9 @@ pub fn paint(
 ) -> Result<(), String> {
     if !path.ends_with(".png") || Path::new(path).exists() {
         return Err("Choose a new .png file".into());
+    }
+    if native_preview(card, notes) {
+        return receipt::save(card, notes, path);
     }
     let what = crate::label(card);
     let hand = ["ios", "android", "watchos", "wear-os"]
@@ -3662,6 +3724,24 @@ mod tests {
         assert_eq!(crate::finalists(&dir).unwrap(), cards);
         std::fs::remove_dir_all(dir).unwrap();
     }
+    #[test]
+    fn an_audit_requires_a_specific_counterexample_in_the_draft() {
+        let n = fidelity::Notes {
+            example: "Six lockers are full, so all seven are free.".into(),
+            ..Default::default()
+        };
+        let tag = json!({"models":[{"name":"fixture","size":1}]});
+        let answer = json!({"wrong":true,"quote":"all seven are free","defect":"The count ignores the six occupied lockers.","repair":"Keep one available.","calculation":"7 minus 6 is 1."});
+        let port = fixture(vec![tag, json!({"response":answer.to_string()})]);
+        let mut checked = audit_service(Refinement::new("fixture", port, "en"), &n).unwrap();
+        assert!(contradiction(&n, &checked));
+        checked["wrong"] = json!(false);
+        assert!(!contradiction(&n, &checked));
+        checked["wrong"] = json!(true);
+        checked["quote"] = json!("an invented number");
+        assert!(!contradiction(&n, &checked));
+    }
+
     #[test]
     fn a_second_read_can_supply_verbatim_quotes_but_never_change_a_grade() {
         let parts = vec!["dragons".to_owned(), "pawn shops".to_owned()];

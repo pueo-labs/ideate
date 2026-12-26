@@ -140,6 +140,12 @@ There is no ready-made program for Intel Macs or for Linux on ARM. There, and an
 
 Add `--images 2` to the curate command to draw the top two. Run it again to draw what is missing. The default is zero. Use `--image-port` for that server. If image work fails after text selection, keep the picks and retry individual missing PNGs with `ideate preview --idea CARD.json --output NEW.png --port 7860`. The adapter expects a 768 by 512 PNG. No overwrite.
 
+### Service previews from finished notes
+
+Save the original card and its matching workshop result. Run `ideate preview --idea card.json --notes result.json --output service.png`. Use a new filename. For a service, Ideate typesets a 1080 by 720 sample activity log in Rust with the same CPU graphics and font packages used by the desktop. The log shows an incoming event, a decision and the delivered result. Earlier notes without three entries use the worked example. This is an illustration of the proposal. No actual operations take place.
+
+The desktop can draw these logs without the optional image model. Other formats, custom scenes and scripts outside the bundled typeface still use the image server. Choose either `--scene` or `--notes`. A saved picture stays as it was until you ask for a new preview.
+
 The desktop looks for `<card-id>.png` and `<card-id>.json` in `IDEATE_PREVIEWS`, the batch previews folder or the local Ideate home previews folder, in that order. A supplied image must be at most 8 MiB and 2048 by 2048. A critique file has a text field and should carry the matching parent ID. AI content is illustrative. Never use it to certify a stack or release a project.
 
 

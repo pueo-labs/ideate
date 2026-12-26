@@ -49,6 +49,8 @@ Vote on the first card. Nothing needs setting up.
 
 Everything stays on your computer, in Documents/Ideate for new profiles. Set `IDEATE_HOME` to move it. [How the controls work](docs/discovery.md) · [Themes](docs/themes.md)
 
+For a finished service, the desktop can show a sample event, the rule it triggered and the result without an image model. [Export the same preview from the CLI](docs/models.md#service-previews-from-finished-notes).
+
 The same deck works from a terminal. In `ideate review`, press **1** for the pitch, **2** for details, **3** for team notes, **4** for questions and **A** for another angle on a raw combination. Use Page Up and Page Down on small screens.
 
 `ideate pitch --seed 42 --index 4` shows a starting point offline. For a finished card and the matching result from `assist`, use `ideate pitch --idea card.json --notes result.json`. Add `--view details`, `--view team` or `--view questions` to dig deeper. Use `--format markdown` for sharing, `--format json` for automation or `--format tui` for a read-only terminal viewer.

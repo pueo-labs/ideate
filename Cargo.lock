@@ -1948,6 +1948,7 @@ dependencies = [
  "calamine",
  "crossterm",
  "eframe",
+ "epaint_default_fonts",
  "image",
  "lopdf",
  "png",
@@ -1956,8 +1957,10 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2 0.10.9",
+ "skrifa",
  "unword",
  "ureq",
+ "vello_cpu",
  "zip",
 ]
 

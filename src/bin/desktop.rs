@@ -2788,7 +2788,7 @@ impl Desktop {
                         .waits_for(&card.id)
                         .then_some("Waiting for a free moment")
                 }),
-                art: (self.preview.image.is_none() && self.local.expects_art(&card.id)).then(
+                art: (self.preview.image.is_none() && self.local.expects_art(card)).then(
                     || {
                         if self.local.drawing() {
                             "Drawing it now"

@@ -126,7 +126,7 @@ fn live_comparison() -> Result<(), String> {
     }
     if matches!(
         env::var("IDEATE_COMPARE_TEAMS").as_deref(),
-        Ok("1" | "services")
+        Ok("1" | "services" | "fresh")
     ) {
         compare_teams(&out, &model, port)
     } else {
@@ -258,7 +258,12 @@ fn compare_teams(out: &Path, model: &str, port: u16) -> Result<(), String> {
         9103,
     )?;
     let roster = team::Roster::default();
-    let cards = [service.at(5), service.at(1), cases()[1].clone()];
+    let fresh = env::var("IDEATE_COMPARE_TEAMS").as_deref() == Ok("fresh");
+    let cards = if fresh {
+        [service.at(5), service.at(7), service.at(11)]
+    } else {
+        [service.at(5), service.at(1), cases()[1].clone()]
+    };
     let replay = env::var_os("IDEATE_COMPARE_REPLAY").map(PathBuf::from);
     let started = Instant::now();
     let stop = AtomicBool::new(false);
@@ -279,7 +284,14 @@ fn compare_teams(out: &Path, model: &str, port: u16) -> Result<(), String> {
         } else {
             Value::Null
         };
-        for preset in [0, if i == 2 { 2 } else { 1 }, if i == 2 { 7 } else { 5 }] {
+        let teams: &[usize] = if fresh {
+            &[0, 1]
+        } else if card.kind == "game" {
+            &[0, 2, 7]
+        } else {
+            &[0, 1, 5]
+        };
+        for &preset in teams {
             let (name, _, ids) = team::PARTIES[preset];
             let lineup = roster.pick(&ids.join(","))?;
             let began = Instant::now();
@@ -289,7 +301,8 @@ fn compare_teams(out: &Path, model: &str, port: u16) -> Result<(), String> {
                     started.elapsed().as_secs(),
                     card.title
                 );
-                if started.elapsed().as_secs() > if replay.is_some() { 1500 } else { 900 } {
+                if started.elapsed().as_secs() > if replay.is_some() || fresh { 1500 } else { 900 }
+                {
                     stop.store(true, Ordering::Relaxed);
                 }
             };
@@ -333,7 +346,7 @@ fn compare_teams(out: &Path, model: &str, port: u16) -> Result<(), String> {
                     record["pitches"] = json!(session.pitches);
                     record["verdict"] = session.verdict.clone();
                     fs::write(root.with_extension("json"), record.to_string()).map_err(err)?;
-                    if replay.is_some() || preset == 0 || (i == 0 && preset == 1) {
+                    if fresh || replay.is_some() || preset == 0 || (i == 0 && preset == 1) {
                         match write_up(card, with, Some(session), true, log) {
                             Ok(s) => record["draft"] = serde_json::from_str(&s).map_err(err)?,
                             Err(e) => record["write_failure"] = json!(e),

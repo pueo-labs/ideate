@@ -8,7 +8,7 @@ use std::{collections::BTreeMap, path::Path};
 const HELP:&str="ideate roll | review | projects | routes | hunt | pitch | brief | collection | validate | init | mcp
 batch --path DIR --seed N --count 1000 --top 12    --era mixed|modern|retro --family grid
 curate --path DIR --take 3 [--model NAME:TAG] [--images N] [--locale TAG] works up every finalist and ranks them. Run it again to go on
-With local-ai: assist --idea CARD.json [--model NAME:TAG] [--port N] [--locale TAG] [--research docs] [--writer ID] or preview --idea CARD.json --output NEW.png [--scene TEXT]
+With local-ai: assist --idea CARD.json [--model NAME:TAG] [--port N] [--locale TAG] [--research docs] [--writer ID] or preview --idea CARD.json --output NEW.png [--scene TEXT | --notes RESULT.json]
 --kind game|app|tool|service|firmware --topic puzzle|story|productivity|money|... --runs local|cloud --platform ios,android --language rust,swift
 --scope quick|complex --die d6|d20 --prefer FAMILY --favorites LIST --exclude LIST --tone grounded|twisted|wild --stack ID --capability TAG --start language|platform|stack|name|constraint
 --seed N --index N --count 1..100 --format text|markdown|json|jsonl
@@ -292,7 +292,7 @@ pub fn dispatch(args: &[String]) -> Result<String, String> {
             "view" => cmd == "pitch",
             "notes" => matches!(
                 cmd,
-                "pitch" | "annotate" | "talk" | "init" | "brief" | "handoff"
+                "pitch" | "preview" | "annotate" | "talk" | "init" | "brief" | "handoff"
             ),
             "author" => cmd == "annotate",
             "model" => matches!(cmd, "assist" | "curate" | "talk"),
@@ -602,6 +602,20 @@ pub fn dispatch(args: &[String]) -> Result<String, String> {
                             )
                         },
                         |_| {},
+                    );
+                }
+                if !get("notes").is_empty() {
+                    if opts.contains_key("scene") {
+                        return Err("Choose either --notes or --scene".into());
+                    }
+                    let bytes = crate::session::read_data(Path::new(get("notes")), 256 * 1024)?;
+                    let saved: serde_json::Value = serde_json::from_slice(&bytes).map_err(err)?;
+                    crate::pitch::Pitch::new(&card, Some(&saved), 0)?;
+                    let notes = serde_json::from_value(saved["notes"].clone()).map_err(err)?;
+                    let built = card.built(Some(&saved));
+                    crate::local::paint(&built, &notes, get("output"), port, false)?;
+                    return json(
+                        &json!({"origin":"concept_image","parent":card.id,"path":get("output")}),
                     );
                 }
                 return crate::local::preview_scene(&card, get("output"), port, get("scene"));

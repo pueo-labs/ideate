@@ -902,7 +902,36 @@ impl Card {
             ("firmware", 0) => {
                 format!("What would a device need to detect to help you {x} and {y}?")
             }
-            ("service", 0) => format!("While you sleep, who could {x} so you can {y} tomorrow?"),
+            ("service", 0) => format!(
+                "You can {x}, but you need to {y}. What could you lend out overnight, and what would guarantee its return?"
+            ),
+            ("service", 1) => format!(
+                "Each time you {x}, you leave a trace. What pattern should the service notice before it helps you {y}?"
+            ),
+            ("service", 2) => format!(
+                "To {x}, you have to keep something hidden. What signal could travel privately between two people to help you {y}?"
+            ),
+            ("service", 3) => format!(
+                "You get paid to {x} every Friday. What could run unattended all week so you can {y} instead?"
+            ),
+            ("service", 4) => format!(
+                "You forgot to {x}. What would catch the mistake while you still have time to {y}?"
+            ),
+            ("app" | "tool", 0) => format!(
+                "You have ten minutes to {x}. What could you open, change and take away that would let you {y}?"
+            ),
+            ("app" | "tool", 1) => {
+                format!("Open a file you use to {x}. What pattern in it could teach you to {y}?")
+            }
+            ("app" | "tool", 2) => format!(
+                "You already know how to {x}. Can you turn your last decision into a shortcut that helps you {y}?"
+            ),
+            ("app" | "tool", 3) => format!(
+                "Imagine a mistake you make when you {x}. Could a preview of the consequences help you {y}?"
+            ),
+            ("app" | "tool", 4) => {
+                format!("You want to {y}. How could you compare two ways to {x} before committing?")
+            }
             (_, 0) => format!("Could a trick that helps you {x} also help you {y}?"),
             (_, 1) => format!("Someone needs to {y}. What if the first step is to {x}?"),
             (_, 2) => format!(

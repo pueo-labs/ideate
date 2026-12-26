@@ -259,8 +259,12 @@ impl Panel {
         self.working() && self.table.as_ref().is_some_and(|t| t.drawing)
     }
     /// Will this card get a picture without anybody asking?
-    pub(super) fn expects_art(&self, id: &str) -> bool {
-        self.can_draw() && self.pantry.as_ref().is_some_and(|p| !p.drawn(id))
+    pub(super) fn expects_art(&self, card: &Card) -> bool {
+        self.draws_card(card) && self.pantry.as_ref().is_some_and(|p| !p.drawn(&card.id))
+    }
+    fn draws_card(&self, card: &Card) -> bool {
+        self.can_draw()
+            || (card.kind == "service" && self.automatic && self.art && self.art_trouble.is_empty())
     }
     pub(super) fn label(&self) -> &'static str {
         if self.connecting() {
@@ -723,20 +727,24 @@ impl Panel {
         } else {
             let Some(pantry) = &self.pantry else { return };
             let bare: Vec<_> = if self.ahead && ahead {
-                pantry.bare_for(filter).take(EASEL).cloned().collect()
+                pantry
+                    .bare_for(filter)
+                    .filter(|c| self.draws_card(c))
+                    .take(EASEL)
+                    .cloned()
+                    .collect()
             } else {
                 Vec::new()
             };
-            let shown = shown.filter(|c| pantry.has(&c.id) && !pantry.drawn(&c.id));
+            let shown =
+                shown.filter(|c| self.draws_card(c) && pantry.has(&c.id) && !pantry.drawn(&c.id));
             let shown = shown.filter(|c| !self.failed.contains(&c.id)).cloned();
             let more = ahead
                 && self.ahead
                 && pantry.room_for_more(filter)
                 && (pantry.wanted().iter().any(|c| !self.failed.contains(&c.id))
                     || self.dry.as_ref() != Some(&pantry::goal(filter)));
-            if self.can_draw()
-                && (shown.is_some() || bare.len() >= ENOUGH_BARE || (!more && !bare.is_empty()))
-            {
+            if shown.is_some() || bare.len() >= ENOUGH_BARE || (!more && !bare.is_empty()) {
                 let first = shown.iter().map(|c| c.id.clone()).collect::<Vec<_>>();
                 let rest = bare.into_iter().filter(|c| !first.contains(&c.id));
                 let cards = shown.iter().cloned().chain(rest).take(EASEL).collect();
@@ -925,7 +933,9 @@ impl Panel {
         let work: Vec<_> = cards
             .into_iter()
             .filter_map(|card| {
-                let notes = pantry.read(&card.id)?["notes"].take();
+                let mut result = pantry.read(&card.id)?;
+                let card = card.built(Some(&result));
+                let notes = result["notes"].take();
                 let path = pantry.picture(&card.id);
                 Some((card, serde_json::from_value(notes).ok()?, path))
             })
@@ -939,10 +949,14 @@ impl Panel {
         let wake = ctx.clone();
         self.start(ctx, move || {
             let draw = || {
-                if !roomy {
-                    local::rest(&model, text_port);
-                }
-                let (port, quick) = studio::open(port)?;
+                let (port, quick) = if work.iter().all(|(c, n, _)| local::native_preview(c, n)) {
+                    (0, false)
+                } else {
+                    if !roomy {
+                        local::rest(&model, text_port);
+                    }
+                    studio::open(port)?
+                };
                 for (card, notes, path) in &work {
                     if stop.load(Ordering::Relaxed) {
                         return Err(local::STOPPED.into());
@@ -1166,6 +1180,7 @@ impl Panel {
             }
             return;
         }
+        ui.checkbox(&mut self.art, "Show service activity previews");
         if studio::offered() {
             ui.weak("A picture of each finished idea in use, drawn on this computer. It downloads stable-diffusion.cpp and FLUX.2 klein once, both free to use.");
             if ui

@@ -8,7 +8,7 @@ license = "Apache-2.0"
 
 [features]
 default = ["tui"]
-local-ai = ["dep:ureq", "dep:base64", "dep:png", "dep:scraper", "ureq/rustls"]
+local-ai = ["dep:vello_cpu","dep:skrifa","dep:epaint_default_fonts","dep:ureq", "dep:base64", "dep:png", "dep:scraper", "ureq/rustls"]
 tui = ["dep:crossterm"]
 desktop = ["dep:eframe", "dep:arboard", "dep:image","dep:calamine","dep:unword","dep:zip","dep:lopdf","dep:quick-xml"]
 
@@ -18,6 +18,10 @@ path = "src/bin/desktop.rs"
 required-features = ["desktop"]
 
 [dependencies]
+# Reuse the desktop's bundled typeface and CPU renderer for headless service previews.
+epaint_default_fonts = {version="0.38.1", optional=true}
+skrifa = {version="0.49", optional=true}
+vello_cpu = {version="0.4", default-features=false, features=["std","text","u8_pipeline"], optional=true}
 calamine = {version="0.41",optional=true}
 unword = {version="0.2",optional=true}
 zip = {version="9.1",optional=true,default-features=false,features=["deflate"]}
