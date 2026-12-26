@@ -57,6 +57,33 @@ impl Sheet {
             .collect::<Option<Vec<_>>>()
             .unwrap_or_default()
     }
+    fn origin(&self, card: &Card) -> String {
+        if self.asked().is_empty() {
+            format!("Grew out of {}", card.title.to_lowercase())
+        } else {
+            format!("You asked for: {}", self.asked())
+        }
+    }
+    pub fn recap(&self, card: &Card) -> String {
+        let mut text = format!(
+            "{}\n\n{} / {} / {}\n\n# {}\n\n{}",
+            self.origin(card),
+            display_name(&card.kind),
+            display_name(&card.platform),
+            display_name(&card.built(Some(&self.saved)).language),
+            self.name(),
+            self.notes.moment
+        );
+        for (heading, body) in [
+            ("Who it's for", &self.notes.who),
+            ("Why it lasts", &self.notes.hook),
+        ] {
+            if !body.trim().is_empty() {
+                text.push_str(&format!("\n\n**{heading}** {body}"));
+            }
+        }
+        text
+    }
     pub fn asked(&self) -> &str {
         self.saved["asked"].as_str().unwrap_or_default()
     }
@@ -66,6 +93,9 @@ impl Sheet {
 #[derive(Debug, PartialEq)]
 pub(super) enum Wish {
     Say(String),
+    CopyFeedback(String),
+    #[cfg(all(windows, feature = "local-ai"))]
+    Dictate,
     Back,
     Instead(usize),
     Redraw,
@@ -83,6 +113,7 @@ pub(super) struct Bench<'a> {
 
 /// Name, one line and where it came from.
 pub(super) fn top(ui: &mut Ui, card: &Card, sheet: &Sheet, large: bool) {
+    ui.strong(sheet.origin(card));
     ui.horizontal_wrapped(|ui| {
         tag(ui, &display_name(&card.kind));
         ui.weak(format!(
@@ -95,14 +126,7 @@ pub(super) fn top(ui: &mut Ui, card: &Card, sheet: &Sheet, large: bool) {
         }
     });
     ui.label(headline(ui, sheet.name(), if large { 42. } else { 24. }));
-    if !sheet.notes.tagline.is_empty() {
-        ui.label(RichText::new(&sheet.notes.tagline).size(if large { 20. } else { 15. }));
-    }
-    if sheet.asked().is_empty() {
-        ui.weak(format!("Grew out of {}", card.title.to_lowercase()));
-    } else {
-        ui.weak(format!("You asked for: {}", sheet.asked()));
-    }
+    ui.label(RichText::new(&sheet.notes.moment).size(if large { 19. } else { 15. }));
 }
 
 fn section(ui: &mut Ui, title: &str, body: impl FnOnce(&mut Ui)) {
@@ -189,19 +213,16 @@ pub(super) fn body(
 ) -> Option<Wish> {
     let notes = &sheet.notes;
     ui.spacing_mut().item_spacing.y = 10.;
-    // A tall phone screen leaves room for the pitch beside it.
-    let tall = image.is_some_and(|i| i.resolution_vec2().y > i.resolution_vec2().x);
-    let beside = tall && ui.available_width() > 560.;
+    let beside = image.is_some() && ui.available_width() > 560.;
     let mut wish = None;
     if beside {
         ui.horizontal_top(|ui| {
             ui.vertical(|ui| {
-                ui.set_width(320.);
+                ui.set_width((ui.available_width() * 0.42).min(320.));
                 wish = picture(ui, image, bench);
             });
             ui.add_space(12.);
             ui.vertical(|ui| {
-                ui.label(RichText::new(&notes.moment).size(17.));
                 ui.add_space(4.);
                 note(ui, "Who it's for", &notes.who);
                 note(ui, "Why it lasts", &notes.hook);
@@ -209,7 +230,6 @@ pub(super) fn body(
         });
     } else {
         wish = picture(ui, image, bench);
-        ui.label(RichText::new(&notes.moment).size(17.));
     }
     ui.add_space(4.);
     let (plays, full) = match card.kind.as_str() {
@@ -225,6 +245,8 @@ pub(super) fn body(
             ("Why it lasts", &notes.hook),
         );
     }
+    ui.separator();
+    ui.heading("Design notes");
     note(ui, plays, &notes.example);
     if let Some(connection) = sheet.saved["review"]["connection"]
         .as_str()
@@ -325,14 +347,27 @@ fn talk(
                 .desired_width(f32::INFINITY)
                 .desired_rows(2)
                 .char_limit(600)
-                .hint_text(
-                    "Make it two players. My grandma has no tablet. What if it ran on a watch?",
-                ),
+                .hint_text("Keep the tension, but make it cooperative. What would change?"),
         );
         field.widget_info(|| egui::WidgetInfo::labeled(egui::Role::TextInput, true, &label));
         let enter = field.has_focus()
             && ui.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, Key::Enter));
         ui.horizontal_wrapped(|ui| {
+            #[cfg(all(windows, feature = "local-ai"))]
+            if ui
+                .button("Dictate feedback")
+                .on_hover_text("Offline Windows speech. Review the text before sending.")
+                .clicked()
+            {
+                wish = Some(Wish::Dictate);
+            }
+            if ui
+                .add_enabled(!say.trim().is_empty(), quiet("Copy for agent"))
+                .on_hover_text("Copy this pitch and your feedback to continue in another chat")
+                .clicked()
+            {
+                wish = Some(Wish::CopyFeedback(say.trim().into()));
+            }
             let ready = bench.open && bench.stage.is_none() && !say.trim().is_empty();
             let send = ui
                 .add_enabled(ready, Button::new(format!("Tell {name}")))
@@ -444,6 +479,14 @@ pub(super) mod tests {
         let card = Session::new(8, Filter::default()).unwrap().current;
         let sheet = Sheet::new(finished(&card, "Late Start")).unwrap();
         assert_eq!((sheet.name(), sheet.pitcher()), ("Late Start", Some(2)));
+        let recap = sheet.recap(&card);
+        assert!(
+            recap.starts_with("Grew out of ")
+                && recap.contains("# Late Start")
+                && recap.contains("It opens late.")
+                && recap.contains("Night people")
+                && !recap.contains("Pitch 1")
+        );
         let mut checked = sheet.clone();
         let quotes = ["It opens late", "Turn, look", "Nine places"];
         let parts = card.concepts();

@@ -27,6 +27,7 @@ try {
 
 #[derive(Default)]
 pub(super) struct Speech {
+    feedback: Option<String>,
     running: Option<(Child, Instant, bool)>,
 }
 
@@ -72,6 +73,15 @@ impl Speech {
 }
 
 impl Desktop {
+    pub(super) fn dictate_feedback(&mut self) {
+        if self.speech.running.is_some() {
+            self.notice = "Stop the current speech session first.".into();
+            return;
+        }
+        self.notice = self.speech.begin(None).err().unwrap_or_default();
+        self.speech.feedback = Some(self.session.current.id.clone());
+    }
+
     pub(super) fn speech_button(&mut self, ui: &mut Ui, sheet: Option<&Sheet>) {
         if self.speech.running.is_some() {
             return;
@@ -94,9 +104,26 @@ impl Desktop {
                     .unwrap_or_default();
                 (speaker, format!("{}. {}", s.name(), s.notes.moment))
             });
+            self.speech.feedback = None;
             self.notice = self.speech.begin(read).err().unwrap_or_default();
             ui.ctx().request_repaint();
         }
+    }
+
+    fn transcript(&mut self, words: &str) {
+        let idea = match self.speech.feedback.take() {
+            Some(id) if self.say.0 == id && self.session.current.id == id => &mut self.say.1,
+            Some(_) => {
+                self.notice = "Pitch changed. Dictation discarded.".into();
+                return;
+            }
+            None => &mut self.kitchen.idea,
+        };
+        if !idea.is_empty() {
+            idea.push(' ');
+        }
+        idea.push_str(words);
+        *idea = idea.chars().take(600).collect();
     }
 
     pub(super) fn speech_status(&mut self, ui: &mut Ui) {
@@ -128,14 +155,27 @@ impl Desktop {
                     if words.is_empty() {
                         self.notice = "No speech heard. Try again.".into();
                     } else {
-                        let idea = &mut self.kitchen.idea;
-                        if !idea.is_empty() { idea.push(' '); }
-                        idea.push_str(words);
-                        *idea = idea.chars().take(600).collect();
+                        self.transcript(words);
                     }
                 }
             }
             _ => self.notice = "Windows speech is unavailable. Check the installed speech language and audio device.".into(),
         }
     }
+}
+
+#[test]
+fn feedback_is_only_inserted_into_the_original_pitch() {
+    let mut app = Desktop::new(Session::new(72, Filter::default()).unwrap());
+    let id = app.session.current.id.clone();
+    app.say = (id.clone(), "Keep the mood.".into());
+    app.speech.feedback = Some(id);
+    app.transcript("Try two players.");
+    assert_eq!(app.say.1, "Keep the mood. Try two players.");
+    app.speech.feedback = Some("other".into());
+    app.transcript("Wrong card");
+    assert_eq!(app.say.1, "Keep the mood. Try two players.");
+    assert!(app.kitchen.idea.is_empty());
+    app.transcript("A new request");
+    assert_eq!(app.kitchen.idea, "A new request");
 }

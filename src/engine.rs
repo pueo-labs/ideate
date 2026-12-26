@@ -843,7 +843,57 @@ impl Card {
         };
         let first = (self.index % 5) as usize;
         let (x, y) = (a.angle, b.angle);
-        let question = match (self.kind.as_str(), (first + offset % 5) % 5) {
+        let turn = offset % 20;
+        let question = match (
+            self.kind.as_str(),
+            if turn < 5 { (first + turn) % 5 } else { turn },
+        ) {
+            (_, 5) => format!(
+                "Take both literally. Where would {} and {} collide, and who needs a way out?",
+                a.name, b.name
+            ),
+            (_, 6) => format!(
+                "Borrow the rules of {}. How would that change what it takes to {y}?",
+                a.name
+            ),
+            (_, 7) => {
+                format!("Give someone one minute to {x}. How could they buy more time if they {y}?")
+            }
+            (_, 8) => format!("Who gets paid to {y}, and why would they secretly prefer to {x}?"),
+            (_, 9) => format!(
+                "What clue left behind by {} could help someone {y}?",
+                a.name
+            ),
+            (_, 10) => format!("What goes wrong when you {x} too well? Could you {y} to fix it?"),
+            (_, 11) => format!(
+                "Use {} as a real test case. What could you learn if you {y}?",
+                a.name
+            ),
+            (_, 12) => format!("Could a beginner learn to {y} just by trying to {x}?"),
+            (_, 13) => format!(
+                "Someone can {x} only once. What would persuade them to let you {y} instead?"
+            ),
+            (_, 14) => format!(
+                "Turn {} into a scarce resource. What must you spend to {x}?",
+                b.name
+            ),
+            (_, 15) => format!(
+                "What would a specialist in {} notice first about {}?",
+                a.name, b.name
+            ),
+            (_, 16) => format!(
+                "One person can {x}, another can {y}. What must pass between them without words?"
+            ),
+            (_, 17) => {
+                format!("What if you could undo the decision to {x}, but only if you {y} first?")
+            }
+            (_, 18) => {
+                format!("How could you {x} today to make it easier for a stranger to {y} tomorrow?")
+            }
+            (_, 19) => format!(
+                "Hide both names. What unmistakable behavior of {} could change the rules of {}?",
+                a.name, b.name
+            ),
             ("game", 0) => format!("You get one chance to {x}. Could that help you {y}?"),
             ("game", 1) => format!("You {x}. Your rival gets to {y}. Fair trade?"),
             ("game", 2) => format!("What if you had to {y} before you could {x}?"),

@@ -30,12 +30,15 @@ Four writers pitch each idea by default. With Everyone, every built-in writer pi
 
 To pick a team for them: `ideate team --pick nova,riff,pulse,sterling`, or a ready-made one such as `ideate team --pick "game night"`.
 
+After installing, select the character in **Change the team** and expand **Character preview** below the roster. Test a quiet pose, a celebration and a mistake. With **Hide mascots** on, the team still works and the preview stays hidden.
+
 ## The person
 
 | Field | What goes in it |
 | --- | --- |
 | `id` | Lowercase letters, digits and hyphens. Nobody else has it |
 | `name` | Up to 24 characters |
+| `interests` | Optional, up to 160 characters. Space-separated whole words like `astronomy telescope stargazing`. A match lights them up in the workshop and has no effect on scores |
 | `role` | One or two words, such as Keeper or Trickster |
 | `focus` | What they are good for, in one line of up to 80 characters |
 | `story` | Their perspective in one or two sentences. Say how it changes an idea and make it fit the character. Skip the biography |

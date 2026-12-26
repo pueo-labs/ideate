@@ -20,6 +20,9 @@ mod local_panel;
 #[cfg(feature = "local-ai")]
 #[path = "desktop/personalize.rs"]
 mod personalize;
+#[cfg(feature = "local-ai")]
+#[path = "desktop/revision.rs"]
+mod revision;
 #[cfg(all(windows, feature = "local-ai"))]
 #[path = "desktop/speech.rs"]
 mod speech;
@@ -537,6 +540,10 @@ struct Appearance {
     palette: String,
     #[serde(default)]
     reduced_motion: bool,
+    #[serde(default)]
+    hide_mascots: bool,
+    #[serde(default)]
+    agent_minutes: u8,
 }
 
 impl Appearance {
@@ -951,6 +958,8 @@ fn with_angle(ui: &Ui, card: &Card, text: String) -> String {
 }
 
 fn pitch(ui: &mut Ui, card: &Card, compact: bool) {
+    let large = !compact && ui.available_width() > 480.;
+    ui.label(headline(ui, &card.title, if large { 40. } else { 24. }));
     ui.horizontal_wrapped(|ui| {
         tag(ui, &card.tone);
         ui.weak(format!(
@@ -963,8 +972,6 @@ fn pitch(ui: &mut Ui, card: &Card, compact: bool) {
             shiny(ui);
         }
     });
-    let large = !compact && ui.available_width() > 480.;
-    ui.label(headline(ui, &card.title, if large { 40. } else { 24. }));
     let size = if compact { 15. } else { 20. };
     // The title already says what it is and where. The rule is the news.
     if let Some(parts) = card.blocks() {
@@ -1555,6 +1562,8 @@ struct Desktop {
     custom: Option<Palette>,
     logo: Option<egui::TextureHandle>,
     reduced_motion: bool,
+    hide_mascots: bool,
+    agent_minutes: u8,
     reveal: Option<std::time::Instant>,
     celebrate: bool,
 }
@@ -1609,6 +1618,8 @@ impl Desktop {
             custom: None,
             logo: None,
             reduced_motion: false,
+            hide_mascots: false,
+            agent_minutes: 5,
             reveal: None,
             celebrate: false,
         }
@@ -1665,6 +1676,8 @@ impl Desktop {
                 .map_or("Local palette", |(_, name)| *name)
                 .into(),
             reduced_motion: self.reduced_motion,
+            hide_mascots: self.hide_mascots,
+            agent_minutes: self.agent_minutes,
         }
     }
 
@@ -1707,6 +1720,11 @@ impl Desktop {
         self.favorites = preferences.favorites;
         self.exclude = preferences.exclude;
         self.reduced_motion = state.reduced_motion;
+        self.hide_mascots = state.hide_mascots;
+        self.agent_minutes = match state.agent_minutes {
+            n @ 1..=5 => n,
+            _ => 5,
+        };
         self.cast.selected = state.writer;
         self.wide = state.wide;
         self.influence = state.influence;
@@ -1953,6 +1971,15 @@ impl Desktop {
     fn grant(&mut self, wish: idea_card::Wish) {
         let card = &self.session.current;
         match wish {
+            #[cfg(windows)]
+            idea_card::Wish::Dictate => self.dictate_feedback(),
+            idea_card::Wish::CopyFeedback(feedback) => {
+                if let Some(sheet) = self.preview.sheet.as_ref() {
+                    self.notice = self
+                        .clipboard
+                        .copy_text(revision::request(card, sheet, &feedback));
+                }
+            }
             idea_card::Wish::Say(text) => self.local.say(card, &text),
             idea_card::Wish::Instead(pick) => self.local.instead(card, pick),
             idea_card::Wish::Redraw => self.local.draw_again(&card.id),
@@ -1989,7 +2016,7 @@ impl Desktop {
     fn appearance_controls(&mut self, ui: &mut Ui) {
         ui.horizontal_wrapped(|ui| {
             ui.selectable_value(&mut self.settings_page, SettingsPage::Look, "Appearance");
-            ui.selectable_value(&mut self.settings_page, SettingsPage::Writer, "Writer");
+            ui.selectable_value(&mut self.settings_page, SettingsPage::Writer, "Lead");
             ui.selectable_value(&mut self.settings_page, SettingsPage::Rolls, "Rolls");
             #[cfg(feature = "local-ai")]
             ui.selectable_value(&mut self.settings_page, SettingsPage::Agent, "Agent");
@@ -2005,8 +2032,12 @@ impl Desktop {
                 SettingsPage::Agent => self.agent_settings(ui),
                 SettingsPage::Writer => {
                     let old = self.cast.selected.clone();
-                    self.cast
-                        .controls(ui, &mut self.influence, self.reduced_motion);
+                    self.cast.controls(
+                        ui,
+                        &mut self.influence,
+                        self.reduced_motion,
+                        self.hide_mascots,
+                    );
                     self.switch_mix(old);
                     ui.weak("Each writer remembers their own die and categories under Rolls.");
                 }
@@ -2185,6 +2216,8 @@ impl Desktop {
         }
         ui.separator();
         ui.checkbox(&mut self.reduced_motion, "Reduce motion");
+        ui.checkbox(&mut self.hide_mascots, "Hide mascots")
+            .on_hover_text("Keep team perspectives and lead preferences with a text-only roster.");
         ui.weak("Keep the writer, dice and celebrations still.");
     }
 
@@ -2644,9 +2677,25 @@ impl Desktop {
                 if vote(ui, false) {
                     *action = Some(Action::Delete);
                 }
+                if let Some(sheet)=&sheet && ui.add(quiet("Copy pitch")).on_hover_text("A one-slide summary in Markdown").clicked(){
+                    self.notice=self.clipboard.copy_text(sheet.recap(card));
+                }
                 #[cfg(all(windows, feature = "local-ai"))]
                 if let Some(sheet) = &sheet {
                     self.speech_button(ui, Some(sheet));
+                }
+                #[cfg(feature = "local-ai")]
+                if self.batch.is_none() && sheet.as_ref().is_some_and(|s| {
+                    s.pitcher().is_some() && (!s.asked().is_empty() || !card.concepts().is_empty())
+                }) {
+                    let ready = self.local.on() && !self.local.waits_for(&card.id)
+                        && self.local.stage(&card.id).is_none();
+                    let die = if self.wide { "d20" } else { "d6" };
+                    if ui.add_enabled(ready, quiet(&format!("Reroll {die}")))
+                    .on_hover_text("Same ingredients, format, platform and language. Ask the team for a new pitch. Undo restores this one.")
+                    .on_disabled_hover_text(if self.local.on(){"The team is working on this idea."}else{"Connect local AI to reroll this pitch."}).clicked(){
+                        self.local.remix(card, self.wide);
+                    }
                 }
                 if sheet.is_none()
                     && self.preview.value.is_none()
@@ -2655,7 +2704,7 @@ impl Desktop {
                         .on_hover_text("Keep these ingredients and try a different question. Copy brief includes the question you see.")
                         .clicked()
                 {
-                    let next = (current_angle(ui, card) + 1) % 5;
+                    let next = (current_angle(ui, card) + 1) % if self.wide {20} else {6};
                     ui.data_mut(|d| d.insert_temp(angle_id(card), next));
                     self.cast.react(Some(Pose::Proud));
                     ui.ctx().request_repaint();
@@ -2746,6 +2795,10 @@ impl Desktop {
                 }
                 let image = self.preview.image.as_ref();
                 wish = idea_card::body(ui, card, sheet, image, &bench, &mut self.say.1);
+                #[cfg(feature="local-ai")]
+                if self.batch.is_none() && sheet.pitcher().is_some(){
+                    self.review_reply(ui,card,sheet,bench.stage.is_some()||wish.is_some());
+                }
             } else {
                 self.preview.show(ui);
                 #[cfg(feature = "local-ai")]
@@ -2885,7 +2938,7 @@ impl Desktop {
         }
         if let Some(projects) = &self.projects {
             ui.weak("Ideas you exported to take with you.");
-            if !self.cast.selected.is_empty() {
+            if !self.hide_mascots && !self.cast.selected.is_empty() {
                 ui.allocate_ui(vec2(192., 152.), |ui| {
                     self.cast.show(ui, false, self.reduced_motion)
                 });
@@ -3097,7 +3150,10 @@ impl Desktop {
                 let writer = active_card(
                     &self.session,
                     self.batch.as_ref(),
-                    self.collection || self.draft.is_some() || self.cast.selected.is_empty(),
+                    self.collection
+                        || self.draft.is_some()
+                        || self.hide_mascots
+                        || self.cast.selected.is_empty(),
                 )
                 .map(|card| card.shiny);
                 let dock = writer.map(|_| writers::dock(area));
@@ -3367,6 +3423,8 @@ mod tests {
             app.mode = mode;
             app.palette = palette;
             app.reduced_motion = reduce;
+            app.hide_mascots = !reduce;
+            app.agent_minutes = 2;
             app.appearance().store(&path).unwrap();
             let mut profile: serde_json::Value =
                 serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
@@ -3376,12 +3434,16 @@ mod tests {
             app.mode = ThemePreference::System;
             app.palette = Palette::Neutral;
             app.reduced_motion = !reduce;
+            app.hide_mascots = reduce;
+            app.agent_minutes = 5;
             app.favorites.clear();
             app.exclude.clear();
             app.restore_appearance(&ctx).unwrap();
             assert_eq!(app.favorites, "grid,narrative");
             assert_eq!(app.exclude, "sketch");
             assert_eq!(app.reduced_motion, reduce);
+            assert_eq!(app.hide_mascots, !reduce);
+            assert_eq!(app.agent_minutes, 2);
             assert!(app.palette == palette && app.mode == palette.effective_mode(mode));
         }
         std::fs::write(&path, b"invalid").unwrap();
@@ -4009,7 +4071,7 @@ mod tests {
         assert!(app.notice.starts_with("Copied"), "{}", app.notice);
         assert_eq!(copied(&mut app.clipboard), app.session.current.markdown());
         click(&mut app, "Settings");
-        click(&mut app, "Writer");
+        click(&mut app, "Lead");
         assert_eq!(app.settings_page, SettingsPage::Writer);
         click(&mut app, "Rolls");
         assert_eq!(app.settings_page, SettingsPage::Rolls);

@@ -368,14 +368,25 @@ impl Cast {
             .find(|w| w.profile.id == self.selected)
             .map_or("No writer", |w| &w.profile.focus)
     }
-    pub fn controls(&mut self, ui: &mut egui::Ui, influence: &mut bool, reduced: bool) {
-        ui.strong("Choose a writer");
+    pub fn controls(
+        &mut self,
+        ui: &mut egui::Ui,
+        influence: &mut bool,
+        reduced: bool,
+        hidden: bool,
+    ) {
+        ui.strong("Discover lead");
+        ui.weak(
+            "Pick a personal mix for Discover. Choose who pitches separately in Change the team.",
+        );
         self.choose(ui);
         if self.selected.is_empty() {
             ui.weak("The writer and their influence are both off.");
         } else {
             ui.horizontal(|ui| {
-                ui.allocate_ui(egui::vec2(96., 76.), |ui| self.show(ui, false, reduced));
+                if !hidden {
+                    ui.allocate_ui(egui::vec2(96., 76.), |ui| self.show(ui, false, reduced));
+                }
                 if let Some(writer) = self.writers.iter().find(|w| w.profile.id == self.selected) {
                     ui.vertical(|ui| {
                         ui.strong(&writer.profile.name);
@@ -386,10 +397,26 @@ impl Cast {
             if let Some(writer) = self.writers.iter().find(|w| w.profile.id == self.selected) {
                 ui.weak(&writer.profile.story);
             }
-            ui.checkbox(influence, "Writer influences every roll");
-            ui.weak("A small bias within your filters. Switch it off to keep just the character.");
-            ui.separator();
-            ui.strong("Try a reaction");
+            ui.checkbox(influence, "Favor this perspective");
+            ui.weak("Gives matching categories a small boost within your filters and asks local AI to consider this perspective. Everyone on your team still pitches.");
+        }
+    }
+
+    #[cfg(feature = "local-ai")]
+    pub fn studio(&mut self, ui: &mut egui::Ui, id: &str, reduced: bool) {
+        ui.collapsing("Character preview", |ui| {
+            let saved = self.selected.clone();
+            let old = (self.start, self.event, self.preview);
+            let key = ui.scope_id().with(id);
+            let (start, row) = ui
+                .data(|data| data.get_temp::<(Instant, Option<usize>)>(key))
+                .unwrap_or((Instant::now(), None));
+            self.start = start;
+            self.preview = row;
+            self.event = Some(Idle);
+            self.selected = id.into();
+            ui.allocate_ui(egui::vec2(144., 114.), |ui| self.show(ui, false, reduced));
+            self.selected = saved;
             ui.horizontal_wrapped(|ui| {
                 for (row, name) in REACTIONS
                     .iter()
@@ -403,7 +430,9 @@ impl Cast {
                     }
                 }
             });
-        }
+            ui.data_mut(|data| data.insert_temp(key, (self.start, self.preview)));
+            (self.start, self.event, self.preview) = old;
+        });
     }
 
     pub fn show(&mut self, ui: &mut egui::Ui, shiny: bool, reduced: bool) {

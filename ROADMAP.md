@@ -52,7 +52,7 @@ A model drafts new concepts in small batches. The audit and a person decide what
 - **Done:** Codex, Claude Code, Pi and OpenCode complete the round trip on a real install, with a script in place of the model. [Details](docs/harness-adapters.md#what-has-been-tried)
 - **Done:** an agent on a plan you already have can stand in for the local model. What it writes goes on the shelf like everything else.
 - **Local preview:** ask the installed Codex CLI for one idea with a connected llama.cpp model. Next, test hosted agents with real plans and verify their billing controls before adding launches for them.
-- **Next:** send back a variation of a card for you to accept or refuse. Repeat the round trip with real models, and in Hermes, Antigravity and Grok Build.
+- **Local preview:** paste a variation from your agent, compare revisions and accept or discard it. Repeat the round trip with real models, and in Hermes, Antigravity and Grok Build.
 - **Done when** each one has completed the round trip on a real install.
 
 ## 6. Prove it and release [#2](https://github.com/pueo-labs/ideate/issues/2)
@@ -60,6 +60,12 @@ A model drafts new concepts in small batches. The audit and a person decide what
 Version 0.2.0 came out on December 25, 2026 with everything marked done above. What it still has to prove needs people and other machines.
 
 Take three cards to working prototypes and write down what the card got wrong. Then test installers, startup, screen readers and saved-data recovery on Windows, macOS and Linux before the next release.
+
+## What still needs checking
+
+The scope for [#2](https://github.com/pueo-labs/ideate/issues/2) ends at a Markdown handoff and an optional draft approach. Building, repository creation and deployment belong to a separate tool the recipient controls. Prototype observations are external evidence.
+
+The one-slide recap leads with the ingredients and constraints. Check it without the supporting design notes. For games, can someone describe the repeated move, the risk and how a run ends? For a tool, can someone name the input, the decision and what they would do with the result? Compare literal, mixed and translated interpretations before and after a reroll. A memorable line alone is insufficient.
 
 ## Still open in earlier areas
 
@@ -69,10 +75,10 @@ Take three cards to working prototypes and write down what the card got wrong. T
 | Creative quality [#7](https://github.com/pueo-labs/ideate/issues/7) | Watch people use it, and enough of them answering "still want it?" after two days, which the app now asks |
 | Retro targets [#10](https://github.com/pueo-labs/ideate/issues/10) | Real hardware. One small game has been played on an emulated C64, Plus/4 and PET |
 | Overnight batches [#11](https://github.com/pueo-labs/ideate/issues/11) | Compare the shortlist with human picks |
-| Desktop app [#5](https://github.com/pueo-labs/ideate/issues/5) | Signing, a real screen reader, and real sessions on macOS and Linux |
+| Desktop app [#5](https://github.com/pueo-labs/ideate/issues/5) | Independently trusted release manifests, signing, a real screen reader, and real sessions on macOS and Linux |
 | Languages [#12](https://github.com/pueo-labs/ideate/issues/12) | A translated interface, native readers for the ideas, and right-to-left text |
 | Appearance [#13](https://github.com/pueo-labs/ideate/issues/13) | A look at the themes on real macOS and Linux screens |
-| Local AI [#9](https://github.com/pueo-labs/ideate/issues/9) | Cards from AMD and Intel, and lettering in pictures |
+| Local AI [#9](https://github.com/pueo-labs/ideate/issues/9) | Measure time to a matching pitch after switching filters at capacity, GPU use, AMD and Intel support, and lettering in pictures |
 
 ## Later, native mobile [#14](https://github.com/pueo-labs/ideate/issues/14)
 

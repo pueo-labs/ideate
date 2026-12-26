@@ -39,11 +39,13 @@ These commands run the release's [shell](install.sh) or [PowerShell](install.ps1
 Vote on the first card. Nothing needs setting up.
 
 - **Thumbs up** (K) saves to your Collection. **Thumbs down** (D) passes. **Undo** (U) takes back the last ten decisions, even after a restart.
-- **Another angle** cycles through five questions about the same ingredients in Discover. It works offline and leaves your deck in place. Copy the brief or handoff to keep the question on screen. The original card stays unchanged in Collection.
+- **Another angle** cycles through six questions with a d6 or twenty with a d20 about the same ingredients in Discover. It works offline and leaves your deck in place. Copy the brief or handoff to keep the question on screen. The original card stays unchanged in Collection.
+- **Reroll d6** or **Reroll d20** asks the local team for another pitch from the same ingredients, format, platform and language. The d6 favors a recognizable interpretation. The d20 pushes for a different audience or setting. Undo the last change under the pitch to go back one step.
+- **Copy pitch** takes just the ingredients, constraints, name, pitch, audience and payoff as Markdown. Keep reading for the design notes and team discussion. Type feedback under the pitch or use **Dictate feedback** on Windows. Review it, then send it to the local writer or choose **Copy for agent** to continue in a separate chat. Paste the JSON under **Review an agent reply** at the end of the card, compare the changed fields and accept or discard the revision.
 - **More like this** (M) keeps one concept and the kind of project, and swaps the other concept.
 - The **die** decides how often a third concept turns up. A d6 is steadier, a d20 is stranger.
 - **Filters** (F) narrow things down. Choose a kind, then what it's for, such as puzzle, story, productivity or music, and whether it runs on your own machine or in the cloud. You can also pin a platform, language, stack, tone or size, or pick a preset such as Games, Native apps, Cloud services or Retro games.
-- [Seventeen writers](docs/writers.md) lean toward different ideas. Pick one for company in Discover. Each remembers its own die, favorites and exclusions.
+- [Seventeen writers](docs/writers.md) lean toward different ideas. Choose a Discover lead under **Settings > Lead**. Use **Appearance > Hide mascots** for a text-only team. Each remembers its own die, favorites and exclusions.
 
 Everything stays on your computer, in Documents/Ideate for new profiles. Set `IDEATE_HOME` to move it. [How the controls work](docs/discovery.md) · [Themes](docs/themes.md)
 
@@ -117,7 +119,7 @@ The pasted request uses some of your plan. The request tells the agent to make o
 
 ### Ask a local agent for one idea
 
-With a llama.cpp model connected, click **Take a break**, wait for the current job to stop, then open **Settings > Agent > Ask Codex for one idea**. This preview needs the Codex CLI and a local server that supports the Responses API. It uses your filters and team methods to request one English pitch. **Stop Codex** cancels it. Ideate allows five minutes and checks the answer before saving one card. This runs separately from the twenty-pitch workshop.
+Open **Settings > Agent**, connect a llama.cpp model, pause automatic ideas and wait for the current job to finish. Choose a time limit and click **Ask Codex for one idea**. This preview needs the Codex CLI and a local server that supports the Responses API. It uses your filters and team methods to request one English pitch. **Stop Codex** cancels it. Ideate allows one to five minutes and checks the answer before saving one card. This runs separately from the twenty-pitch workshop.
 
 ## Take an idea with you
 

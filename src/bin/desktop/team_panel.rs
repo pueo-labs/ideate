@@ -150,9 +150,7 @@ impl Desktop {
         });
         ui.add_space(6.);
         if self.cast.team.len() > SEATS {
-            ui.weak(
-                "Pick a portrait to see how they think. Choose a team above to go back to four.",
-            );
+            ui.weak("Pick a name to see how they think. Choose a team above to go back to four.");
         } else {
             ui.weak(format!(
                 "Pick who takes the chair of {}. Click anybody at the table to change another one.",
@@ -162,6 +160,9 @@ impl Desktop {
         self.lineup(ui, seat);
         ui.add_space(8.);
         self.own_character(ui);
+        if !self.hide_mascots {
+            self.cast.studio(ui, &sitting.id, self.reduced_motion);
+        }
     }
 
     fn lineup(&mut self, ui: &mut Ui, seat: usize) {
@@ -197,6 +198,18 @@ impl Desktop {
 
     /// One character to pick. Returns whether somebody did.
     fn face(&mut self, ui: &mut Ui, who: &Character, at: Option<usize>, seat: usize) -> bool {
+        if self.hide_mascots {
+            let mut button = Button::new(format!("{}\n{}", who.name, who.role))
+                .selected(at.is_some())
+                .wrap();
+            if at == Some(seat) {
+                button = button.stroke(egui::Stroke::new(2., ui.visuals().hyperlink_color));
+            }
+            return ui
+                .add_sized([CARD.x, 72.], button)
+                .on_hover_text(&who.story)
+                .clicked();
+        }
         let (rect, response) = ui.allocate_exact_size(CARD, egui::Sense::click());
         let pantry = self.local.pantry.as_ref();
         let kept = pantry.map_or(0, |p| p.kept_from(&who.id));
@@ -398,6 +411,11 @@ mod tests {
         assert_eq!(app.casting.seat, 10);
         let found = show(&mut app, None);
         show(&mut app, Some(at(&found, "The originals")));
+        assert_eq!(app.cast.team, team::originals());
+        app.hide_mascots = true;
+        let found = show(&mut app, None);
+        show(&mut app, Some(at(&found, "Morse")));
+        assert_eq!(app.casting.seat, 2);
         assert_eq!(app.cast.team, team::originals());
         for _ in 0..50 {
             let mut team: Vec<_> = app.cast.shuffled().into_iter().map(|c| c.id).collect();

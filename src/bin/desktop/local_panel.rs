@@ -52,6 +52,7 @@ enum Order {
     Own(String, Box<Filter>, Option<std::sync::Arc<[u8]>>),
     Say(Box<Card>, String),
     Instead(Box<Card>, usize),
+    Remix(Box<Card>, bool),
 }
 impl Order {
     /// Somebody is waiting for this one.
@@ -532,9 +533,19 @@ impl Panel {
         let id = card.as_ref().map_or(String::new(), |c| c.id.clone());
         let saved = result.and_then(|text| {
             let card = card.as_ref().ok_or("The workshop lost the card")?;
-            let value: Value = serde_json::from_str(&text).map_err(|e| e.to_string())?;
+            let mut value: Value = serde_json::from_str(&text).map_err(|e| e.to_string())?;
             let pantry = self.pantry.as_mut().ok_or("There is no folder for ideas")?;
             let old = pantry.read(&card.id).unwrap_or_default();
+            if matches!(order, Order::Remix(..)) {
+                if old["notes"]["moment"] == value["notes"]["moment"] || !old["notes"].is_object() {
+                    return Err("No new pitch came back. Your original is unchanged.".into());
+                }
+                let mut previous = old.clone();
+                if let Some(obj) = previous.as_object_mut() {
+                    obj.remove("before");
+                }
+                value["before"] = previous;
+            }
             pantry.put(card, &value)?;
             // A picture of something the idea no longer is has to go.
             if !old["scene"].is_null() && old["scene"] != value["scene"] {
@@ -607,6 +618,12 @@ impl Panel {
         self.orders
             .push_back(Order::Say(card.clone().into(), message.trim().into()));
     }
+    pub(super) fn remix(&mut self, card: &Card, wide: bool) {
+        if !self.waits_for(&card.id) {
+            self.orders
+                .push_back(Order::Remix(card.clone().into(), wide));
+        }
+    }
     pub(super) fn instead(&mut self, card: &Card, pick: usize) {
         self.orders
             .push_back(Order::Instead(card.clone().into(), pick));
@@ -617,7 +634,7 @@ impl Panel {
     }
     pub(super) fn waits_for(&self, id: &str) -> bool {
         self.orders.iter().chain(&self.current).any(
-            |o| matches!(o, Order::Card(c) | Order::Say(c, _) | Order::Instead(c, _) if c.id == id),
+            |o| matches!(o, Order::Card(c) | Order::Say(c, _) | Order::Instead(c, _) | Order::Remix(c,_) if c.id == id),
         )
     }
     /// Undo the last change somebody talked the workshop into.
@@ -627,6 +644,11 @@ impl Panel {
             .read(&card.id)
             .ok_or("There is nothing to go back to")?;
         let before = saved["before"].take();
+        if before["parent"].is_string() {
+            pantry.put(card, &before)?;
+            pantry.redraw(&card.id);
+            return Ok(());
+        }
         for (key, value) in before.as_object().ok_or("There is nothing to go back to")? {
             saved[key] = value.clone();
         }
@@ -766,27 +788,35 @@ impl Panel {
         let (port, read_docs, writer) = (self.port, self.read_docs, self.writer.clone());
         let team = self.team.clone();
         let saved = match &order {
-            Order::Say(card, _) | Order::Instead(card, _) => {
+            Order::Say(card, _) | Order::Instead(card, _) | Order::Remix(card, _) => {
                 self.pantry.as_ref().and_then(|p| p.read(&card.id))
             }
             _ => None,
         }
         .unwrap_or_default();
+        let previous = if matches!(order, Order::Remix(..)) {
+            &Value::Null
+        } else {
+            &saved["workshop"]
+        };
         self.table = Some(Table {
             card: match &order {
-                Order::Card(c) | Order::Wanted(c) | Order::Say(c, _) | Order::Instead(c, _) => {
-                    Some((**c).clone())
-                }
+                Order::Card(c)
+                | Order::Wanted(c)
+                | Order::Say(c, _)
+                | Order::Instead(c, _)
+                | Order::Remix(c, _) => Some((**c).clone()),
                 _ => None,
             },
             asked: match &order {
                 Order::Own(idea, ..) => idea.clone(),
+                Order::Remix(..) => saved["asked"].as_str().unwrap_or_default().into(),
                 _ => String::new(),
             },
             stage: "Getting ready",
-            study: saved["workshop"]["study"].clone(),
-            pitches: saved["workshop"]["pitches"].clone(),
-            team: match &saved["workshop"] {
+            study: previous["study"].clone(),
+            pitches: previous["pitches"].clone(),
+            team: match previous {
                 Value::Null => ideate::team::minutes(&self.team),
                 before => before["team"].clone(),
             },
@@ -865,6 +895,19 @@ impl Panel {
                 })(),
                 Order::Say(card, message) => {
                     local::talk(&deal((**card).clone()), with, &saved, message, stage)
+                }
+                Order::Remix(card, wide) => {
+                    let card = deal((**card).clone());
+                    let with = Refinement {
+                        asked: saved["asked"].as_str().unwrap_or_default(),
+                        remix: Some((&saved, *wide)),
+                        ..with
+                    };
+                    if saved["notes"].is_object() {
+                        local::refine(&card, with, stage)
+                    } else {
+                        Err("The previous pitch is unavailable.".into())
+                    }
                 }
                 Order::Instead(card, pick) => {
                     local::switch(&deal((**card).clone()), with, &saved, *pick, stage)
@@ -1373,6 +1416,23 @@ mod tests {
         written(&mut panel, order(), &card, Ok(result.to_string()));
         assert_eq!(panel.pantry.as_ref().unwrap().stocked(), 1);
         assert!(panel.finished.is_empty());
+        panel.remix(&card, true);
+        panel.remix(&card, false);
+        assert_eq!(panel.waiting(), 1);
+        let remix = panel.orders.pop_front().unwrap();
+        assert!(matches!(remix, Order::Remix(_, true)));
+        let mut new = finished(&card, "Different");
+        new["notes"]["moment"] = json!("An entirely different interaction.");
+        written(&mut panel, remix, &card, Ok(new.to_string()));
+        assert_eq!(
+            panel.pantry.as_ref().unwrap().read(&card.id).unwrap()["notes"]["name"],
+            "Different"
+        );
+        panel.step_back(&card).unwrap();
+        assert_eq!(
+            panel.pantry.as_ref().unwrap().read(&card.id).unwrap()["notes"]["name"],
+            "Late Start"
+        );
         // Talking about it changes the scene, so the old picture goes. One step back is possible.
         std::fs::write(dir.join(format!("{}.png", card.id)), "old").unwrap();
         panel.pantry.as_mut().unwrap().hung(&card.id);

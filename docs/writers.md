@@ -32,10 +32,10 @@ Give everyone the same card, a rescue game in a flooded city. Pick the perspecti
 | **Pulse** | Rave DJ | Rave energy and EDM drops | Rescue boats answer a bass pulse. Time the drop to light up every boat at once. |
 | **Flint** | Caveman | Makes the first move obvious | A loose rope goes taut when you grab it. Pull and the boat comes to you. |
 | **Timber** | Dam builder | Finds the weak link | Open a spillway to save the hospital, knowing it will flood your fastest route home. |
-| **Sloptimus** | AI evangelist | AI for absolutely everything | A rescue bot writes epic tributes to each survivor. The crews keep just its roll call. |
-| **Hush** | Privacy detective | Leave no trace | A distress beacon erases its coordinates as soon as a crew reaches it. |
+| **Sloptimus** | SF AI superfan | AI in everything! | A rescue bot writes epic tributes to each survivor. The crews keep just its roll call. |
+| **Hush** | Digital rights | Free speech and privacy | People can broadcast a warning anonymously and share exact coordinates only with a rescue crew. |
 | **Foil** | Conspiracy theorist | Assume the weirdest case | What if every beacon is the same parrot? Check a second signal before rerouting the fleet. |
-| **Hem** | Couturier | Fit, fabric and flair | A rescue coat unfolds into a bright sail, but catches the wind on rooftops. |
+| **Hem** | Fashionista | Style and self-expression | A rescue coat unfolds into a bright sail, but catches the wind on rooftops. |
 
 **Ready-made teams:** The originals, Open for business, Game night, Art house and Odd jobs. **Surprise me** picks any four. You can pick writers by name or ID. Existing teams keep working with the IDs `echo` for Pulse and `quill` for Timber. The six strengths on the team screen say where a team leans. A gap is not a mistake.
 
@@ -81,7 +81,7 @@ A file can hold text and a drawing and nothing else. It cannot run or open anyth
 
 ## Read an idea before making a choice
 
-Apart from the team, one writer keeps you company in Discover. New profiles see [optional setup](discovery.md) above a live pitch. Choose Steady or Adventurous, switch writer, or make a separate personal mix for each writer. Existing preferences follow the writer that was active before the update. Off has a separate mix and characters you made share one additional mix. Appearance, motion and the writer influence switch are global. Returning users can open Settings > Rolls for the mix and Settings > Writer for the companion. Read a pitch immediately. Give it a thumbs-up or pass. The full experience and any twist appear directly under the pitch. Open Advanced for scope and targeting or the gear for writer preferences. Quick and Complex refer to the intended project size. Neither guarantees a duration.
+Apart from the team, one writer keeps you company in Discover. New profiles see [optional setup](discovery.md) above a live pitch. Choose Steady or Adventurous, switch writer, or make a separate personal mix for each writer. Existing preferences follow the writer that was active before the update. Off has a separate mix and characters you made share one additional mix. Appearance, motion and the writer influence switch are global. Returning users can open Settings > Rolls for the mix and Settings > Lead for the companion. Read a pitch immediately. Give it a thumbs-up or pass. The full experience and any twist appear directly under the pitch. Open Advanced for scope and targeting or the gear for writer preferences. Quick and Complex refer to the intended project size. Neither guarantees a duration.
 
 ## The original four
 
@@ -131,18 +131,22 @@ A soft-spoken landscape painter with copper curls, a blue denim shirt and a pain
 
 1. Enforce every user constraint and remove incompatible paths first. A writer cannot put a cloud dependency on a standalone retro machine or override a pinned language.
 2. Click the die for the next decision. Rolls above four add a twist, two faces out of six or sixteen out of twenty. Constraint starts always include one. An unconfigured CLI deck uses its original shuffle for authored cards.
-3. If the selected starting value has no preferred family, the writer gets a one-in-six chance to redraw once. This affects presentation order among legal choices. Writer influences every roll stays on across rolls and filter changes until you switch it off. It leaves the current card and saved ideas alone. Disable influence for a purely visual companion. The design pass also uses the writer's perspective for one alternative. Engineering reviews both on the same terms.
+3. If the selected starting value has no preferred family, the writer gets a one-in-six chance to redraw once. This affects presentation order among legal choices. **Favor this perspective** stays on across rolls and filter changes until you switch it off. It leaves the current card and saved ideas alone. Disable influence for a purely visual companion. The design pass also uses the writer's perspective for one alternative. Engineering reviews both on the same terms.
 4. Shiny draws are independent of the die and writer preferences. No animation advances the generator.
 
 ## Silent reactions
 
 Click a writer in the workshop or Discover for a short reaction. The team screen still uses clicks to pick seats. Type a topic they love and watch who lights up. Pulse picks up on EDM and Bea on teamwork. These cues match words and never change a score.
 
-The 21 original poses now combine into nine more reactions. Try them under **Settings > Writer**. The double take borrows the pause from [Blinking White Guy](https://knowyourmeme.com/memes/blinking-white-guy) and the arithmetic borrows the floating symbols from [Confused Math Lady](https://knowyourmeme.com/memes/confused-math-lady). Writers also take notes, wake up with a start, show a heart, throw confetti, get stuck, buffer and run out of tokens.
+The 21 original poses combine into 15 more reactions. Pick a seat under **Change the team** and expand **Character preview** below the roster. **Settings > Appearance > Hide mascots** switches to a text roster and keeps your picks.
+
+Pulse bounces with equalizer bars, a nod to [CatJAM](https://knowyourmeme.com/memes/catjam-vibing-cat). Hem catches camera flashes, Hush raises a megaphone and Sloptimus charts explosive growth. The winner gets a [mic drop](https://www.dictionary.com/browse/mic-drop). One writer keeps drinking coffee during repairs, a nod to [This Is Fine](https://www.dictionary.com/culture/memes/this-is-fine).
+
+The double take borrows the pause from [Blinking White Guy](https://knowyourmeme.com/memes/blinking-white-guy) and the arithmetic borrows the floating symbols from [Confused Math Lady](https://knowyourmeme.com/memes/confused-math-lady). Writers also take notes, wake up with a start, show a heart, throw confetti, get stuck, buffer and run out of tokens.
 
 Glitch waves on arrival, thinks on a pass, pitches and waits hopefully. A save gets a short celebration and every tenth saved idea gets a dance. A shiny gets stars and a text label. Copying a brief or viewing Hall of Fame earns a proud pose. More like this can trigger Eureka. Failed actions get a shrug, a sideways glance or an oops. A failed copy gets a facepalm. Idle writers breathe and blink, get nervous briefly, drink coffee, get bored, then nap and keep snoring until you come back. After 70 seconds of idle time the writer takes an eight-second smoke break before settling back down. AI requests move the writer to the center during work. Return to pitch keeps the job running. A newly arrived image gets the cinema pose.
 
-The original motion studies drew on [awkward side-eye](https://knowyourmeme.com/memes/awkward-look-monkey-puppet) and the [exhausted smoke break](https://trending.knowyourmeme.com/editorials/guides/whats-the-ben-affleck-smoking-meme-the-origin-and-history-of-the-famous-photo-of-the-actor-with-a-cigarette-explained). Try any pose in Settings. Reduce motion keeps the writer still.
+The original motion studies drew on [awkward side-eye](https://knowyourmeme.com/memes/awkward-look-monkey-puppet) and the [exhausted smoke break](https://trending.knowyourmeme.com/editorials/guides/whats-the-ben-affleck-smoking-meme-the-origin-and-history-of-the-famous-photo-of-the-actor-with-a-cigarette-explained). Reduce motion keeps the writer still.
 
 ## Animate every frame yourself
 

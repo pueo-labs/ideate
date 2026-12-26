@@ -223,10 +223,27 @@ fn cobweb(ui: &Ui, center: egui::Pos2, unit: f32, time: f32) {
 impl Desktop {
     #[cfg(feature = "local-ai")]
     pub(super) fn agent_settings(&mut self, ui: &mut Ui) {
-        self.profile_settings(ui);
-        ui.separator();
-        ui.strong("Coding agent");
-        ui.label("Run one idea with Codex and your local model. Connect AI and take a break from automatic ideas to enable it.");
+        ui.strong("Codex with local AI");
+        ui.label("One new pitch using your team and filters. Read-only, local model, bounded time. No project files are created.");
+        ui.add(egui::Slider::new(&mut self.agent_minutes, 1..=5).text("Minutes per request"));
+        ui.weak("Requires the Codex CLI on PATH and a llama.cpp model.");
+        if !self.local.on() {
+            ui.label("Connect your local model first.");
+            self.local.switch(ui);
+        } else if self.local.agent_server().is_none() {
+            ui.label("Choose a llama.cpp model in Local AI to use Codex.");
+        } else {
+            ui.label(ideate::connect::label(&self.local.model));
+            if self.local.ahead && ui.button("Pause automatic ideas").clicked() {
+                self.local.pause();
+            }
+            if self.agent_run.is_some() {
+                ui.spinner();
+                ui.label("Codex is working on one idea.");
+            } else if self.local.working() {
+                ui.weak("Waiting for the current job to finish.");
+            }
+        }
         self.offer_agent(ui);
         ui.separator();
         ui.label("For another agent, copy the workshop instructions and paste them into its chat. Your draft stays here.");
@@ -237,6 +254,8 @@ impl Desktop {
         if self.kitchen.copied {
             ui.weak("Instructions copied");
         }
+        ui.separator();
+        self.profile_settings(ui);
     }
 
     pub(super) fn at_home(&self) -> bool {
@@ -393,18 +412,29 @@ impl Desktop {
             } else {
                 pose(stage, lull, n, winner, seconds)
             };
-            let likes = !casting && emotes::likes(&id, &topic);
+            let interests = self
+                .cast
+                .roster
+                .find(&id)
+                .map_or("", |p| p.interests.as_str());
+            let likes = !casting && emotes::likes(&id, interests, &topic);
             let cue = if casting || speaking {
                 None
-            } else if winner == Some(n) || likes && id == "echo" {
-                Some(Encore)
+            } else if winner == Some(n) {
+                Some(Drop)
             } else if likes {
-                Some(Love)
+                Some(match id.as_str() {
+                    "echo" => Groove,
+                    "hem" => Runway,
+                    "slop" => Hype,
+                    "hush" => Rally,
+                    _ => Love,
+                })
             } else if n == (seconds / 4) as usize % 4 {
                 match stage {
                     Some(s) if s.contains("Scoring") => Some(Math),
                     Some(s) if s.contains("Comparing") => Some(Blink),
-                    Some(s) if s.contains("Repair") => Some(Blocked),
+                    Some(s) if s.contains("Repair") => Some(Fine),
                     Some(s) if s.contains("pitching") => Some(Buffer),
                     Some(_) => Some(Notes),
                     None if lull == Lull::Loading => Some(Buffer),
@@ -479,7 +509,31 @@ impl Desktop {
     }
 
     pub(super) fn home(&mut self, ui: &mut Ui) {
-        self.stage(ui);
+        if !self.hide_mascots {
+            self.stage(ui);
+        } else {
+            #[cfg(feature = "local-ai")]
+            ui.vertical_centered(|ui| {
+                ui.add_space(18.);
+                ui.strong("Idea workshop");
+                ui.horizontal_wrapped(|ui| {
+                    for (seat, person) in self.cast.team.iter().enumerate() {
+                        if ui
+                            .selectable_label(
+                                self.casting.open && self.casting.seat == seat,
+                                &person.name,
+                            )
+                            .on_hover_text(&person.focus)
+                            .clicked()
+                        {
+                            self.casting.seat = seat;
+                            self.casting.open = true;
+                            self.kitchen.sorting = false;
+                        }
+                    }
+                });
+            });
+        }
         ui.vertical_centered(|ui| {
             #[cfg(feature = "local-ai")]
             if self.casting.open {

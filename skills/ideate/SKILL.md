@@ -27,9 +27,9 @@ If they ask for a local suggestion, save only that JSON as `profile-suggestion.j
 
 1. Preserve the selected receipt. Describe the person, the situation, the surprising decision and a complete session ending in a tangible outcome. Separate the full product from a test of its riskiest assumption.
 2. For authorized research, find two close alternatives and one unexpected precedent. Compare their actual workflows, one weakness and what this product should do differently. Record URLs and dates. Check the current stable language, SDK, deployment target, licensing and best practices against official sources. Flag version conflicts and absent evidence.
-3. Generate two competing designs. Take the methods of two different characters from `ideate team --format json`, one for each design.
+3. Generate two competing designs. Try one literal collision and one translation of the distinctive behaviors into another domain. Show how removing either ingredient would change the outcome. Take the methods of two different characters from `ideate team --format json`, one for each design.
 4. Independently challenge both against the required machines and inputs. Discard contradictions. Retain pinned constraints. If neither works, explain why and propose a smaller honest test.
-5. Deliver a coherent pitch, full workflow, return visit, native interaction, technical risks, first experiment and a concrete reason to stop. Put evidence in RESEARCH.md and keep model suggestions separate. Test whether the revised pitch is actually better than the original. Retain the original if it wins.
+5. Lead with the original ingredients, format, platform and language. Write a standalone pitch in at most 60 words. For a game, name the goal, repeated decision, changing risk and end condition. For a tool, name the operator, input, decision and usable output. Follow with the full workflow, return visit, native interaction, technical risks, first experiment and a concrete reason to stop. Put evidence in RESEARCH.md and keep model suggestions separate. Test whether the revised pitch is actually better than the original. Retain the original if it wins.
 
 ## Refine with evidence
 

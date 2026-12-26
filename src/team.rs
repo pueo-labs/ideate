@@ -77,6 +77,9 @@ pub struct Character {
     pub role: String,
     /// What they are good at, in one line.
     pub focus: String,
+    /// Space-separated topic words that trigger a silent reaction.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub interests: String,
     pub story: String,
     /// How they talk and think. Written to them, starting with "You".
     #[serde(default)]
@@ -129,6 +132,7 @@ impl Character {
             ("name", &self.name, 24, true),
             ("role", &self.role, 24, false),
             ("focus", &self.focus, 80, true),
+            ("interests", &self.interests, 160, false),
             ("story", &self.story, 500, true),
             ("manner", &self.manner, 300, false),
             ("taste", &self.taste, 300, false),

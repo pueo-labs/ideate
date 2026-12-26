@@ -12,9 +12,15 @@ pub(super) enum Beat {
     Blocked,
     Buffer,
     Crash,
+    Groove,
+    Runway,
+    Rally,
+    Hype,
+    Fine,
+    Drop,
 }
 use Beat::*;
-pub(super) const EXTRA: [(Beat, &str); 9] = [
+pub(super) const EXTRA: [(Beat, &str); 15] = [
     (Blink, "Double take"),
     (Math, "Doing the math"),
     (Notes, "Taking notes"),
@@ -24,9 +30,16 @@ pub(super) const EXTRA: [(Beat, &str); 9] = [
     (Blocked, "Path blocked"),
     (Buffer, "Buffering"),
     (Crash, "Out of tokens"),
+    (Groove, "Bass bounce"),
+    (Runway, "Strike a pose"),
+    (Rally, "Speak up"),
+    (Hype, "Going vertical"),
+    (Fine, "Totally fine"),
+    (Drop, "Mic drop"),
 ];
-pub(super) fn likes(id: &str, text: &str) -> bool {
+pub(super) fn likes(id: &str, interests: &str, text: &str) -> bool {
     let words = match id {
+        _ if !interests.is_empty() => interests,
         "glitch" => "robot robots code gadget hack bug bugs hardware firmware tech",
         "sterling" => "market shop sales service business customers money startup",
         "morse" => "archive retro files puzzle strategy library history books",
@@ -55,6 +68,46 @@ pub(super) fn likes(id: &str, text: &str) -> bool {
 impl Beat {
     fn frame(self, t: u64) -> (usize, usize, u64) {
         let pose = match self {
+            Groove => {
+                if (t / 240).is_multiple_of(2) {
+                    Dance
+                } else {
+                    Proud
+                }
+            }
+            Runway => match t {
+                0..550 => Wave,
+                550..1250 => Proud,
+                _ => Cinema,
+            },
+            Rally => {
+                if t < 550 {
+                    Thinking
+                } else {
+                    Pitch
+                }
+            }
+            Hype => {
+                if t < 650 {
+                    Eureka
+                } else {
+                    Dance
+                }
+            }
+            Fine => {
+                if t < 500 {
+                    Nervous
+                } else {
+                    Coffee
+                }
+            }
+            Drop => {
+                if t < 850 {
+                    Pitch
+                } else {
+                    Proud
+                }
+            }
             Blink if t < 600 => {
                 return (
                     Idle as usize,
@@ -200,6 +253,64 @@ impl Beat {
                     );
                 }
             }
+            Groove => {
+                for i in 0..5 {
+                    let h = 3 + (i * 5 + phase * 4) % 12;
+                    block(
+                        i * 4,
+                        14 - h,
+                        3,
+                        h,
+                        if i % 2 == 0 { 0x33dadc } else { 0xff46ad },
+                    );
+                }
+            }
+            Runway => {
+                for (x, y) in [(0i32, 0), (12, 9), (-52, 3)] {
+                    let r = 1 + (phase + x.abs_diff(0) as i32) % 4;
+                    block(x - r, y, 2 * r + 1, 1, 0xffc433);
+                    block(x, y - r, 1, 2 * r + 1, 0xffc433);
+                    block(x, y, 1, 1, 0xffffff);
+                }
+            }
+            Rally => {
+                block(0, 4, 9, 6, ink);
+                block(2, 10, 3, 5, ink);
+                for i in 0..5 {
+                    block(6 + i, i, 1, 14 - i * 2, 0x1fc9b4);
+                }
+                for i in 0..3 {
+                    block(13 + phase % 3, i * 6, 4, 2, 0xffbc29);
+                }
+            }
+            Hype => {
+                for i in 0..4 {
+                    let y = 15 - i * 4 - phase % 4;
+                    block(i * 4, y, 5, 2, 0x36cd89);
+                    block(i * 4 + 3, y - 3, 2, 4, 0x36cd89);
+                    if i == 3 {
+                        block(10, y - 4, 7, 2, 0x36cd89);
+                        block(15, y - 4, 2, 7, 0x36cd89);
+                    }
+                }
+            }
+            Fine => {
+                for i in 0..5 {
+                    let h = 5 + (phase * 3 + i * 5) % 9;
+                    block(i * 3, 14 - h, 3, h, 0xff643d);
+                    block(i * 3, 16 - h / 2, 3, h / 2, 0xffce38);
+                }
+            }
+            Drop => {
+                let y = ((t.saturating_sub(800) / 20).min(32)) as i32;
+                block(4, y + 5, 3, 10, ink);
+                block(1, y, 9, 7, ink);
+                block(2, y + 1, 7, 4, 0xa6b6c5);
+                if y == 32 {
+                    block(-2, y + 14, 4, 1, 0xfeab39);
+                    block(9, y + 14, 4, 1, 0xfeab39);
+                }
+            }
             Wake | Blink => {
                 block(1, 0, 3, 7, 0xe49720);
                 block(1, 9, 3, 2, 0xe49720);
@@ -234,14 +345,17 @@ pub(super) fn play(
             Wake
         } else {
             let first = match id {
-                "echo" | "riff" | "hem" => Encore,
-                "slop" => Buffer,
-                "hush" | "foil" => Blink,
+                "echo" => Groove,
+                "hem" => Runway,
+                "slop" => Hype,
+                "hush" => Rally,
+                "riff" => Encore,
+                "foil" => Blink,
                 "sterling" | "morse" => Math,
                 "flint" => Blocked,
                 _ => Love,
             };
-            [first, Wake, Encore, Crash][state.count % 4]
+            [first, Wake, Drop, Fine, Encore, Crash, Groove, Runway][state.count % 8]
         });
         state.count += 1;
     }
@@ -275,10 +389,11 @@ fn interests_match_whole_words_and_all_frames_fit() {
         }
     });
     out.textures_delta.clear();
-    assert!(likes("echo", "An EDM rave!"));
-    assert!(!likes("echo", "traverse"));
-    assert!(likes("bea", "working together"));
-    assert!(!likes("bea", "steam"));
+    assert!(likes("custom", "astronomy stargazing", "Stargazing!"));
+    assert!(likes("echo", "", "An EDM rave!"));
+    assert!(!likes("echo", "", "traverse"));
+    assert!(likes("bea", "", "working together"));
+    assert!(!likes("bea", "", "steam"));
     for (beat, _) in EXTRA {
         for t in (0..2000).step_by(32) {
             let (r, c, w) = beat.frame(t);
