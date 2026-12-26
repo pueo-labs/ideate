@@ -34,10 +34,17 @@ pub struct Concept {
     pub name: &'static str,
     /// The title of an English Wikipedia article.
     pub article: &'static str,
+    /// A creative prompt, never a factual source or a requirement.
+    pub angle: &'static str,
     id: String,
 }
 
 pub(super) static CONCEPTS: LazyLock<Vec<Concept>> = LazyLock::new(|| {
+    let angles: std::collections::BTreeMap<_, _> =
+        include_str!("../../catalog/decks/3/angles.deck")
+            .lines()
+            .map(|l| l.split_once(" | ").expect("concept and angle"))
+            .collect();
     SOURCES[0]
         .1
         .lines()
@@ -54,6 +61,7 @@ pub(super) static CONCEPTS: LazyLock<Vec<Concept>> = LazyLock::new(|| {
                 odd: row[1] == "odd",
                 name: row[2],
                 article: row[3],
+                angle: angles[row[2]],
                 id: super::mash::slug(row[2]),
             }
         })
@@ -271,6 +279,15 @@ mod tests {
             assert!(c.name.split_whitespace().count() <= 6, "{}", c.name);
             assert!(!c.name.contains(['.', ',', '+']) && !c.article.is_empty());
         }
+        let prompts: BTreeSet<_> = CONCEPTS.iter().map(|c| c.angle).collect();
+        assert_eq!(prompts.len(), CONCEPTS.len());
+        assert!(prompts.iter().all(|s| !s.is_empty() && s.len() <= 80));
+        assert_eq!(
+            prompts.len(),
+            include_str!("../../catalog/decks/3/angles.deck")
+                .lines()
+                .count()
+        );
         let worlds: BTreeSet<_> = CONCEPTS.iter().map(|c| c.world).collect();
         assert!(
             NEAR.iter()

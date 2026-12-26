@@ -28,6 +28,7 @@ const PRODUCTS: &str = include_str!("../catalog/products.json");
 static EXPERIENCES: LazyLock<BTreeMap<String, String>> =
     LazyLock::new(|| serde_json::from_str(PRODUCTS).expect("product outlines"));
 const RETRO: &str = include_str!("../catalog/retro.json");
+const GO_DESKTOP: &str = include_str!("../catalog/go-desktop.json");
 const CONSOLES: &str = include_str!("../catalog/consoles.json");
 const PACKS: [&str; 7] = [
     include_str!("../catalog/mobile.json"),
@@ -60,6 +61,7 @@ pub fn routes() -> &'static [Route] {
             .collect();
         v.extend(serde_json::from_str::<Vec<Route>>(CONSOLES).expect("embedded console catalog"));
         v.extend(serde_json::from_str::<Vec<Route>>(RETRO).expect("retro homebrew routes"));
+        v.extend(serde_json::from_str::<Vec<Route>>(GO_DESKTOP).expect("desktop Go route"));
         v.sort_by(|a, b| a.id.cmp(&b.id));
         v
     });
@@ -227,8 +229,19 @@ fn seeded() -> Catalog {
 }
 static SEEDED: LazyLock<Catalog> = LazyLock::new(seeded);
 static SEEDED_CONSOLES: LazyLock<Catalog> = LazyLock::new(|| with_consoles(seeded()));
+// Keep the existing edition stable for every previously supported filter.
+static SEEDED_GO: LazyLock<Catalog> = LazyLock::new(|| {
+    let mut catalog = seeded();
+    let mut hash = Sha256::new();
+    hash.update(&catalog.digest);
+    hash.update(GO_DESKTOP.replace("\r\n", "\n").trim_end().as_bytes());
+    catalog.digest = format!("{:x}", hash.finalize());
+    catalog
+});
 fn is_seeded(catalog: &Catalog) -> bool {
-    std::ptr::eq(catalog, &*SEEDED) || std::ptr::eq(catalog, &*SEEDED_CONSOLES)
+    std::ptr::eq(catalog, &*SEEDED_GO)
+        || std::ptr::eq(catalog, &*SEEDED)
+        || std::ptr::eq(catalog, &*SEEDED_CONSOLES)
 }
 fn is_mashed(catalog: &Catalog) -> bool {
     std::ptr::eq(catalog, &*MASHED) || std::ptr::eq(catalog, &*MASHED_CONSOLES)
@@ -273,6 +286,9 @@ fn previous() -> Catalog {
 static PREVIOUS: LazyLock<Catalog> = LazyLock::new(previous);
 static PREVIOUS_CONSOLES: LazyLock<Catalog> = LazyLock::new(|| with_consoles(previous()));
 fn edition(console: bool, digest: &str) -> Option<(&'static Catalog, &'static str)> {
+    if !console && digest == SEEDED_GO.digest {
+        return Some((&*SEEDED_GO, ENGINE_VERSION));
+    }
     let seeded = if console { &*SEEDED_CONSOLES } else { &*SEEDED };
     if seeded.digest == digest {
         return Some((seeded, ENGINE_VERSION));
@@ -820,16 +836,25 @@ impl Card {
         let [a, b, rest @ ..] = parts.as_slice() else {
             return self.slice.clone();
         };
-        let (a, b) = (a.name, b.name);
         let mut question = match self.index % 5 {
-            0 => format!("Could {a} create a problem only {b} can solve?"),
-            1 => format!("What if the most useful thing about {b} also made {a} harder?"),
-            2 => format!("What would someone give up in {a} to get more of {b}?"),
-            3 => format!("How could a tiny change in {b} start a chain reaction in {a}?"),
-            _ => format!("What happens when the rules of {a} govern {b}?"),
+            _ if matches!(self.kind.as_str(), "app" | "tool" | "service") => format!(
+                "What could someone trying to {} borrow from those who {}?",
+                a.angle, b.angle
+            ),
+            0 => format!("Could you {} to {}?", a.angle, b.angle),
+            1 => format!(
+                "What if you had to {} before you could {}?",
+                b.angle, a.angle
+            ),
+            2 => format!("If you could {}, would you dare to {}?", a.angle, b.angle),
+            3 => format!("How could you {} and still {}?", b.angle, a.angle),
+            _ => format!(
+                "What if trying to {} made it harder to {}?",
+                a.angle, b.angle
+            ),
         };
         if let Some(c) = rest.first() {
-            question.push_str(&format!(" Could {} flip the answer?", c.name));
+            question.push_str(&format!(" One more twist. Could you also {}?", c.angle));
         }
         question
     }
@@ -866,6 +891,13 @@ impl Card {
             format!(" for {}", self.filter.topic.replace(',', " or "))
         };
         let kind = if self.kind == "tool" { "tool" } else { form };
+        let mut constraint = String::new();
+        if !self.filter.language.is_empty() {
+            constraint.push_str(&format!(" Use {}.", display_name(&self.language)));
+        }
+        if !self.filter.stack.is_empty() {
+            constraint.push_str(&format!(" Keep the {} stack.", self.route.id));
+        }
         let article = if kind.starts_with(['a', 'e', 'i', 'o', 'u']) {
             "an"
         } else {
@@ -877,7 +909,7 @@ impl Card {
             _ => "",
         };
         format!(
-            "Aim for {article} {kind}{topic} on {}.{runs} {goal}",
+            "Aim for {article} {kind}{topic} on {}.{runs}{constraint} {goal}",
             display_name(&self.platform)
         )
     }
@@ -896,7 +928,7 @@ impl Card {
         let spark = self.spark();
         let goal = self.concept_goal();
         format!(
-            "# {}{}\n\n{}\n\n{} · {} · {} · {}\n\n## Ingredients\n\n{}\n\n{spark}\n\n{goal}\n\n## Workshop\n\nSkip this if there is a write-up below.\n\n1. Research each concept. Find how it really works, what surprises people, and what they love or put up with.\n2. Pitch at least four different {what}s that need every ingredient. Try reversing cause and effect. Show how each ingredient contributes to one experience. One can supply the world, another the rules, another the stakes.\n3. Argue against each pitch. Check what already exists. Keep the one people would still use or play in six months, and fix its worst flaw.\n4. Write it up as one complete {what} with a title, who it is for, how it works from start to finish, what the full version holds, why it lasts and the biggest open question. Stop at the concept. Do not implement it.\n\nYou'll know the idea works when: {}\n\n## Before you build\n\n{} in {}. {} {}\n\nPlatform test: {}\n\nSeed {} / index {} / {}\n",
+            "# {}{}\n\n{}\n\n{} · {} · {} · {}\n\n## Ingredients\n\n{}\n\n{spark}\n\n{goal}\n\n## Workshop\n\nSkip this if there is a write-up below.\n\n1. Research each concept. Find how it really works, what surprises people, and what they love or put up with.\n2. Pitch at least four different {what}s that need every ingredient. Try reversing cause and effect. Show how each ingredient contributes to one experience. One can supply the world, another the rules, another the stakes.\n3. Argue against each pitch. Check what already exists. Keep the one people would use, play or tell friends about, and fix its worst flaw.\n4. Write it up as one complete {what} with a title, who it is for, how it works from start to finish, what the full version holds, why it lasts and the biggest open question. Stop at the concept. Do not implement it.\n\nYou'll know the idea works when: {}\n\n## Before you build\n\n{} in {}. {} {}\n\nPlatform test: {}\n\nSeed {} / index {} / {}\n",
             self.title,
             if self.shiny { " [Shiny]" } else { "" },
             self.premise,
@@ -1051,6 +1083,8 @@ impl Deck {
     pub fn new(filter: Filter, seed: u64) -> Result<Self, String> {
         let digest = if filter.requests_consoles() {
             &SEEDED_CONSOLES.digest
+        } else if (filter.language == "go" && filter.kind == "app") || filter.stack == "go-fyne" {
+            &SEEDED_GO.digest
         } else {
             &SEEDED.digest
         };
@@ -1075,7 +1109,11 @@ impl Deck {
         let mut pool = vec![];
         for r in routes()
             .iter()
-            .filter(|r| (console || r.id != "unity-console") && filter.matches(r))
+            .filter(|r| {
+                (console || r.id != "unity-console")
+                    && (r.id != "go-fyne" || std::ptr::eq(catalog, &*SEEDED_GO))
+                    && filter.matches(r)
+            })
             .filter(|r| {
                 current_routes
                     || !r.legacy()
@@ -1640,6 +1678,30 @@ mod tests {
             assert_ne!(card.catalog, MASHED.digest.as_str());
             card.validate().unwrap();
         }
+    }
+
+    #[test]
+    fn go_desktop_app_replays_without_changing_previous_decks() {
+        let filter = Filter {
+            kind: "app".into(),
+            topic: "productivity".into(),
+            language: "go".into(),
+            platform: "windows,macos,linux".into(),
+            ..Default::default()
+        };
+        let deck = Deck::new(filter.clone(), 42).unwrap();
+        for i in 0..5 {
+            let c = deck.at(i);
+            assert_eq!(c.route.id, "go-fyne");
+            assert_eq!(c.kind, "app");
+            assert!(c.concept_goal().contains("Go"));
+            c.validate().unwrap();
+        }
+        assert!(Deck::for_catalog(filter, 42, &SEEDED.digest).is_err());
+        assert_eq!(
+            Deck::new(Filter::default(), 42).unwrap().at(0).catalog,
+            SEEDED.digest
+        );
     }
 
     #[test]

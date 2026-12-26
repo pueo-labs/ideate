@@ -61,7 +61,7 @@ fn question(card: &Card, team: &[ideate::team::Character]) -> String {
         card.kind,
         card.platform,
         card.title,
-        card.premise,
+        format_args!("{} Optional angle: {}", card.premise, card.spark()),
         methods
     )
 }

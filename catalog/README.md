@@ -60,3 +60,9 @@ A published edition never changes, because saved cards depend on it. Put later c
 ## Replay and review
 
 The history/0.1.0 and history/0.1.1 directories freeze previous writing packs for old receipts. These packs share the five unchanged route files. Preserve those files too before changing their content. The original digest seeds the shuffle. The active digest identifies the exact edition of a card. See the [review method](../docs/research/quality.md).
+
+## Offline questions and Go desktop apps
+
+Each concept has an optional action in [angles.deck](decks/3/angles.deck). The question combines actions from the card in order or in reverse. This text lives outside the saved receipt, so refining a question leaves the original deal intact. The team can use the actions as inspiration or find another link in the underlying concepts.
+
+Select both `--kind app --language go` or choose `--stack go-fyne` for the [Fyne desktop route](go-desktop.json). It has a separate catalog digest to keep existing decks reproducible. See the [Fyne prerequisites](https://docs.fyne.io/started/quick/) and [desktop packaging guide](https://docs.fyne.io/started/packaging/). This route describes a possible target for an idea. No example application was built.

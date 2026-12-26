@@ -65,7 +65,7 @@ Take three cards to working prototypes and write down what the card got wrong. T
 
 | Area | What is left |
 | --- | --- |
-| Build routes [#3](https://github.com/pueo-labs/ideate/issues/3) | Try the rest. [44 of 116 have been built](docs/research/routes.md) |
+| Build routes [#3](https://github.com/pueo-labs/ideate/issues/3) | Try the rest. [44 of 117 have been built](docs/research/routes.md) |
 | Creative quality [#7](https://github.com/pueo-labs/ideate/issues/7) | Watch people use it, and enough of them answering "still want it?" after two days, which the app now asks |
 | Retro targets [#10](https://github.com/pueo-labs/ideate/issues/10) | Real hardware. One small game has been played on an emulated C64, Plus/4 and PET |
 | Overnight batches [#11](https://github.com/pueo-labs/ideate/issues/11) | Compare the shortlist with human picks |

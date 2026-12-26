@@ -12,7 +12,7 @@
 - **Emulated machines.** The soup experiment was played on a C64, Plus/4 and PET in VICE, winning and losing. [Details](research/legacy.md)
 - **Coding agents.** Codex, Claude Code, Pi and OpenCode went through the whole round trip on Windows, with a fixed script in place of the model. [Details](harness-adapters.md#what-has-been-tried)
 - **PowerShell.** `ideate brief > card.json` in Windows PowerShell made a file Ideate refused, because PowerShell changes the encoding and garbles characters such as ×. Both are handled now, and tried in Windows PowerShell 5.1, PowerShell 7 and the command prompt.
-- **Build routes.** Tiny programs for 35 of the 116 routes were built with the newest tools and nine of them ran. Nine retro routes were linked earlier. [The list](research/routes.md)
+- **Build routes.** Tiny programs for 35 of the 117 routes were built with the newest tools and nine of them ran. Nine retro routes were linked earlier. [The list](research/routes.md)
 - **Card format.** 1,000 new cards from ten filter sets match the [card schema](../schema/card-v1.json).
 - **Shiny odds.** 7.2 million draws over three filter sets agree with 1 in 12,000.
 - **Other languages.** Finished ideas in Spanish, Japanese and German read well, but English words were left in, and one Chinese word turned up in the German. The writers are now asked for the words people really use, and lines where another script gives a stray word away are written again. [Details](models.md#ideas-in-your-language)

@@ -864,8 +864,6 @@ fn details(ui: &mut Ui, card: &Card, saved: Option<&serde_json::Value>) {
     let card = &card.built(saved);
     let short = card.is_seed();
     if short && saved.is_none() {
-        ui.strong("Try this angle");
-        ui.label(card.spark());
         ui.label(card.concept_goal());
     }
     if !short && !card.lens.trim().is_empty() {
@@ -974,6 +972,7 @@ fn pitch(ui: &mut Ui, card: &Card, compact: bool) {
         let mut what = ideate::label(card).to_owned();
         what[..1].make_ascii_uppercase();
         ui.label(RichText::new(what).size(size));
+        ui.label(RichText::new(card.spark()).size(size));
         if !compact {
             ui.add_space(20.);
         } else if show_more(ui, ("build", &card.id), "Build details and sources") {

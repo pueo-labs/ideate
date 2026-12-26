@@ -186,7 +186,7 @@ mod tests {
                 assert!(card.concept_goal().contains(term));
                 let question = card.spark();
                 for part in card.concepts() {
-                    assert!(question.contains(part.name));
+                    assert!(question.contains(part.angle));
                 }
                 assert!(card.markdown().contains(&question));
             }

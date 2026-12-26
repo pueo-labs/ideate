@@ -213,7 +213,7 @@ impl View {
                         }
                     })
                     .unwrap_or_default(),
-                format!("Try   {}", c.slice),
+                format!("Try   {}", c.spark()),
                 format!("Test  {}", c.test),
                 format!(
                     "Build   {}  /  {}  /  {}",

@@ -1,0 +1,13 @@
+[
+  {
+    "id": "go-fyne",
+    "kinds": ["app"],
+    "languages": ["go"],
+    "targets": ["windows", "macos", "linux"],
+    "capabilities": ["desktop", "native-gui", "native-ui", "forms", "widgets"],
+    "requires": ["Use Go with Fyne, a C compiler and system graphics drivers. Check the native development packages for each desktop."],
+    "limits": ["Fyne draws its own widgets. Verify accessibility, scaling and packaging separately on every desktop."],
+    "sources": ["https://docs.fyne.io/started/quick/", "https://docs.fyne.io/started/packaging/"],
+    "test": "Package and open the app on each desktop. Complete a task by keyboard, change the display scale, close and reopen the file and verify the result."
+  }
+]
