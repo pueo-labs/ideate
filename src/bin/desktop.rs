@@ -31,7 +31,7 @@ mod speech;
 mod team_panel;
 #[path = "desktop/writers.rs"]
 mod writers;
-use idea_card::{Bench, Sheet};
+use idea_card::{Bench, Page, Sheet};
 use writers::Pose;
 
 use eframe::egui::{
@@ -2661,31 +2661,41 @@ impl Desktop {
         ui.vertical(|ui| {
             ui.set_min_width(ui.available_width());
             let sheet = self.preview.sheet.clone();
-            match &sheet {
-                Some(sheet) => idea_card::top(ui, card, sheet, ui.available_width() > 480.),
-                None => pitch(ui, card, false),
-            }
+            let page = match &sheet {
+                Some(sheet) => idea_card::overview(ui, card, sheet, self.preview.image.as_ref()),
+                None => {
+                    pitch(ui, card, false);
+                    Page::All
+                }
+            };
             if card.route.id == "unity-console" {
                 ui.weak(
                     "Console export requires platform approval and a qualifying Unity license.",
                 );
             }
             ui.horizontal_wrapped(|ui| {
-                if vote(ui, true) {
-                    *action = Some(Action::Keep);
+                if !matches!(page, Page::Pitch | Page::Share | Page::All) {
+                    return;
                 }
-                if vote(ui, false) {
-                    *action = Some(Action::Delete);
+                if page != Page::Share {
+                    if vote(ui, true) {
+                        *action = Some(Action::Keep);
+                    }
+                    if vote(ui, false) {
+                        *action = Some(Action::Delete);
+                    }
                 }
-                if let Some(sheet)=&sheet && ui.add(quiet("Copy pitch")).on_hover_text("A one-slide summary in Markdown").clicked(){
-                    self.notice=self.clipboard.copy_text(sheet.recap(card));
+                if let Some(sheet) = &sheet
+                    && ui.add(quiet("Copy pitch")).on_hover_text("A one-slide summary in Markdown").clicked()
+                {
+                    self.notice = self.clipboard.copy_text(sheet.recap(card));
                 }
                 #[cfg(all(windows, feature = "local-ai"))]
                 if let Some(sheet) = &sheet {
                     self.speech_button(ui, Some(sheet));
                 }
                 #[cfg(feature = "local-ai")]
-                if self.batch.is_none() && sheet.as_ref().is_some_and(|s| {
+                if page == Page::Pitch && self.batch.is_none() && sheet.as_ref().is_some_and(|s| {
                     s.pitcher().is_some() && (!s.asked().is_empty() || !card.concepts().is_empty())
                 }) {
                     let ready = self.local.on() && !self.local.waits_for(&card.id)
@@ -2693,7 +2703,11 @@ impl Desktop {
                     let die = if self.wide { "d20" } else { "d6" };
                     if ui.add_enabled(ready, quiet(&format!("Reroll {die}")))
                     .on_hover_text("Same ingredients, format, platform and language. Ask the team for a new pitch. Undo restores this one.")
-                    .on_disabled_hover_text(if self.local.on(){"The team is working on this idea."}else{"Connect local AI to reroll this pitch."}).clicked(){
+                    .on_disabled_hover_text(if self.local.on() {
+                        "The team is working on this idea."
+                    } else {
+                        "Connect local AI to reroll this pitch."
+                    }).clicked() {
                         self.local.remix(card, self.wide);
                     }
                 }
@@ -2709,7 +2723,7 @@ impl Desktop {
                     self.cast.react(Some(Pose::Proud));
                     ui.ctx().request_repaint();
                 }
-                if self.batch.is_none()
+                if page != Page::Share && self.batch.is_none()
                     && ui
                         .add(quiet("More like this"))
                         .on_hover_text("More like this (M)")
@@ -2717,6 +2731,7 @@ impl Desktop {
                 {
                     *action = Some(Action::More);
                 }
+                if page == Page::Pitch { return; }
                 if ui
                     .add(quiet("Copy handoff"))
                     .on_hover_text("Copy the idea, team notes and an optional approach as Markdown")
@@ -2767,6 +2782,7 @@ impl Desktop {
             // Below the buttons, so they stay put when notes arrive.
             #[cfg(feature = "local-ai")]
             let bench = Bench {
+                page,
                 stage: self.local.stage(&card.id).or_else(|| {
                     self.local
                         .waits_for(&card.id)
@@ -2784,7 +2800,7 @@ impl Desktop {
                 open: self.local.on(),
             };
             #[cfg(not(feature = "local-ai"))]
-            let bench = Bench::default();
+            let bench = Bench{page,..Default::default()};
             #[cfg(feature = "local-ai")]
             if let Some((_, error)) = self.local.failure.as_ref().filter(|(id, _)| *id == card.id) {
                 ui.label(error);
@@ -2795,9 +2811,9 @@ impl Desktop {
                 }
                 let image = self.preview.image.as_ref();
                 wish = idea_card::body(ui, card, sheet, image, &bench, &mut self.say.1);
-                #[cfg(feature="local-ai")]
-                if self.batch.is_none() && sheet.pitcher().is_some(){
-                    self.review_reply(ui,card,sheet,bench.stage.is_some()||wish.is_some());
+                #[cfg(feature = "local-ai")]
+                if page == Page::Refine && self.batch.is_none() && sheet.pitcher().is_some() {
+                    self.review_reply(ui, card, sheet, bench.stage.is_some() || wish.is_some());
                 }
             } else {
                 self.preview.show(ui);
@@ -2830,7 +2846,7 @@ impl Desktop {
                 }
             }
             ui.add_space(14.);
-            if show_more(ui, ("build", &card.id), "Build details and sources") {
+            if matches!(page,Page::All|Page::Details) && show_more(ui, ("build", &card.id), "Build details and sources") {
                 details(ui, card, self.preview.value.as_ref());
             }
         });
@@ -4147,14 +4163,23 @@ mod tests {
         assert_eq!(app.session.current, own);
         for width in [420., 1300.] {
             let words = render(&mut app, width);
-            for expected in [
-                "Ghost Light",
-                "TALK TO MORSE",
-                "ALSO PITCHED",
-                "Pitch 1",
-                "Lamp",
+            assert!(words.iter().any(|w| w == "Ghost Light"));
+            assert!(!words.iter().any(|w| w == "ALSO PITCHED"));
+            let key = idea_card::page_key(&own, app.preview.sheet.as_ref().unwrap());
+            for (page, expected) in [
+                (Page::Team, "ALSO PITCHED"),
+                (Page::Team, "Pitch 1"),
+                (Page::Details, "Lamp"),
+                (Page::Questions, "BIGGEST RISK"),
+                (Page::Refine, "TALK TO MORSE"),
+                (Page::Share, "Copy handoff"),
+                (Page::Pitch, "Copy pitch"),
             ] {
-                assert!(words.iter().any(|w| w == expected), "{expected} at {width}");
+                ctx.data_mut(|d| d.insert_temp(key, page));
+                assert!(
+                    render(&mut app, width).iter().any(|w| w == expected),
+                    "{expected} at {width}"
+                );
             }
         }
         assert_eq!(app.target(), Filter::default());

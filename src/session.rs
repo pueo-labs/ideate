@@ -220,6 +220,12 @@ impl Session {
     pub fn open() -> Result<Self, String> {
         Self::load(&home()?)
     }
+    #[cfg(feature = "tui")]
+    pub(crate) fn preview(&self, card: &Card) -> Option<serde_json::Value> {
+        let folder = self.path.as_ref()?.parent()?.join("previews");
+        crate::pantry::read(&folder, &card.id)
+    }
+
     pub fn load(dir: &Path) -> Result<Self, String> {
         let path = dir.join("collection.json");
         // A successful typed read already establishes that the JSON is complete.

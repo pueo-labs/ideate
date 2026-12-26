@@ -40,8 +40,8 @@ Vote on the first card. Nothing needs setting up.
 
 - **Thumbs up** (K) saves to your Collection. **Thumbs down** (D) passes. **Undo** (U) takes back the last ten decisions, even after a restart.
 - **Another angle** cycles through six questions with a d6 or twenty with a d20 about the same ingredients in Discover. It works offline and leaves your deck in place. Copy the brief or handoff to keep the question on screen. The original card stays unchanged in Collection.
-- **Reroll d6** or **Reroll d20** asks the local team for another pitch from the same ingredients, format, platform and language. The d6 favors a recognizable interpretation. The d20 pushes for a different audience or setting. Undo the last change under the pitch to go back one step.
-- **Copy pitch** takes just the ingredients, constraints, name, pitch, audience and payoff as Markdown. Keep reading for the design notes and team discussion. Type feedback under the pitch or use **Dictate feedback** on Windows. Review it, then send it to the local writer or choose **Copy for agent** to continue in a separate chat. Paste the JSON under **Review an agent reply** at the end of the card, compare the changed fields and accept or discard the revision.
+- **Reroll d6** or **Reroll d20** asks the local team for another pitch from the same ingredients, format, platform and language. The d6 favors a recognizable interpretation. The d20 pushes for a different audience or setting. Use **Refine > Undo the last change** to go back one step.
+- **Copy pitch** takes just the ingredients, constraints, name, pitch, audience and payoff as Markdown. Use **Details** for the walkthrough and full image, **Team notes** for the decision and alternatives, and **Open questions** for risks and the first experiment. Under **Refine**, type feedback or use **Dictate feedback** on Windows. Review it, then send it to the local writer or choose **Copy for agent** to continue in a separate chat. Paste the JSON under **Review an agent reply** in Refine, compare the changed fields and accept or discard the revision.
 - **More like this** (M) keeps one concept and the kind of project, and swaps the other concept.
 - The **die** decides how often a third concept turns up. A d6 is steadier, a d20 is stranger.
 - **Filters** (F) narrow things down. Choose a kind, then what it's for, such as puzzle, story, productivity or music, and whether it runs on your own machine or in the cloud. You can also pin a platform, language, stack, tone or size, or pick a preset such as Games, Native apps, Cloud services or Retro games.
@@ -49,7 +49,9 @@ Vote on the first card. Nothing needs setting up.
 
 Everything stays on your computer, in Documents/Ideate for new profiles. Set `IDEATE_HOME` to move it. [How the controls work](docs/discovery.md) · [Themes](docs/themes.md)
 
-The same deck works from a terminal.
+The same deck works from a terminal. In `ideate review`, press **1** for the pitch, **2** for details, **3** for team notes, **4** for questions and **A** for another angle on a raw combination. Use Page Up and Page Down on small screens.
+
+`ideate pitch --seed 42 --index 4` shows a starting point offline. For a finished card and the matching result from `assist`, use `ideate pitch --idea card.json --notes result.json`. Add `--view details`, `--view team` or `--view questions` to dig deeper. Use `--format markdown` for sharing, `--format json` for automation or `--format tui` for a read-only terminal viewer.
 
 ```sh
 ideate review
@@ -93,7 +95,7 @@ The writers try your saved model at startup unless you switched AI off. Ideate f
 - **Talk to whoever pitched it.** Ask a question or say what to change. They answer, rewrite the idea and can go one step back. You can also revisit a pitch that lost.
 - **Two days later** it asks once whether you still want to build what you liked. What faded stops being an example for the writers.
 - **Pick your team.** Pick four writers for 20 pitches or **Everyone** for 85. In the larger group, the four writers with the strongest pitches take the seats around the pot. Every team is held to the same standard. Who you pick changes where the ideas go. You can also [make your own](docs/writers.md#make-your-own), by hand or with a coding agent.
-- **Copy handoff** copies Markdown with the idea, team discussion when available, open questions and an optional approach for someone working outside Ideate. **Copy brief** copies only the write-up.
+- **Share > Copy handoff** copies Markdown with the idea, team discussion when available, open questions and an optional approach for someone working outside Ideate. **Copy brief** copies only the write-up.
 
 Pictures need a separate download of 5.2 GB, offered under the AI button. Without it you still get everything else.
 
@@ -123,7 +125,7 @@ Open **Settings > Agent**, connect a llama.cpp model, pause automatic ideas and 
 
 ## Take an idea with you
 
-**Export idea** saves the write-up, research, original card, optional picture and Markdown handoff in a new folder. You decide whether to share it or use any of the suggestions. Only the separate CLI command below also initializes a local Git repository for the notes.
+**Share > Export idea** saves the write-up, research, original card, optional picture and Markdown handoff in a new folder. You decide whether to share it or use any of the suggestions. Only the separate CLI command below also initializes a local Git repository for the notes.
 
 ```sh
 ideate brief --seed 42 --index 0 --format json > idea.json

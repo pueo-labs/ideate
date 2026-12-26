@@ -11,6 +11,7 @@ pub mod handoff;
 mod hunt;
 pub mod later;
 pub mod pantry;
+pub mod pitch;
 pub mod projects;
 pub mod puppet;
 mod session;

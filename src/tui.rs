@@ -18,6 +18,10 @@ struct View {
     selected: usize,
     scroll: usize,
     status: String,
+    page: usize,
+    read_only: bool,
+    notes: Option<serde_json::Value>,
+    angle: usize,
 }
 
 fn matches_query(card: &Card, query: &str) -> bool {
@@ -80,8 +84,31 @@ impl View {
             Char(c) => Char(c.to_ascii_lowercase()),
             k => k,
         };
+        if self.read_only && !matches!(code, Char('q' | '1'..='4' | 'a') | PageDown | PageUp | Home)
+        {
+            return true;
+        }
         let result = match code {
             Char('q') => return false,
+            Char(n @ '1'..='4') => {
+                self.page = (n as u8 - b'1') as usize;
+                self.scroll = 0;
+                return true;
+            }
+            Char('a') if !self.collection => {
+                let card = &session.current;
+                if !card.concepts().is_empty()
+                    && self.notes.is_none()
+                    && session.preview(card).is_none()
+                {
+                    self.angle = (self.angle + 1) % if card.filter.die == "d20" { 20 } else { 6 };
+                    self.page = 0;
+                    self.scroll = 0;
+                } else {
+                    self.status = "Angles are for raw combinations.".into();
+                }
+                return true;
+            }
             PageDown => {
                 self.scroll = self.scroll.saturating_add(1);
                 return true;
@@ -138,6 +165,8 @@ impl View {
             Char('x') | Delete => session.decide(false).map(|_| "Deleted"),
             _ => return true,
         };
+        self.page = 0;
+        self.angle = 0;
         self.status = match result {
             Ok(s) => s.to_owned(),
             Err(e) => e,
@@ -185,58 +214,30 @@ impl View {
             }
             found.get(self.selected).map(|&index| &session.saved[index])
         } else {
-            lines.push(format!("Discover   {} kept", session.saved.len()));
+            lines.push(if self.read_only {
+                "Pitch review   Read only".into()
+            } else {
+                format!("Discover   {} kept", session.saved.len())
+            });
             Some(&session.current)
         };
         if let Some(c) = card {
             let mark = if c.shiny { "[Shiny] " } else { "" };
-            for (index, block) in [
-                format!("{mark}{}  /  {}", c.title, c.tone),
-                c.concept().0.to_owned(),
-                if c.user.is_empty() {
-                    String::new()
-                } else {
-                    format!("For   {}", c.user)
-                },
-                if c.why.is_empty() {
-                    c.lens.clone()
-                } else {
-                    format!("Why   {}", c.why)
-                },
-                c.concept()
-                    .1
-                    .map(|twist| {
-                        if c.is_seed() {
-                            twist.to_owned()
-                        } else {
-                            format!("Twist   {twist}")
-                        }
-                    })
-                    .unwrap_or_default(),
-                format!("Try   {}", c.spark()),
-                format!("Test  {}", c.test),
-                format!(
-                    "Build   {}  /  {}  /  {}",
-                    c.language, c.platform, c.route.id
-                ),
-                c.start.clone(),
-                if c.why.is_empty() {
-                    String::new()
-                } else {
-                    c.lens.clone()
-                },
-                format!("Requires   {}", c.route.requires.join(" ")),
-                format!("Limits   {}", c.route.limits.join(" ")),
-                format!("Verify   {}", c.route.test),
-                c.route.sources.join(" "),
-            ]
-            .into_iter()
-            .enumerate()
-            {
-                if h >= 20 && matches!(index, 1 | 2 | 6 | 8) {
+            let saved = self.notes.clone().or_else(|| session.preview(c));
+            let page = ["pitch", "details", "team", "questions"][self.page];
+            let text = if self.page == 0 {
+                let pitch = crate::pitch::Pitch::new(c, saved.as_ref(), self.angle)
+                    .or_else(|_| crate::pitch::Pitch::new(c, None, self.angle));
+                pitch.map(|p| p.render(false))
+            } else {
+                crate::pitch::section(c, saved.as_ref(), page)
+            };
+            for line in format!("{mark}{}", text.unwrap_or_else(|e| e)).lines() {
+                if line.is_empty() && h >= 20 {
                     body.push(String::new());
+                } else {
+                    wrap(&mut body, line, w);
                 }
-                wrap(&mut body, &block, w);
             }
         } else {
             wrap(
@@ -249,7 +250,9 @@ impl View {
                 w,
             );
         }
-        let help = if self.editing {
+        let help = if self.read_only {
+            "PgUp/Dn  Q Quit"
+        } else if self.editing {
             "Enter apply   Esc clear"
         } else if self.collection {
             "Arrows browse  / Search  X Delete  U Undo  Tab Discover  PgUp/Dn  Q Quit"
@@ -258,6 +261,18 @@ impl View {
         };
         let mut footer = Vec::new();
         wrap(&mut footer, help, w);
+        if !self.editing {
+            if w >= 62 && h >= 13 {
+                wrap(
+                    &mut footer,
+                    "1 Pitch  2 Details  3 Team  4 Questions  A Angle (raw)",
+                    w,
+                );
+            } else if h >= 12 {
+                wrap(&mut footer, "1-4 Views  A Angle", w);
+            }
+        }
+        footer.truncate(h.saturating_sub(lines.len() + 2));
         let available = h - lines.len() - footer.len() - 1;
         self.scroll = self.scroll.min(body.len().saturating_sub(available));
         let end = (self.scroll + available).min(body.len());
@@ -343,6 +358,37 @@ impl Drop for Restore {
 }
 
 pub fn run(session: Session) -> Result<(), String> {
+    launch(session, View::default())
+}
+
+pub(crate) fn pitch(
+    card: &Card,
+    notes: Option<serde_json::Value>,
+    view: &str,
+) -> Result<String, String> {
+    crate::pitch::Pitch::new(card, notes.as_ref(), 0)?;
+    let page = match view {
+        "" | "pitch" => 0,
+        "details" => 1,
+        "team" => 2,
+        "questions" => 3,
+        _ => return Err("Choose pitch, details, team or questions.".into()),
+    };
+    let mut session = Session::new(0, Default::default())?;
+    session.current = card.clone();
+    launch(
+        session,
+        View {
+            read_only: true,
+            notes,
+            page,
+            ..Default::default()
+        },
+    )?;
+    Ok(String::new())
+}
+
+fn launch(session: Session, view: View) -> Result<(), String> {
     let mut out = io::stdout();
     if !io::stdin().is_terminal() || !out.is_terminal() {
         return Err("Review needs an interactive terminal. Use roll for piped output.".into());
@@ -350,16 +396,16 @@ pub fn run(session: Session) -> Result<(), String> {
     terminal::enable_raw_mode().map_err(|e| e.to_string())?;
     let _restore = Restore;
     execute!(out, EnterAlternateScreen, Hide).map_err(|e| e.to_string())?;
-    review(session, out, terminal::size, event::read).map_err(|e| e.to_string())
+    review(session, view, out, terminal::size, event::read).map_err(|e| e.to_string())
 }
 
 fn review(
     mut session: Session,
+    mut view: View,
     mut out: impl Write,
     mut size: impl FnMut() -> io::Result<(u16, u16)>,
     mut read: impl FnMut() -> io::Result<Event>,
 ) -> io::Result<()> {
-    let mut view = View::default();
     loop {
         let (w, h) = size()?;
         paint(&mut out, &view.frame(&session, w, h))?;
@@ -407,6 +453,7 @@ mod tests {
         let mut bytes = Vec::new();
         review(
             session(),
+            View::default(),
             &mut bytes,
             || Ok(sizes.next().unwrap()),
             || Ok(events.next().unwrap()),
@@ -415,10 +462,18 @@ mod tests {
         let screen = String::from_utf8(bytes).unwrap();
         assert!(screen.contains("1 kept"));
         assert!(!screen.contains("2 kept"));
-        review(session(), io::sink(), || Ok((5, 5)), || Ok(key('q'))).unwrap();
+        review(
+            session(),
+            View::default(),
+            io::sink(),
+            || Ok((5, 5)),
+            || Ok(key('q')),
+        )
+        .unwrap();
         assert!(
             review(
                 session(),
+                View::default(),
                 io::sink(),
                 || Ok((80, 24)),
                 || Err(io::Error::other("disconnected"))
@@ -466,6 +521,37 @@ mod tests {
             press(&mut v, &mut s, key);
         }
         assert!(!v.editing);
+    }
+
+    #[test]
+    fn read_only_pitch_uses_the_supplied_draft() {
+        let mut s = session();
+        let data = serde_json::json!({"parent":s.current.id,"notes":{"name":"Cabin","moment":"Wait for night","full":"Hide","example":"One light","hook":"Night","next":"Try","scene":"Moon","risk":"Glare"}});
+        let mut v = View {
+            read_only: true,
+            notes: Some(data),
+            ..Default::default()
+        };
+        assert!(v.frame(&s, 80, 24).join(" ").contains("Cabin"));
+        for key in ['k', 'x', 'm', '4'] {
+            press(&mut v, &mut s, Char(key));
+        }
+        assert!(s.saved.is_empty());
+        assert!(v.frame(&s, 80, 24).join(" ").contains("Glare"));
+    }
+    #[test]
+    fn views_and_angles_keep_the_receipt() {
+        let mut s = session();
+        let original = s.current.clone();
+        let mut v = View::default();
+        let first = v.frame(&s, 80, 24);
+        press(&mut v, &mut s, Char('a'));
+        assert_ne!(first, v.frame(&s, 80, 24));
+        for key in ['2', '3', '4', '1'] {
+            press(&mut v, &mut s, Char(key));
+            assert_eq!(v.frame(&s, 80, 24).len(), 24);
+        }
+        assert_eq!(s.current, original);
     }
 
     #[test]

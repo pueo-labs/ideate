@@ -65,24 +65,9 @@ impl Sheet {
         }
     }
     pub fn recap(&self, card: &Card) -> String {
-        let mut text = format!(
-            "{}\n\n{} / {} / {}\n\n# {}\n\n{}",
-            self.origin(card),
-            display_name(&card.kind),
-            display_name(&card.platform),
-            display_name(&card.built(Some(&self.saved)).language),
-            self.name(),
-            self.notes.moment
-        );
-        for (heading, body) in [
-            ("Who it's for", &self.notes.who),
-            ("Why it lasts", &self.notes.hook),
-        ] {
-            if !body.trim().is_empty() {
-                text.push_str(&format!("\n\n**{heading}** {body}"));
-            }
-        }
-        text
+        ideate::pitch::Pitch::new(card, Some(&self.saved), 0)
+            .map(|p| p.render(true))
+            .unwrap_or_else(|_| self.notes.moment.clone())
     }
     pub fn asked(&self) -> &str {
         self.saved["asked"].as_str().unwrap_or_default()
@@ -104,6 +89,7 @@ pub(super) enum Wish {
 /// What the workshop is doing with this card right now.
 #[derive(Default)]
 pub(super) struct Bench<'a> {
+    pub page: Page,
     pub stage: Option<&'a str>,
     /// Why there is no picture yet, when one is coming.
     pub art: Option<&'a str>,
@@ -111,8 +97,19 @@ pub(super) struct Bench<'a> {
     pub open: bool,
 }
 
-/// Name, one line and where it came from.
-pub(super) fn top(ui: &mut Ui, card: &Card, sheet: &Sheet, large: bool) {
+#[derive(Clone, Copy, Default, Debug, PartialEq)]
+pub(super) enum Page {
+    #[default]
+    All,
+    Pitch,
+    Details,
+    Team,
+    Questions,
+    Refine,
+    Share,
+}
+
+fn heading(ui: &mut Ui, card: &Card, sheet: &Sheet) {
     ui.strong(sheet.origin(card));
     ui.horizontal_wrapped(|ui| {
         tag(ui, &display_name(&card.kind));
@@ -125,8 +122,93 @@ pub(super) fn top(ui: &mut Ui, card: &Card, sheet: &Sheet, large: bool) {
             shiny(ui);
         }
     });
-    ui.label(headline(ui, sheet.name(), if large { 42. } else { 24. }));
-    ui.label(RichText::new(&sheet.notes.moment).size(if large { 19. } else { 15. }));
+}
+
+pub(super) fn top(ui: &mut Ui, card: &Card, sheet: &Sheet, large: bool) {
+    heading(ui, card, sheet);
+    ui.label(headline(ui, sheet.name(), if large { 36. } else { 24. }));
+    ui.label(RichText::new(&sheet.notes.moment).size(if large { 18. } else { 15. }));
+}
+
+pub(super) fn page_key(card: &Card, sheet: &Sheet) -> egui::Id {
+    egui::Id::unique(("pitch-page", &card.id, &sheet.notes.moment))
+}
+
+pub(super) fn overview(
+    ui: &mut Ui,
+    card: &Card,
+    sheet: &Sheet,
+    image: Option<&egui::TextureHandle>,
+) -> Page {
+    use Page::*;
+    let key = page_key(card, sheet);
+    let mut page = ui.data(|d| d.get_temp::<Page>(key)).unwrap_or(Pitch);
+    heading(ui, card, sheet);
+    let compact = ui.ctx().content_rect().height() < 800. || ui.available_width() < 640.;
+    ui.label(headline(ui, sheet.name(), if compact { 28. } else { 38. }));
+    ui.horizontal_wrapped(|ui| {
+        for (tab, label) in [
+            (Pitch, "Pitch"),
+            (Details, "Details"),
+            (Team, "Team notes"),
+            (Questions, "Open questions"),
+            (Refine, "Refine"),
+            (Share, "Share"),
+        ] {
+            if (tab == Refine || tab == Team) && sheet.pitcher().is_none() {
+                continue;
+            }
+            ui.selectable_value(&mut page, tab, label);
+        }
+    });
+    ui.data_mut(|d| d.insert_temp(key, page));
+    ui.separator();
+    if page == Pitch {
+        let summary = |ui: &mut Ui| {
+            ui.label(RichText::new(&sheet.notes.moment).size(if compact { 16. } else { 19. }));
+            for (title, body) in [
+                ("Who it's for", &sheet.notes.who),
+                ("Why it lasts", &sheet.notes.hook),
+            ] {
+                if !body.trim().is_empty() {
+                    ui.add_space(if compact { 1. } else { 6. });
+                    ui.label(
+                        RichText::new(title)
+                            .strong()
+                            .color(ui.visuals().hyperlink_color),
+                    );
+                    ui.label(body);
+                }
+            }
+        };
+        let width = ui.available_width();
+        if let Some(image) = image.filter(|_| width >= 620.) {
+            let side = (width * 0.33).min(290.);
+            ui.horizontal_top(|ui| {
+                ui.vertical(|ui| {
+                    ui.set_width(width - side - 18.);
+                    summary(ui);
+                });
+                if ui
+                    .add(
+                        egui::Image::new(image)
+                            .max_size(vec2(side, if compact { 215. } else { 305. }))
+                            .corner_radius(12)
+                            .sense(egui::Sense::click())
+                            .alt_text("View concept art in Details"),
+                    )
+                    .on_hover_text("View in Details")
+                    .clicked()
+                {
+                    ui.data_mut(|d| d.insert_temp(key, Details));
+                }
+            });
+        } else {
+            summary(ui);
+        }
+        ui.add_space(5.);
+    }
+    page
 }
 
 fn section(ui: &mut Ui, title: &str, body: impl FnOnce(&mut Ui)) {
@@ -213,91 +295,94 @@ pub(super) fn body(
 ) -> Option<Wish> {
     let notes = &sheet.notes;
     ui.spacing_mut().item_spacing.y = 10.;
-    let beside = image.is_some() && ui.available_width() > 560.;
-    let mut wish = None;
-    if beside {
-        ui.horizontal_top(|ui| {
-            ui.vertical(|ui| {
-                ui.set_width((ui.available_width() * 0.42).min(320.));
-                wish = picture(ui, image, bench);
-            });
-            ui.add_space(12.);
-            ui.vertical(|ui| {
-                ui.add_space(4.);
-                note(ui, "Who it's for", &notes.who);
-                note(ui, "Why it lasts", &notes.hook);
-            });
-        });
-    } else {
-        wish = picture(ui, image, bench);
-    }
-    ui.add_space(4.);
-    let (plays, full) = match card.kind.as_str() {
-        "game" => ("How it plays", "The full game"),
-        "app" => ("How it works", "The full app"),
-        "service" => ("How it works", "The full service"),
-        _ => ("How it works", "The full version"),
-    };
-    if !beside {
-        pair(
-            ui,
-            ("Who it's for", &notes.who),
-            ("Why it lasts", &notes.hook),
-        );
-    }
-    ui.separator();
-    ui.heading("Design notes");
-    note(ui, plays, &notes.example);
-    if let Some(connection) = sheet.saved["review"]["connection"]
-        .as_str()
-        .filter(|s| !s.trim().is_empty())
-        && show_more(ui, ("connection", &card.id), "How the pieces fit")
-    {
-        ui.label(connection);
-        for (ingredient, quote) in sheet.contributions(card) {
-            ui.horizontal_wrapped(|ui| {
-                ui.strong(ingredient);
-                ui.label(format!("\u{201c}{quote}\u{201d}"));
-            });
+    let page = bench.page;
+    if page == Page::Pitch {
+        if let Some(stage) = bench.stage.or(bench.art) {
+            ui.weak(stage);
         }
+        return None;
     }
-    if !notes.parts.is_empty() {
-        section(ui, "What's in it", |ui| {
-            for part in notes.parts.lines() {
-                let (name, does) = part.split_once(": ").unwrap_or(("", part));
-                ui.horizontal_top(|ui| {
-                    ui.allocate_ui_with_layout(
-                        vec2(130., 18.),
-                        egui::Layout::top_down(egui::Align::Min),
-                        |ui| {
-                            ui.set_width(130.);
-                            ui.strong(name);
-                        },
-                    );
-                    ui.add(egui::Label::new(does).wrap());
+    let all = page == Page::All;
+    let mut wish = None;
+    if all || page == Page::Details {
+        wish = picture(ui, image, bench);
+        if all {
+            pair(
+                ui,
+                ("Who it's for", &notes.who),
+                ("Why it lasts", &notes.hook),
+            );
+        }
+        let (plays, full) = match card.kind.as_str() {
+            "game" => ("How it plays", "The full game"),
+            "app" => ("How it works", "The full app"),
+            "service" => ("How it works", "The full service"),
+            _ => ("How it works", "The full version"),
+        };
+        note(ui, plays, &notes.example);
+        if let Some(connection) = sheet.saved["review"]["connection"]
+            .as_str()
+            .filter(|s| !s.trim().is_empty())
+            && show_more(ui, ("connection", &card.id), "How the pieces fit")
+        {
+            ui.label(connection);
+            for (ingredient, quote) in sheet.contributions(card) {
+                ui.horizontal_wrapped(|ui| {
+                    ui.strong(ingredient);
+                    ui.label(format!("\u{201c}{quote}\u{201d}"));
                 });
             }
-        });
+        }
+        if !notes.parts.is_empty() {
+            section(ui, "What's in it", |ui| {
+                for part in notes.parts.lines() {
+                    let (name, does) = part.split_once(": ").unwrap_or(("", part));
+                    ui.horizontal_top(|ui| {
+                        ui.allocate_ui_with_layout(
+                            vec2(130., 18.),
+                            egui::Layout::top_down(egui::Align::Min),
+                            |ui| {
+                                ui.set_width(130.);
+                                ui.strong(name);
+                            },
+                        );
+                        ui.add(egui::Label::new(does).wrap());
+                    });
+                }
+            });
+        }
+        note(ui, full, &notes.full);
+        note(ui, "Look and sound", &notes.look);
+        pair(
+            ui,
+            ("What's out there", &notes.rivals),
+            ("Where it came from", &notes.roots),
+        );
     }
-    note(ui, full, &notes.full);
-    note(ui, "Look and sound", &notes.look);
-    pair(
-        ui,
-        ("What's out there", &notes.rivals),
-        ("Where it came from", &notes.roots),
-    );
-    pair(
-        ui,
-        ("Biggest risk", &notes.risk),
-        ("First experiment", &notes.next),
-    );
-    if let Some(doubt) = sheet.saved["review"]["breaks"].as_str() {
-        note(ui, "What a fresh reader worried about", doubt);
+    if all || page == Page::Questions {
+        pair(
+            ui,
+            ("Biggest risk", &notes.risk),
+            ("First experiment", &notes.next),
+        );
+        if let Some(doubt) = sheet.saved["review"]["breaks"].as_str() {
+            note(ui, "What a fresh reader worried about", doubt);
+        }
     }
     if let Some(pitcher) = sheet.pitcher() {
-        wish = talk(ui, sheet, pitcher, bench, say).or(wish);
-        wish = others(ui, sheet, pitcher, bench).or(wish);
-        research(ui, card, sheet);
+        if all || page == Page::Refine {
+            wish = talk(ui, sheet, pitcher, bench, say).or(wish);
+        }
+        if all || page == Page::Team {
+            if let Some(why) = sheet.saved["workshop"]["verdict"]["why"].as_str() {
+                note(ui, "Why this pitch", why);
+            }
+            wish = others(ui, sheet, pitcher, bench).or(wish);
+            research(ui, card, sheet);
+        }
+    }
+    if page == Page::Share {
+        ui.weak("Copy pitch for a short recap, Copy brief for the full idea, or Copy handoff to continue outside Ideate.");
     }
     let author = sheet.saved["model"].as_str().unwrap_or("A local model");
     // A model that came as a file goes by its name alone.
@@ -472,6 +557,38 @@ pub(super) mod tests {
                 "who":line("Night people"),"parts":"Lamp: Shows where you were.\nDoor: Opens."},
             "workshop":{"study":[{"concept":"Lamps","how_it_works":"They glow."}],
                 "pitches":(1..=4).map(pitch).collect::<Vec<_>>(),"verdict":{"pick":3}}})
+    }
+
+    #[test]
+    fn a_desktop_pitch_leaves_room_for_voting_with_a_portrait() {
+        let card = Session::new(38, Filter::default()).unwrap().current;
+        let mut saved = finished(&card, "Postmarks");
+        saved["notes"]["moment"] =
+            json!("Find the hidden letter before the last ship leaves the island. ".repeat(5));
+        saved["notes"]["who"] =
+            json!("People who want a quick puzzle between stops on a crowded train.");
+        saved["notes"]["hook"] = json!(
+            "Every letter you send changes the route of the next ship. A shortcut today can trap a friend tomorrow."
+        );
+        let sheet = Sheet::new(saved).unwrap();
+        let ctx = egui::Context::default();
+        let input = egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(
+                egui::Pos2::ZERO,
+                vec2(860., 720.),
+            )),
+            ..Default::default()
+        };
+        let image = ctx.load_texture(
+            "portrait",
+            egui::ColorImage::filled([9, 16], Color32::WHITE),
+            Default::default(),
+        );
+        let mut output = ctx.run_ui(input, |ui| {
+            assert_eq!(overview(ui, &card, &sheet, Some(&image)), Page::Pitch);
+            assert!(ui.min_rect().height() < 500., "{:?}", ui.min_rect());
+        });
+        output.textures_delta.clear();
     }
 
     #[test]

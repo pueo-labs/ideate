@@ -5,7 +5,7 @@ use crate::{
 };
 use serde_json::json;
 use std::{collections::BTreeMap, path::Path};
-const HELP:&str="ideate roll | review | projects | routes | hunt | brief | collection | validate | init | mcp
+const HELP:&str="ideate roll | review | projects | routes | hunt | pitch | brief | collection | validate | init | mcp
 batch --path DIR --seed N --count 1000 --top 12    --era mixed|modern|retro --family grid
 curate --path DIR --take 3 [--model NAME:TAG] [--images N] [--locale TAG] works up every finalist and ranks them. Run it again to go on
 With local-ai: assist --idea CARD.json [--model NAME:TAG] [--port N] [--locale TAG] [--research docs] [--writer ID] or preview --idea CARD.json --output NEW.png [--scene TEXT]
@@ -13,7 +13,7 @@ With local-ai: assist --idea CARD.json [--model NAME:TAG] [--port N] [--locale T
 --scope quick|complex --die d6|d20 --prefer FAMILY --favorites LIST --exclude LIST --tone grounded|twisted|wild --stack ID --capability TAG --start language|platform|stack|name|constraint
 --seed N --index N --count 1..100 --format text|markdown|json|jsonl
 audit [filters] --seed N --count 200 checks for repeats and broken sentences
-hunt --max-attempts N [--path HUNT.json keeps your place]   brief|validate --idea CARD.json   handoff --idea CARD.json [--notes RESULT.json] writes a request for further ideation   init --idea CARD.json --path NEW_DIR [--notes RESULT.json]
+pitch --idea CARD.json [--notes RESULT.json] [--view pitch|details|team|questions] [--format tui|text|markdown|json] or pitch --seed N --index N\nhunt --max-attempts N [--path HUNT.json keeps your place]   brief|validate --idea CARD.json   handoff --idea CARD.json [--notes RESULT.json] writes a request for further ideation   init --idea CARD.json --path NEW_DIR [--notes RESULT.json]
 team lists the characters and who is on your team. --pick a,b,c,d, --pick \"game night\" or --pick all changes it. assist and curate take --team too
 character --name NAME --from ID --path NEW.json starts one of your own. --check FILE [--output NEW.png] looks it over, --add FILE moves it in
 assist --asking \"YOUR IDEA\" workshops your own idea    talk --idea CARD.json --notes RESULT.json --say TEXT asks for a change
@@ -249,24 +249,25 @@ pub fn dispatch(args: &[String]) -> Result<String, String> {
         let ok = match key {
             "era" | "kind" | "platform" | "language" | "stack" | "capability" => matches!(
                 cmd,
-                "routes" | "roll" | "review" | "hunt" | "brief" | "batch" | "audit"
+                "routes" | "roll" | "review" | "hunt" | "brief" | "pitch" | "batch" | "audit"
             ),
             "topic" | "runs" | "scope" | "die" | "favorites" | "exclude" | "prefer" | "family"
             | "seed" | "tone" | "start" => {
                 matches!(
                     cmd,
-                    "roll" | "review" | "hunt" | "brief" | "batch" | "audit"
+                    "roll" | "review" | "hunt" | "brief" | "pitch" | "batch" | "audit"
                 )
             }
             "count" => matches!(cmd, "roll" | "batch" | "audit"),
             "top" => cmd == "batch",
             "take" | "images" | "image-port" => cmd == "curate",
-            "index" => matches!(cmd, "roll" | "brief" | "hunt" | "init"),
+            "index" => matches!(cmd, "roll" | "brief" | "pitch" | "hunt" | "init"),
             "max-attempts" => cmd == "hunt",
             "idea" => matches!(
                 cmd,
                 "validate"
                     | "brief"
+                    | "pitch"
                     | "handoff"
                     | "init"
                     | "assist"
@@ -280,7 +281,11 @@ pub fn dispatch(args: &[String]) -> Result<String, String> {
             "name" | "from" | "check" | "add" => cmd == "character",
             "say" => cmd == "talk",
             "research" => cmd == "assist" && opts[key] == "docs",
-            "notes" => matches!(cmd, "annotate" | "talk" | "init" | "brief" | "handoff"),
+            "view" => cmd == "pitch",
+            "notes" => matches!(
+                cmd,
+                "pitch" | "annotate" | "talk" | "init" | "brief" | "handoff"
+            ),
             "author" => cmd == "annotate",
             "model" => matches!(cmd, "assist" | "curate" | "talk"),
             "locale" => matches!(cmd, "assist" | "curate" | "annotate" | "talk"),
@@ -305,7 +310,9 @@ pub fn dispatch(args: &[String]) -> Result<String, String> {
         })
     };
     let fmt = get("format");
-    if !matches!(fmt, "" | "json" | "jsonl" | "text" | "markdown") {
+    if !matches!(fmt, "" | "json" | "jsonl" | "text" | "markdown")
+        && !(cmd == "pitch" && fmt == "tui")
+    {
         return Err("Unknown format".into());
     }
     if matches!(cmd, "import" | "export") {
@@ -516,6 +523,7 @@ pub fn dispatch(args: &[String]) -> Result<String, String> {
                     | "writer"
                     | "team"
                     | "notes"
+                    | "view"
                     | "author"
                     | "say"
             )
@@ -593,6 +601,9 @@ pub fn dispatch(args: &[String]) -> Result<String, String> {
             #[cfg(not(feature = "local-ai"))]
             return Err("Rebuild with --features local-ai".into());
         }
+        if cmd == "pitch" {
+            return pitch(&card, get("notes"), get("view"), fmt);
+        }
         let saved = match get("notes") {
             "" => None,
             path => {
@@ -633,6 +644,7 @@ pub fn dispatch(args: &[String]) -> Result<String, String> {
             }
             render(&cards, fmt)
         }
+        "pitch" => pitch(&deck.at(index), get("notes"), get("view"), fmt),
         "brief" => single(cmd, &deck.at(index), fmt, "", None),
         "init" => Err("Select a card first with --idea CARD.json".into()),
         "validate" | "assist" | "preview" | "annotate" | "talk" => {
@@ -659,6 +671,36 @@ fn hunting(most: u64) -> Result<u64, String> {
 }
 fn err(e: impl std::fmt::Display) -> String {
     e.to_string()
+}
+fn pitch(card: &Card, path: &str, view: &str, fmt: &str) -> Result<String, String> {
+    let saved = if path.is_empty() {
+        None
+    } else {
+        let bytes = crate::session::read_data(Path::new(path), 256 * 1024)?;
+        Some(serde_json::from_slice(&bytes).map_err(err)?)
+    };
+    if fmt == "tui" {
+        #[cfg(feature = "tui")]
+        return crate::tui::pitch(card, saved, view);
+        #[cfg(not(feature = "tui"))]
+        return Err("Rebuild with the tui feature".into());
+    }
+    let structured = matches!(fmt, "json" | "jsonl");
+    if matches!(view, "" | "pitch") {
+        let summary = crate::pitch::Pitch::new(card, saved.as_ref(), 0)?;
+        if structured {
+            json(&summary)
+        } else {
+            Ok(summary.render(fmt == "markdown"))
+        }
+    } else {
+        let body = crate::pitch::section(card, saved.as_ref(), view)?;
+        if structured {
+            json(&json!({"view":view,"body":body}))
+        } else {
+            Ok(body)
+        }
+    }
 }
 fn single(
     cmd: &str,
