@@ -55,3 +55,15 @@ The [contribution check](../../src/local/contributions.rs) gives each required i
 Five variations ran on the same nine cases, each with two ingredients. The first prompt accepted one of six editorial examples. The last accepted five of six. Both questioned a phone validator derived from lighthouse keepers and vending machines. The last version still credited generic logging as a keeper behavior and failed the validator on the vending machine side. It also questioned the dragon's role in a reciprocal tool loan. Check these disagreements instead of treating the overall verdict as proof.
 
 A game also gets a separate paper playtest. A reviewer tries a shortcut, tests the end threshold and looks for impossible outcomes. A finding must include both a concrete defect and a matching quote to trigger revision. These checks describe model judgments. They do not establish whether the game is fun.
+
+## Planning before voting
+
+For a generated brief, each writer now proposes one action per ingredient before describing their interaction. The [planning step](../../src/local/combine.rs) uses the same model call as the pitch. The first reader sees the pitch and any plain description, without the writer's explanation of the analogy. The team gets that explanation back during design. A custom request skips this mapping. Service writers explore a literal use of each end of the combination as well as a distant translation.
+
+The [operator review](../../src/local/adoption.rs) now reads the component descriptions alongside the rules. A warning can change a decision even if the recipient is free to ignore it. Check actual authority when an action blocks a transaction or changes someone's rights.
+
+### Replaying a decision
+
+Two teams tried the same three service briefs with shared research. Both completed the gardening brief, and neither finished the other two. In one finished example a service compared a photo location with a location first recorded from that upload. In the other, two visits satisfied a three-site requirement. Both cleared the previous review.
+
+The [service replay](../../src/local/inputs.rs) now records the prerequisite and its source before calculating the outcome. On these two examples the local reviewer identified both defects and quoted the relevant rules. It accepted a location captured at registration. When given a third visit it still questioned when the reminder clock started. The design prompt now asks for the event that starts each deadline. These examples were used to tune the prompt. They measure regression behavior on familiar cases, not the quality of a new workshop.

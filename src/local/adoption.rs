@@ -2,7 +2,19 @@
 use super::{Card, STOPPED, Value, json, original_request, rank};
 use std::cmp::Reverse;
 
-pub(super) const CONTROL: &str = "control: classify what actually happens on a false alarm BEFORE weighing any benefit. ordinary for normal processing, notifications, reporting or routing work. For actions that interrupt someone's ability to work, deny essential access, impose a fee or take their property, choose choice only if the affected person explicitly controls that action or can immediately bypass it. Otherwise choose imposed. Permission to collect data does not authorize taking control. An imposed blackout or input lock is still imposed if temporary. Installation, a timer expiring or uninstalling later is not an immediate bypass. Ordinary game rules, file validation and protective access checks are ordinary.";
+// Both readers must judge the same consequence, even when a recipient can ignore a warning.
+pub(super) const CONTROL: &str = concat!(
+    "control: trace a false alarm through the rules, steps and example BEFORE weighing any benefit. ",
+    "Separate what the system does from what a recipient may decide later. ",
+    "A flag alone is ordinary reporting. Score its value by the decision it improves without assuming or demanding enforcement. ",
+    "If any step actually blocks a transaction or changes rights, check authority for that action even if called advice. ",
+    "Never invent permission or an appeal. Permission to collect data does not authorize taking control. ",
+    "For work interruptions, denied essential access, fees or property taken, use choice only if the affected person explicitly controls the action or can immediately bypass it. ",
+    "Otherwise use imposed, even for a temporary blackout or input lock. ",
+    "A waiver they can apply on the spot counts as a bypass even if it asks for a reason. ",
+    "Installation, later removal and waiting for approval or a timer do not count. ",
+    "Normal processing, notifications, routing, game rules, file validation and protective access checks are ordinary."
+);
 
 type Candidate = (usize, Value, Value);
 
@@ -45,6 +57,7 @@ pub(super) fn prompt(card: &Card, asked: &str, pitch: &Value) -> String {
     for (source, key) in [
         ("who", "operator"),
         ("product", "rules"),
+        ("parts", "steps"),
         ("in_use", "example"),
     ] {
         if let Some(text) = pitch[source]
@@ -275,6 +288,40 @@ mod tests {
     }
 
     #[test]
+    fn both_readers_check_authority_against_the_same_steps() {
+        let card = crate::Deck::edition_three(
+            crate::Filter {
+                kind: "service".into(),
+                ..Default::default()
+            },
+            12,
+        )
+        .unwrap()
+        .at(0);
+        for step in [
+            "Return the open permit list to the title analyst.",
+            "Block closing until the clerk clears the flag.",
+            "The worker can proceed immediately by recording a reason.",
+        ] {
+            let pitch = json!({
+                "idea":"Flag stale records.",
+                "product":"Look up the address before closing.",
+                "parts":step,
+                "in_use":"An analyst sees an open permit.",
+                "interpretation":"spoiler",
+                "why_it_lasts":"spoiler",
+            });
+            let first = super::super::first_reader(&card, "", &pitch, "", &[]);
+            let operator = prompt(&card, "", &pitch);
+            for reader in [&first, &operator] {
+                assert!(reader.contains(CONTROL));
+                assert!(reader.contains(step));
+            }
+            assert!(!operator.contains("spoiler"));
+        }
+    }
+
+    #[test]
     fn independent_review_only_sees_the_experience_and_actual_request() {
         let card = crate::Deck::new(crate::Filter::default(), 12)
             .unwrap()
@@ -293,8 +340,9 @@ mod tests {
         let action = prompt(
             &card,
             "",
-            &json!({"idea":"Use a queue","who":"Dispatchers","product":"   "}),
+            &json!({"idea":"Use a queue","who":"Dispatchers","product":"   ","parts":"  "}),
         );
         assert!(action.contains("Dispatchers") && !action.contains("null"));
+        assert!(!action.contains("\"steps\""));
     }
 }
