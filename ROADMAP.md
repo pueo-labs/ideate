@@ -17,12 +17,12 @@ A card is now raw material: what kind of thing to make, and two concepts that do
 - **Done:** filters for what an idea is for, and for whether it runs locally or in the cloud. Each one narrows the lists to things that suit it.
 - **Next:** more concepts, and cut the ones that keep making dull pairs.
 
-## 3. A workshop turns it into a product · on main
+## 3. A workshop develops a complete idea · on main
 
 - **Done:** the writers start by themselves: Ideate finds a local server on any port, starts Ollama if it has to, picks a model that fits, and waits if the computer is busy.
 - **Done:** model files that are already on the computer load by themselves with llama.cpp, and the best one that fits is used.
 - **Done:** every idea is read twice by a hard-to-please reader, which drops gimmicks and nonsense, and goes by what you say you are into.
-- **Done:** four writers research, pitch, argue and write up a full product with a picture of it, always in the same layout.
+- **Done:** four writers research, pitch, argue and write up the concept with an optional mock image, always in the same layout.
 - **Done:** they work ahead while the app is open, take your own ideas, and change an idea when you talk to them.
 - **Done:** an idea becomes a local project folder with its research in it.
 - **Done:** twenty ideas per card, each judged alone. The judge used to favor whatever it read last. [What we measured](docs/research/workshop.md)
@@ -90,9 +90,9 @@ Keep solo play offline by default. Only start listening when someone hosts a ses
 
 ## Later, YOLO mode
 
-An optional autonomous run requires local AI and a configured build agent. Generate 1,000 candidates with the offline engine. Group similar concepts, then let the local model narrow the field in rounds. Compare the finalists on originality, usefulness or play value, platform fit and the smallest convincing prototype. Keep the original cards, elimination reasons and a resumable run log. Allow a round to end without a winner.
+An optional extended brainstorm can use local AI or an agent. Generate 1,000 candidates with the offline engine. Group similar concepts, then let the local model narrow the field in rounds. Compare the finalists on originality, usefulness or play value, platform fit and the smallest convincing prototype. Keep the original cards, elimination reasons and a resumable run log. Allow a round to end without a winner.
 
-For a winning idea, hand the selected agent the original brief and critique. Have it research current practice, create a new local Git repository, build a working slice and run its acceptance tests. Set the workspace, tool permissions and stop conditions before starting. No paid fallback, remote push or publication by default.
+For a winning idea, return the brief, critique, revisions, optional mock image and a suggested first experiment. The group can export a Markdown handoff. Any implementation is a separate decision outside Ideate.
 
 ## Release gates
 

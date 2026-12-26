@@ -1,8 +1,8 @@
 ---
 name: ideate
-description: Discover buildable games, apps, tools, services and device projects. Use for seeded brainstorming, constrained searches, shiny hunts, reviewing saved ideas or researching and building a chosen Ideate card.
+description: Discover buildable games, apps, tools, services and device projects. Use for seeded brainstorming, constrained searches, shiny hunts, reviewing saved ideas or researching and refining a chosen Ideate card.
 license: Apache-2.0
-compatibility: Deterministic results require a compatible Ideate CLI or local Ideate MCP server. A selected card file also works for planning. Research, inference, images and builds use separately available host capabilities.
+compatibility: Deterministic results require a compatible Ideate CLI or local Ideate MCP server. A selected card file also works for planning. Research, inference, and images use separately available host capabilities.
 ---
 
 # Ideate
@@ -46,13 +46,13 @@ A card from engine 0.1.5 is raw material: a kind of project and two or three con
    `ideate team --format json` gives the chosen team of four or all built-in characters. Pitch as each of them in turn, with their `method` and `taste`, and do not let one see what another wrote. If the host can run separate agents, give each character their own. A character colors the pitch. It never changes what the card asks for.
 3. **Argue.** Judge the pitches one at a time, without saying who made them. Check what already exists. Give the strongest reason each one fails. Throw out anything that needs magic to work.
 4. **Choose and fix.** Take the one somebody would describe to a friend tonight and still use in six months. Have the other finalists challenge or improve specific details in turn. Ask the author to answer last and explain what will change. Do not swap what is odd about it for a dashboard or a subscription.
-5. **Write it up** as a full game, app or service that a small team could finish. A few parts that affect each other beat a list of features.
+5. **Write it up** as a complete concept. For games, trace controls, one risky move, feedback, progression and an ending within the target hardware limits. For apps and tools, follow one real task from input through a decision to the result and recovery. For services, show what happens between visits and why hosting matters. For devices, follow the signal to a physical response. Reject a format mismatch even if the idea is funny. Keep the technology notes after the idea.
 
 The user can also ask for one character, a different team or a new face. `ideate team --pick` changes the team, which is also what the app uses, so do it only when asked. The `ideate-character` skill makes new ones.
 
 ## Hand it over
 
-`ideate handoff --idea card.json` writes the note that goes with an idea to whoever builds it, with `--notes` for a finished one. `ideate init` puts the same note into a new project folder as HANDOFF.md. If you are given such a note, take its order seriously: think and research first, show what you found, then build in waves. The idea in it is a starting point, and its facts have not been checked.
+`ideate handoff --idea card.json` returns a Markdown handoff. Supply `--notes` for a finished idea. It preserves the discussion and offers an optional draft approach. Neither a card nor a handoff authorizes implementation, spending or publishing.
 
 ## Leave it on the shelf
 
@@ -112,11 +112,7 @@ Only use model review or concept images when requested. Respect the host's quota
 
 1. Retain the exact selected card, seed, index, original options and available version information. Compare any regenerated brief with that card. If they differ, keep the selected original authoritative and describe the discrepancy.
 2. State the audience, the central action, the surprising consequence and one observable success criterion. Protect that interaction through scope cuts. Mark model variations and optional concept images as separate proposals. Use the configured local or host model only when requested and available. Never silently switch to a paid provider.
-3. At build time, check official releases, versioned documentation, migration notes and relevant working examples for the exact language, target, engine, libraries and feature. Compare with local tools and lockfiles. Distinguish latest stable, compatible choice and actual tested version. Record dates, URLs, platform requirements, costs, rights, uncertainties and alternatives. Offline, record the evidence available and what remains unknown.
-4. For an expanded project, write useful local research notes, README, roadmap and testable issue drafts in the requested scope. Explain each material decision with evidence and a way to disprove it. Ask only about unresolved choices that materially change the result.
-5. If asked to build, implement the central interaction end to end in the authorized workspace. Exercise the product, test failures and persistence, run formatting, lint, tests, coverage and relevant CI. Fix failures and retest. State exactly which targets and user actions passed, and which remain unverified. A mockup or generated plan cannot demonstrate working behavior.
-6. Respect the requested scope for local Git, remote creation, pushing, issue publication and releases. Before sharing, check owner, visibility, contents and history. Avoid uploading credentials, private notes or model weights. Reuse an existing authorized destination on retry.
-
+3. Return the concept and open questions. If useful, include a draft approach for work outside Ideate. Treat it as optional. Stop before implementation.
 
 ## Respect category choices
 

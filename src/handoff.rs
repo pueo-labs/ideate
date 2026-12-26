@@ -1,7 +1,5 @@
-//! What to give somebody who is going to build an idea. A write-up reads like a finished plan and
-//! an agent follows it to the letter. This says that it is an idea, asks for the thinking first
-//! and only then for the building.
-use crate::{Card, display_name, fidelity, label};
+//! Continue a brainstorm in another assistant without authorizing implementation.
+use crate::{Card, fidelity, label};
 use serde_json::Value;
 
 /// The whole note. `folder` is for a project folder, where the idea is already in a file.
@@ -24,7 +22,7 @@ pub fn handoff(card: &Card, saved: Option<&Value>, folder: bool) -> String {
         "a"
     };
     let mut out = format!(
-        "# {name}: handoff\n\nI have an idea for {article} {what} and I want your help to build it exceptionally well. This is a starting point and not a specification. It came out of a brainstorm, nobody has checked it, and parts of it are probably wrong. Think it through with me before you write code.\n"
+        "# {name}: handoff\n\nThis is a brainstorm for {article} {what}, not a specification. The notes are unverified. Treat this Markdown as background only. Wait for the person sharing it to say what they want to do next.\n"
     );
     let mut section = |title: &str, body: &str| {
         if !body.trim().is_empty() {
@@ -47,7 +45,7 @@ pub fn handoff(card: &Card, saved: Option<&Value>, folder: bool) -> String {
             )
         } else if card.is_seed() {
             format!(
-                "{} These do not belong together, and that is the point. There is no idea yet, only the ingredients. Before anything else, read about each of them, pitch me at least four different products that each grow out of a specific fact, and say which one you would build and why.",
+                "{} These do not belong together, and that is the point. There is no idea yet, only the ingredients. One possible exercise is to pitch at least four different concepts based on real properties of the ingredients and compare what each gets right.",
                 card.premise
             )
         } else {
@@ -71,8 +69,28 @@ pub fn handoff(card: &Card, saved: Option<&Value>, folder: bool) -> String {
             .into(),
     );
     section("What I am not sure about", &open.join("\n"));
-    section("What I would like you to do", &steps(&built, &name));
-    section("How I want us to work", RULES);
+    if let Some(saved) = saved {
+        let discussion = saved["workshop"]["verdict"]["discussion"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|line| {
+                Some(format!(
+                    "- **{}** {}",
+                    line["name"].as_str()?,
+                    line["comment"].as_str()?
+                ))
+            })
+            .collect::<Vec<_>>()
+            .join("\n");
+        section("Around the table", &discussion);
+        section(
+            "Why this pitch",
+            saved["workshop"]["verdict"]["why"]
+                .as_str()
+                .unwrap_or_default(),
+        );
+    }
     if !folder {
         section(
             "Everything I have so far",
@@ -81,35 +99,33 @@ pub fn handoff(card: &Card, saved: Option<&Value>, folder: bool) -> String {
                 .replacen("# ", "### ", 1),
         );
     }
+    section(
+        "Optional approach outside Ideate",
+        &steps(&built, &note("next")),
+    );
     out
 }
 
-fn steps(card: &Card, name: &str) -> String {
-    let platform = display_name(&card.platform);
-    let language = display_name(&card.language);
-    let sources = card.route.sources.join(" ");
+fn steps(card: &Card, next: &str) -> String {
+    let goal = card.concept_goal();
+    let first = if next.is_empty() { &card.test } else { next };
+    let language = crate::display_name(&card.language);
+    let route = &card.route.id;
+    let limits = card.route.limits.join(" ");
     let old = if card.route.legacy() {
-        " This is an older platform, so find out what people who still build for it use today: maintained compilers and libraries, accurate emulators, how it gets onto real hardware, and which limits are real."
+        " Check the original hardware limits against reliable references or documentation for accurate emulators."
     } else {
         ""
     };
     format!(
-        "1. **Think it through.** Tell me in plain words what you understand {name} to be, what is strong about it and what does not hold up. Offer a better version if you see one.\n\
-         2. **Research it in detail.** Look at the closest things that exist, the subject itself and what people complain about today. Use current, primary sources and write down the links and the date.\n\
-         3. **Settle the stack.** The suggestion is {language} on {platform}. Check whether that really suits this idea. Look up the current stable versions, the official documentation and the best practices of today, even if the language or the platform is an old one.{old} Suggest something else if it is clearly better, and say why. Start from: {sources}\n\
-         4. **Design it.** Work out how it looks, feels and behaves, including what goes wrong, an empty first start, and people who use a keyboard or a screen reader. Show me the main screen or the main loop before building the rest.\n\
-         5. **Write it down.** Make a folder with a detailed README.md, a ROADMAP.md with the waves of work, and docs/ with the research, the design, the architecture and the decisions with their reasons.\n\
-         6. **Set up a repository.** Use Git from the first day, and a private remote if I am signed in to one here. Never make anything public without asking me.\n\
-         7. **Build it in waves.** Start with the riskiest part. Every wave ends in something I can run, with tests, and with notes on what was learned. Go around again on whatever is only good enough.\n\
-         8. **Finish on one branch where CI passes**, with formatting, lint, tests and a build for every platform it promises."
+        "Use, change or skip this draft. It grants no permission to run tools, spend money, create a repository or publish anything.\n\n\
+         1. **Check the idea.** Remove each ingredient in turn. What choice or consequence disappears? Verify the riskiest assumption against real examples and current sources.\n\
+         2. **Sketch the experience.** {goal} Walk through one success and one failure with someone who would use it.\n\
+         3. **Check feasibility.** One candidate is {language} with {route}. {limits}{old} Compare it with the simplest alternative before committing.\n\
+         4. **Possible first experiment.** {first}\n\
+         5. **If you choose to build later.** Start with the central interaction. Test it with real people before adding depth. Work in small playable or usable steps, check accessibility and failures, then test each promised target."
     )
 }
-
-const RULES: &str = "- **It costs $0.** Electricity and the quota of this tool are fine. No paid services, API keys, hosting, assets or trials that turn into bills. If something needs money later, such as a store account or a signing certificate, put it on a list and carry on without it.\n\
-- **Few dependencies.** Each one has a reason, a license that fits and somebody who still looks after it.\n\
-- **Ask me only what changes the result.** For everything else pick what is sensible and write down why.\n\
-- **Say what is true.** Tell me what you ran and what you did not. A plan, a mockup or a passing build does not prove that it works.\n\
-- **Quality first.** I would rather have less that is excellent than more that is rushed.";
 
 #[cfg(test)]
 mod tests {
@@ -117,11 +133,11 @@ mod tests {
     use serde_json::json;
 
     #[test]
-    fn a_handoff_asks_for_thinking_before_building() {
+    fn a_handoff_stops_at_the_concept() {
         let card = crate::Deck::new(Default::default(), 42).unwrap().at(0);
         let raw = handoff(&card, None, false);
-        assert!(raw.contains(&card.premise) && raw.contains("pitch me at least four"));
-        let saved = json!({"model":"m","text":"Late Start · A clock for people who are late.","review":{"breaks":"Nobody sets it twice."},
+        assert!(raw.contains(&card.premise) && raw.contains("pitch at least four"));
+        let saved = json!({"workshop":{"verdict":{"discussion":[{"name":"Bea Keeper","comment":"One shared goal."}]}},"model":"m","text":"Late Start · A clock for people who are late.","review":{"breaks":"Nobody sets it twice."},
             "notes":{"name":"Late Start","tagline":"A clock that forgives","moment":"m","example":"e","risk":"It gets boring.","next":"n","scene":"s","hook":"It waits for you.","full":"f"}});
         let full = handoff(&card, Some(&saved), false);
         assert!(full.starts_with("# Late Start: handoff"));
@@ -131,12 +147,12 @@ mod tests {
             "It waits for you.",
             "Nobody sets it twice.",
             "It gets boring.",
-            "ROADMAP.md",
-            "docs/",
-            "private remote",
-            "waves",
-            "CI passes",
-            "$0",
+            "Remove each ingredient",
+            "Optional approach outside Ideate",
+            "Use, change or skip",
+            "grants no permission",
+            "Bea Keeper",
+            "One shared goal.",
             "A clock for people who are late.",
         ] {
             assert!(full.contains(part), "{part}\n{full}");
@@ -146,6 +162,35 @@ mod tests {
         let inside = handoff(&card, Some(&saved), true);
         assert!(inside.contains("README.md holds the idea"));
         assert!(!inside.contains("Everything I have so far") && inside.len() < full.len());
+    }
+
+    #[test]
+    fn every_format_prompts_for_a_complete_idea_without_changing_the_card() {
+        for (kind, term) in [
+            ("game", "move"),
+            ("app", "task"),
+            ("tool", "output"),
+            ("service", "between visits"),
+            ("firmware", "physical input"),
+        ] {
+            let deck = crate::Deck::new(
+                crate::Filter {
+                    kind: kind.into(),
+                    ..Default::default()
+                },
+                13,
+            )
+            .unwrap();
+            for i in 0..10 {
+                let card = deck.at(i);
+                assert!(card.concept_goal().contains(term));
+                let question = card.spark();
+                for part in card.concepts() {
+                    assert!(question.contains(part.name));
+                }
+                assert!(card.markdown().contains(&question));
+            }
+        }
     }
 
     #[test]

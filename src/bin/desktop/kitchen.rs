@@ -546,7 +546,7 @@ impl Desktop {
             } else {
                 (
                     "What should we cook up?",
-                    "Pick a topic or bring your own idea. Your team will pitch different ways to build it and cook up the best one.",
+                    "Pick a topic or bring your own idea. Your team will pitch ideas, debate them and refine the best one.",
                 )
             };
             (title.into(), line.into())
@@ -855,6 +855,7 @@ impl Desktop {
         ui.weak("Worth cooking?");
         ui.label(headline(ui, &card.title, 32.));
         ui.label(RichText::new(&card.premise).size(16.));
+        ui.label(card.spark());
         ui.add_space(8.);
         let mut answer = None;
         ui.horizontal(|ui| {

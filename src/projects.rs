@@ -32,6 +32,42 @@ pub fn start(
     saved: Option<&Value>,
     picture: Option<&Path>,
 ) -> Result<Option<String>, String> {
+    write_files(dir, card, saved, picture)?;
+    let status = quietly("git")
+        .current_dir(dir)
+        .args(["init", "--quiet"])
+        .status()
+        .map_err(|e| format!("The files are ready, but Git did not start. {e}"))?;
+    if !status.success() {
+        return Err("Files created but Git initialization failed".into());
+    }
+    Ok(record_export(card))
+}
+
+fn record_export(card: &Card) -> Option<String> {
+    crate::home()
+        .and_then(|root| record(&root, card))
+        .err()
+        .map(|e| format!("Could not record the project in Hall of Fame. {e}"))
+}
+
+/// Write the idea and supporting notes without initializing a project.
+pub fn export(
+    dir: &Path,
+    card: &Card,
+    saved: Option<&Value>,
+    picture: Option<&Path>,
+) -> Result<Option<String>, String> {
+    write_files(dir, card, saved, picture)?;
+    Ok(record_export(card))
+}
+
+fn write_files(
+    dir: &Path,
+    card: &Card,
+    saved: Option<&Value>,
+    picture: Option<&Path>,
+) -> Result<(), String> {
     card.validate()?;
     let text = |e: std::io::Error| e.to_string();
     if let Some(parent) = dir.parent() {
@@ -56,18 +92,7 @@ pub fn start(
     let note = crate::handoff::handoff(card, saved, true);
     fs::write(dir.join("HANDOFF.md"), note).map_err(text)?;
     fs::write(dir.join("RESEARCH.md"), research(card, saved)).map_err(text)?;
-    let status = quietly("git")
-        .current_dir(dir)
-        .args(["init", "--quiet"])
-        .status()
-        .map_err(|e| format!("The files are ready, but Git did not start. {e}"))?;
-    if !status.success() {
-        return Err("Files created but Git initialization failed".into());
-    }
-    Ok(crate::home()
-        .and_then(|root| record(&root, card))
-        .err()
-        .map(|e| format!("Could not record the project in Hall of Fame. {e}")))
+    Ok(())
 }
 
 /// Show a folder in the system's file manager.
@@ -244,6 +269,13 @@ mod tests {
         let brief = crate::fidelity::brief(&card, Some(&dealt));
         assert!(brief.contains(&format!("\n## {}", card.title)) && !brief.contains("Workshop\n"));
         assert_eq!(crate::fidelity::brief(&card, None), card.markdown());
+        let dir =
+            std::env::temp_dir().join(format!("ideate-export-{}", crate::session::seed_now()));
+        write_files(&dir, &card, Some(&saved), None).unwrap();
+        assert!(!dir.join(".git").exists());
+        assert!(dir.join("HANDOFF.md").exists());
+        assert!(write_files(&dir, &card, None, None).is_err());
+        fs::remove_dir_all(dir).unwrap();
         let notes = research(&card, Some(&saved));
         assert!(notes.contains("### dogs\n\nHow it works. They sniff."));
         assert!(!research(&card, None).contains("workshop knew"));

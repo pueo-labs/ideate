@@ -863,6 +863,11 @@ fn announce(ui: &Ui, said: &egui::Response) {
 fn details(ui: &mut Ui, card: &Card, saved: Option<&serde_json::Value>) {
     let card = &card.built(saved);
     let short = card.is_seed();
+    if short && saved.is_none() {
+        ui.strong("Try this angle");
+        ui.label(card.spark());
+        ui.label(card.concept_goal());
+    }
     if !short && !card.lens.trim().is_empty() {
         ui.strong("Creative lens");
         ui.label(&card.lens);
@@ -1422,7 +1427,7 @@ impl Starting {
             ui.set_min_width(ui.available_width());
             let path = PathBuf::from(start.path.trim());
             if start.ready {
-                ui.strong("Your project folder is ready");
+                ui.strong("Your idea folder is ready");
                 ui.weak(&start.path);
                 ui.horizontal_wrapped(|ui| {
                     if ui.button("Open the folder").clicked() {
@@ -1438,17 +1443,17 @@ impl Starting {
                     }
                 });
             } else {
-                let label = ui.label("New folder for this project");
+                let label = ui.label("New folder for this idea");
                 ui.add(egui::TextEdit::singleline(&mut start.path).desired_width(f32::INFINITY))
                     .labelled_by(label.id);
-                ui.weak("Holds the write-up, the research, the picture and a new Git repository. Nothing is uploaded.");
+                ui.weak("Holds the write-up, the research, the picture and a Markdown handoff. Nothing is uploaded.");
                 if ui.button("Create it").clicked() {
                     let picture = preview
                         .directory
                         .as_ref()
                         .map(|d| d.join(format!("{}.png", card.id)));
                     let made = if path.is_absolute() {
-                        ideate::projects::start(&path, card, preview.value.as_ref(), picture.as_deref())
+                        ideate::projects::export(&path, card, preview.value.as_ref(), picture.as_deref())
                     } else {
                         Err("Give the whole path, starting from the drive or the root.".into())
                     };
@@ -1456,7 +1461,7 @@ impl Starting {
                         Ok(remark) => {
                             start.ready = true;
                             start.problem = remark.unwrap_or_default();
-                            notice = Some("Project started".into());
+                            notice = Some("Idea exported".into());
                         }
                         Err(error) => start.problem = error,
                     }
@@ -1469,7 +1474,7 @@ impl Starting {
         notice
     }
 }
-const FIRST_PROMPT: &str = "Read HANDOFF.md in this folder and do what it asks, in that order. Start with the thinking and the research, and show me what you found before you build anything.";
+const FIRST_PROMPT: &str = "Read HANDOFF.md as background. The approach is optional. Summarize the idea and its biggest open question, then wait for my direction.";
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Hash)]
 enum SettingsPage {
@@ -2635,7 +2640,7 @@ impl Desktop {
                 }
                 if ui
                     .add(quiet("Copy handoff"))
-                    .on_hover_text("A note for a coding agent: what the idea is, what to question and research, and how to build it")
+                    .on_hover_text("Copy the idea, team notes and an optional approach as Markdown")
                     .clicked()
                 {
                     let saved = self.preview.value.as_ref();
@@ -2656,18 +2661,19 @@ impl Desktop {
                     self.notice = self
                         .clipboard
                         .copy_text(ideate::fidelity::brief(card, saved));
-                    self.cast
-                        .react(Some(if self.notice.starts_with("Copied") {
-                            Pose::Proud
-                        } else {
-                            Pose::Facepalm
-                        }));
+                    self.cast.react(Some(if self.notice.starts_with("Copied") {
+                        Pose::Proud
+                    } else {
+                        Pose::Facepalm
+                    }));
                     ui.ctx().request_repaint();
                 }
                 if let Some(sheet) = &sheet
                     && ui
-                        .add(quiet("Start this project"))
-                        .on_hover_text("A local Git repository with the write-up, the research and the picture")
+                        .add(quiet("Export idea"))
+                        .on_hover_text(
+                            "A local folder with the write-up, the research and the picture",
+                        )
                         .clicked()
                 {
                     Starting::toggle(&mut self.starting, card, sheet.name());
@@ -2691,13 +2697,15 @@ impl Desktop {
                         .waits_for(&card.id)
                         .then_some("Waiting for a free moment")
                 }),
-                art: (self.preview.image.is_none() && self.local.expects_art(&card.id)).then(|| {
-                    if self.local.drawing() {
-                        "Drawing it now"
-                    } else {
-                        "The picture is still to come"
-                    }
-                }),
+                art: (self.preview.image.is_none() && self.local.expects_art(&card.id)).then(
+                    || {
+                        if self.local.drawing() {
+                            "Drawing it now"
+                        } else {
+                            "The picture is still to come"
+                        }
+                    },
+                ),
                 open: self.local.on(),
             };
             #[cfg(not(feature = "local-ai"))]
@@ -2724,10 +2732,18 @@ impl Desktop {
                         kitchen::on_table(ui, table);
                     }
                 } else if self.local.on() && self.preview.text.is_none() {
-                    let failed = self.local.failure.as_ref().is_some_and(|(id, _)| *id == card.id);
+                    let failed = self
+                        .local
+                        .failure
+                        .as_ref()
+                        .is_some_and(|(id, _)| *id == card.id);
                     if (failed || self.batch.is_some())
                         && ui
-                            .button(if failed { "Try again" } else { "Work on this one" })
+                            .button(if failed {
+                                "Try again"
+                            } else {
+                                "Work on this one"
+                            })
                             .clicked()
                     {
                         self.local.work_on(card);
@@ -2842,16 +2858,14 @@ impl Desktop {
             return;
         }
         if let Some(projects) = &self.projects {
-            ui.weak(
-                "Projects you started from an idea. A repository is a first step toward shipping.",
-            );
+            ui.weak("Ideas you exported to take with you.");
             if !self.cast.selected.is_empty() {
                 ui.allocate_ui(vec2(192., 152.), |ui| {
                     self.cast.show(ui, false, self.reduced_motion)
                 });
             }
             if projects.is_empty() {
-                ui.label("No projects started yet.");
+                ui.label("No ideas exported yet.");
             }
             for card in projects {
                 ui.push_id(&card.id, |ui| {
@@ -2936,7 +2950,7 @@ impl Desktop {
                         }
                         if ui
                             .button("Copy handoff")
-                            .on_hover_text("A note for a coding agent that is going to build it")
+                            .on_hover_text("Copy the idea and an optional approach as Markdown")
                             .clicked()
                         {
                             let saved = done.and_then(|p| p.value.as_ref());
@@ -2945,7 +2959,7 @@ impl Desktop {
                                 .copy_text(ideate::handoff::handoff(card, saved, false));
                             ui.ctx().request_repaint();
                         }
-                        if ui.button("Start this project").clicked() {
+                        if ui.button("Export idea").clicked() {
                             let name = sheet.map_or(card.title.as_str(), Sheet::name);
                             Starting::toggle(&mut self.starting, card, name);
                         }

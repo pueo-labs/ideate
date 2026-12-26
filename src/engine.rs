@@ -814,6 +814,74 @@ impl Card {
             self.id
         )
     }
+    /// A starting question for people using the deck without a model.
+    pub fn spark(&self) -> String {
+        let parts = self.concepts();
+        let [a, b, rest @ ..] = parts.as_slice() else {
+            return self.slice.clone();
+        };
+        let (a, b) = (a.name, b.name);
+        let mut question = match self.index % 5 {
+            0 => format!("Could {a} create a problem only {b} can solve?"),
+            1 => format!("What if the most useful thing about {b} also made {a} harder?"),
+            2 => format!("What would someone give up in {a} to get more of {b}?"),
+            3 => format!("How could a tiny change in {b} start a chain reaction in {a}?"),
+            _ => format!("What happens when the rules of {a} govern {b}?"),
+        };
+        if let Some(c) = rest.first() {
+            question.push_str(&format!(" Could {} flip the answer?", c.name));
+        }
+        question
+    }
+
+    /// Shared by the offline brief, local writers, reader and external agents.
+    pub fn concept_goal(&self) -> String {
+        let form = label(self);
+        let goal = match (self.kind.as_str(), form) {
+            ("game", "retro game") => {
+                "Use the original controls and screen limits as a rule of play. Show a move, its cost, the response, how play escalates and how a run ends."
+            }
+            ("game", _) => {
+                "Show a player's goal, a control, a risky move and the response. Explain how the loop changes with mastery and how a round ends."
+            }
+            ("service", "online service") => {
+                "Show who joins, what the hosted service does between visits, what comes back and why the next visit matters. Explain why it needs a shared host."
+            }
+            ("service", _) => {
+                "Show who runs the service, who relies on it, what happens between visits and what happens when a handoff fails."
+            }
+            ("tool", _) => {
+                "Trace a real input through the operator's choice to a usable output. Show where it goes next and how to recover from a bad input."
+            }
+            ("firmware", _) => {
+                "Show the physical input, device response, feedback and recovery when a signal or power disappears. Stay within the board's capabilities."
+            }
+            _ => {
+                "Follow one person's task from the moment of need through an action to a useful result. Show what changes on returning or undoing the action."
+            }
+        };
+        let topic = if self.filter.topic.is_empty() {
+            String::new()
+        } else {
+            format!(" for {}", self.filter.topic.replace(',', " or "))
+        };
+        let kind = if self.kind == "tool" { "tool" } else { form };
+        let article = if kind.starts_with(['a', 'e', 'i', 'o', 'u']) {
+            "an"
+        } else {
+            "a"
+        };
+        let runs = match self.filter.runs.as_str() {
+            "local" => " Keep all processing on the owner's devices.",
+            "cloud" => " Explain what requires hosting.",
+            _ => "",
+        };
+        format!(
+            "Aim for {article} {kind}{topic} on {}.{runs} {goal}",
+            display_name(&self.platform)
+        )
+    }
+
     /// Only ingredients, and how to work them into an idea. Meant for pasting into an assistant.
     fn workshop(&self) -> String {
         let list: Vec<_> = self
@@ -825,8 +893,10 @@ impl Card {
             })
             .collect();
         let what = label(self);
+        let spark = self.spark();
+        let goal = self.concept_goal();
         format!(
-            "# {}{}\n\n{}\n\n{} · {} · {} · {}\n\n## Ingredients\n\n{}\n\nThese are not the idea. They are where to start looking.\n\n## Workshop\n\nSkip this if there is a write-up below.\n\n1. Research each concept. Find how it really works, what surprises people, and what they love or put up with.\n2. Pitch at least four different {what}s that need both concepts. Use how the concepts work and not just how they look.\n3. Argue against each pitch. Check what already exists. Keep the one people would still use or play in six months, and fix its worst flaw.\n4. Write it up as one complete {what} with a title, who it is for, how it works from start to finish, what the full version holds, why it lasts and what to build first.\n\nYou'll know the idea works when: {}\n\n## Before you build\n\n{} in {}. {} {}\n\nPlatform test: {}\n\nSeed {} / index {} / {}\n",
+            "# {}{}\n\n{}\n\n{} · {} · {} · {}\n\n## Ingredients\n\n{}\n\n{spark}\n\n{goal}\n\n## Workshop\n\nSkip this if there is a write-up below.\n\n1. Research each concept. Find how it really works, what surprises people, and what they love or put up with.\n2. Pitch at least four different {what}s that need every ingredient. Try reversing cause and effect. Show one choice whose outcome changes if any ingredient is removed.\n3. Argue against each pitch. Check what already exists. Keep the one people would still use or play in six months, and fix its worst flaw.\n4. Write it up as one complete {what} with a title, who it is for, how it works from start to finish, what the full version holds, why it lasts and the biggest open question. Stop at the concept. Do not implement it.\n\nYou'll know the idea works when: {}\n\n## Before you build\n\n{} in {}. {} {}\n\nPlatform test: {}\n\nSeed {} / index {} / {}\n",
             self.title,
             if self.shiny { " [Shiny]" } else { "" },
             self.premise,

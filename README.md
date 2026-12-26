@@ -1,6 +1,6 @@
 # Ideate
 
-**Wild ideas. Sensible ways to build them.**
+**Two unlikely ingredients. What could they become?**
 
 Ideate deals you ingredients for games, apps, services and gadgets, one card at a time. A card says what kind of thing to make and hands you two concepts that don't belong together. It is a Rust app that runs offline, with no account.
 
@@ -10,9 +10,9 @@ Ideate deals you ingredients for games, apps, services and gadgets, one card at 
 
 > **Trees older than countries × lost keys and locksmiths** · a retro game for the C64
 
-Peanut butter and jelly has been done. This is peanut butter and ants. A card is not the idea, it is where to start looking.
+Peanut butter and jelly has been done. This is peanut butter and ants. Every pair comes with a question to try offline. Look for one choice that changes if you remove either ingredient. A third ingredient has to earn its place too.
 
-If your computer has a local model, four **writers** get to work as soon as you open Ideate. First it is a think tank: they read up on both concepts and pitch twenty ideas, and each one is judged alone. Then the winner goes in the pot and comes out as a whole product, with a picture of what it could look like. No graphics card? [A coding agent can do it](#no-graphics-card-use-your-agent) on the plan you already have. While Ideate is open they keep going, so the next finished idea is already waiting when you turn one down.
+If your computer has a local model, four **writers** get to work as soon as you open Ideate. First it is a think tank: they read up on both concepts and pitch twenty ideas, and each one is judged alone. Then the winner goes in the pot and comes out as a complete concept with an optional mock image. Ideate stops at the idea. No graphics card? [A coding agent can do it](#no-graphics-card-use-your-agent) on the plan you already have. While Ideate is open they keep going, so the next finished idea is already waiting when you turn one down.
 
 ![The workshop: Glitch, Sterling, Morse and Riff around a cooking pot, with a box for your own idea below](docs/screenshots/workshop.png)
 
@@ -85,10 +85,10 @@ The writers try your saved model at startup unless you switched AI off. Ideate f
 - **Personalize from public repos** under **Settings > Agent** lets your own agent suggest a team and interests using the public projects you choose. Paste its suggestion for review. Limiting ideas to a language and platform is a separate choice.
 - **Sort raw concepts** shows only the pairs. The ones you like get cooked first.
 - **Bring your own idea.** Type in the workshop or drop a text file, Word document, Excel sheet, searchable PDF, PNG or JPEG into the box. Review the imported excerpt before sending. The box takes 1,200 bytes of text, or 800 with one picture. A local vision model describes pictures. Files are limited to 8 MB. Scanned PDFs need OCR first. On Windows, **Dictate** puts one spoken phrase into the box for you to edit. **Read pitch aloud** reads a finished pitch. Both use installed Windows speech offline.
-- **Talk to whoever pitched it.** Ask a question or say what to change. They answer, rewrite the idea and can go one step back. You can also have them build a pitch that lost.
+- **Talk to whoever pitched it.** Ask a question or say what to change. They answer, rewrite the idea and can go one step back. You can also revisit a pitch that lost.
 - **Two days later** it asks once whether you still want to build what you liked. What faded stops being an example for the writers.
 - **Pick your team.** Pick four writers for 20 pitches or **Everyone** for 85. In the larger group, the four writers with the strongest pitches take the seats around the pot. Every team is held to the same standard. Who you pick changes where the ideas go. You can also [make your own](docs/writers.md#make-your-own), by hand or with a coding agent.
-- **Copy handoff** copies a note for a coding agent: what the idea is, what to question, what to research, and how to build it in waves without spending money. **Copy brief** copies only the write-up.
+- **Copy handoff** copies Markdown with the idea, team discussion when available, open questions and an optional approach for someone working outside Ideate. **Copy brief** copies only the write-up.
 
 Pictures need a separate download of 5.2 GB, offered under the AI button. Without it you still get everything else.
 
@@ -116,16 +116,16 @@ The pasted request uses some of your plan. The request tells the agent to make o
 
 With a llama.cpp model connected, click **Take a break**, wait for the current job to stop, then open **Settings > Agent > Ask Codex for one idea**. This preview needs the Codex CLI and a local server that supports the Responses API. It uses your filters and team methods to request one English pitch. **Stop Codex** cancels it. Ideate allows five minutes and checks the answer before saving one card. This runs separately from the twenty-pitch workshop.
 
-## Build the one you like
+## Take an idea with you
 
-In the app, **Start this project** makes a folder with the write-up, the research, the picture, a handoff note and a new local Git repository, and gives you a first prompt for a coding agent. The note says that this is an idea and not a plan. It asks for thinking and current research first, then a design, a roadmap and a build in waves. In a terminal:
+**Export idea** saves the write-up, research, original card, optional picture and Markdown handoff in a new folder. You decide whether to share it or use any of the suggestions. Only the separate CLI command below also initializes a local Git repository for the notes.
 
 ```sh
 ideate brief --seed 42 --index 0 --format json > idea.json
 ideate init --idea idea.json --path my-new-project
 ```
 
-It pushes nothing and installs nothing. The [portable skill](skills/ideate/SKILL.md) tells a coding agent how to build from it or leave checked notes under it, and a read-only MCP server lets one deal cards. For Claude Code there is a plugin with both skills: `/plugin install ideate --marketplace pueo-labs/ideate`. Work with specific agents is [still being tested](docs/harness-adapters.md).
+It pushes nothing and installs nothing. The [portable skill](skills/ideate/SKILL.md) tells a coding agent how to refine it and leave checked notes under it, and a read-only MCP server lets one deal cards. For Claude Code there is a plugin with both skills: `/plugin install ideate --marketplace pueo-labs/ideate`. Work with specific agents is [still being tested](docs/harness-adapters.md).
 
 ## Build from source
 
