@@ -39,6 +39,7 @@ These commands run the release's [shell](install.sh) or [PowerShell](install.ps1
 Vote on the first card. Nothing needs setting up.
 
 - **Thumbs up** (K) saves to your Collection. **Thumbs down** (D) passes. **Undo** (U) takes back the last ten decisions, even after a restart.
+- **Another angle** cycles through five questions about the same ingredients in Discover. It works offline and leaves your deck in place. Copy the brief or handoff to keep the question on screen. The original card stays unchanged in Collection.
 - **More like this** (M) keeps one concept and the kind of project, and swaps the other concept.
 - The **die** decides how often a third concept turns up. A d6 is steadier, a d20 is stranger.
 - **Filters** (F) narrow things down. Choose a kind, then what it's for, such as puzzle, story, productivity or music, and whether it runs on your own machine or in the cloud. You can also pin a platform, language, stack, tone or size, or pick a preset such as Games, Native apps, Cloud services or Retro games.
@@ -82,6 +83,7 @@ The writers try your saved model at startup unless you switched AI off. Ideate f
 - **Say what you are into**, or leave it empty for a bit of everything. "Rust, puzzle games, tools for small shops, no social networks" steers the writers, the reader and the choice of tools.
 - **They learn what you like.** After three likes, two of the writers and the judge go by what you kept and passed on. The other two keep surprising you. This stays on your computer.
 - **Shuffle** cycles through 1,000 combinations of 50 starters and 20 twists, each with a random ingredient from the deck. Click the overlapping squares to copy one or **Use this idea** to edit it.
+- **How the pieces fit** opens the reader's explanation on a reviewed idea. When the reader supplies a matching passage for every ingredient, you can see those excerpts together. A rewrite clears the earlier review. Undo restores it.
 - **Watch the discussion.** After blind scoring, the finalists respond to one another. The author goes last. Their comments guide the revision and stay with the idea. The local model plays all four roles. Its research notes can contain mistakes.
 - **Personalize from public repos** under **Settings > Agent** lets your own agent suggest a team and interests using the public projects you choose. Paste its suggestion for review. Limiting ideas to a language and platform is a separate choice.
 - **Sort raw concepts** shows only the pairs. The ones you like get cooked first.

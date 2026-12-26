@@ -304,6 +304,14 @@ mod tests {
             for (n, a) in parts.iter().enumerate() {
                 assert!(parts[..n].iter().all(|b| apart(a, b)), "{}", card.title);
             }
+            let questions: BTreeSet<_> = (0..5).map(|i| card.angle(i)).collect();
+            assert_eq!(questions.len(), 5);
+            assert_eq!(card.angle(5), card.spark());
+            assert!(
+                questions
+                    .iter()
+                    .all(|q| parts.iter().all(|c| q.contains(c.angle)))
+            );
             let odd = parts[..2].iter().filter(|c| c.odd).count();
             let tone = ["grounded", "twisted", "wild"][odd];
             assert_eq!(card.tone, tone, "{}", card.title);

@@ -933,6 +933,23 @@ fn show_more(ui: &mut Ui, key: impl std::hash::Hash + std::fmt::Debug, label: &s
     open
 }
 
+fn angle_id(card: &Card) -> egui::Id {
+    egui::Id::unique(("offline-angle", &card.id))
+}
+
+fn current_angle(ui: &Ui, card: &Card) -> usize {
+    ui.data(|d| d.get_temp::<usize>(angle_id(card)).unwrap_or_default())
+}
+
+fn with_angle(ui: &Ui, card: &Card, text: String) -> String {
+    let offset = current_angle(ui, card);
+    if offset == 0 {
+        text
+    } else {
+        text.replacen(&card.spark(), &card.angle(offset), 1)
+    }
+}
+
 fn pitch(ui: &mut Ui, card: &Card, compact: bool) {
     ui.horizontal_wrapped(|ui| {
         tag(ui, &card.tone);
@@ -972,7 +989,9 @@ fn pitch(ui: &mut Ui, card: &Card, compact: bool) {
         let mut what = ideate::label(card).to_owned();
         what[..1].make_ascii_uppercase();
         ui.label(RichText::new(what).size(size));
-        ui.label(RichText::new(card.spark()).size(size));
+        ui.label(
+            RichText::new(card.angle(if compact { 0 } else { current_angle(ui, card) })).size(size),
+        );
         if !compact {
             ui.add_space(20.);
         } else if show_more(ui, ("build", &card.id), "Build details and sources") {
@@ -2629,6 +2648,18 @@ impl Desktop {
                 if let Some(sheet) = &sheet {
                     self.speech_button(ui, Some(sheet));
                 }
+                if sheet.is_none()
+                    && self.preview.value.is_none()
+                    && !card.concepts().is_empty()
+                    && ui.add(quiet("Another angle"))
+                        .on_hover_text("Keep these ingredients and try a different question. Copy brief includes the question you see.")
+                        .clicked()
+                {
+                    let next = (current_angle(ui, card) + 1) % 5;
+                    ui.data_mut(|d| d.insert_temp(angle_id(card), next));
+                    self.cast.react(Some(Pose::Proud));
+                    ui.ctx().request_repaint();
+                }
                 if self.batch.is_none()
                     && ui
                         .add(quiet("More like this"))
@@ -2643,9 +2674,7 @@ impl Desktop {
                     .clicked()
                 {
                     let saved = self.preview.value.as_ref();
-                    self.notice = self
-                        .clipboard
-                        .copy_text(ideate::handoff::handoff(card, saved, false));
+                    self.notice = self.clipboard.copy_text(with_angle(ui, card, ideate::handoff::handoff(card, saved, false)));
                 }
                 if ui
                     .add(quiet("Copy brief"))
@@ -2657,9 +2686,7 @@ impl Desktop {
                     .clicked()
                 {
                     let saved = self.preview.value.as_ref();
-                    self.notice = self
-                        .clipboard
-                        .copy_text(ideate::fidelity::brief(card, saved));
+                    self.notice = self.clipboard.copy_text(with_angle(ui, card, ideate::fidelity::brief(card, saved)));
                     self.cast.react(Some(if self.notice.starts_with("Copied") {
                         Pose::Proud
                     } else {
@@ -3927,6 +3954,12 @@ mod tests {
         assert_eq!(app.cast.selected, "morse");
         assert_eq!(app.session.current, receipt);
         app.wide = false;
+        click(&mut app, "Another angle");
+        click(&mut app, "Copy brief");
+        assert!(copied(&mut app.clipboard).contains(&receipt.angle(1)));
+        click(&mut app, "Copy handoff");
+        assert!(copied(&mut app.clipboard).contains(&receipt.angle(1)));
+        assert_eq!(app.session.current, receipt);
         click(&mut app, "Save");
         assert_eq!(app.session.saved.len(), 1);
         click(&mut app, "Collection  1");

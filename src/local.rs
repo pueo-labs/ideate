@@ -18,6 +18,9 @@ use std::{
     time::Duration,
 };
 
+#[cfg(test)]
+mod paired;
+
 fn err(e: impl std::fmt::Display) -> String {
     format!("Local adapter: {e}")
 }
@@ -778,6 +781,7 @@ const FULL_TOOL: &str = "Name its three to five main parts and how they feed eac
 
 /// What a table of people would do with a few ingredients: read up, pitch, argue and choose.
 /// The write-up happens afterward, with everything here to go on.
+#[derive(Clone)]
 struct Workshop {
     what: String,
     study: Value,
@@ -2098,7 +2102,9 @@ pub fn talk(
     if !same {
         // One step back is always possible.
         next["before"] = json!({"text":saved["text"],"scene":saved["scene"],"notes":saved["notes"],
-            "workshop":saved["workshop"]});
+            "workshop":saved["workshop"],"review":saved["review"]});
+        // The reader judged the previous draft. Undo restores that review with the notes.
+        next["review"] = Value::Null;
     }
     Ok(next.to_string())
 }
@@ -2720,7 +2726,7 @@ mod tests {
         );
         assert!(stopped.iter().all(|a| a == &Err(STOPPED.to_owned())));
     }
-    fn fixture(responses: Vec<Value>) -> u16 {
+    pub(super) fn fixture(responses: Vec<Value>) -> u16 {
         let l = TcpListener::bind("127.0.0.1:0").unwrap();
         let port = l.local_addr().unwrap().port();
         std::thread::spawn(move || {
@@ -2872,7 +2878,7 @@ mod tests {
         std::fs::remove_dir(dir).unwrap();
     }
 
-    fn notes(card: &Card) -> fidelity::Notes {
+    pub(super) fn notes(card: &Card) -> fidelity::Notes {
         let plain = card.premise.replace(['.', '?', '!'], ",");
         fidelity::Notes {
             name: "Late Start".into(),
@@ -3366,12 +3372,15 @@ mod tests {
         assert_eq!(next["notes"]["name"], "Early Start");
         assert_eq!(next["notes"]["parts"], answer["notes"]["parts"]);
         assert_eq!(next["before"]["notes"]["name"], "Late Start");
+        assert!(next["review"].is_null());
+        assert_eq!(next["before"]["review"], answer["review"]);
         assert_eq!(next["chat"][0]["name"], "Morse");
         assert_eq!(next["chat"][0]["changed"], true);
         let port = fixture(vec![tag.clone(), reply(&same.to_string())]);
         let next = talk(&c, warm(port), &answer, "What is it about?", |_| {}).unwrap();
         let next: Value = serde_json::from_str(&next).unwrap();
         assert_eq!(next["notes"], answer["notes"]);
+        assert_eq!(next["review"], answer["review"]);
         assert_eq!(next["chat"][0]["changed"], false);
         assert!(next["before"].is_null());
         assert!(talk(&c, warm(1), &answer, " ", |_| {}).is_err());

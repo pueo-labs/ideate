@@ -832,31 +832,41 @@ impl Card {
     }
     /// A starting question for people using the deck without a model.
     pub fn spark(&self) -> String {
+        self.angle(0)
+    }
+
+    /// Explore a different direction without consuming a roll or altering a saved card.
+    pub fn angle(&self, offset: usize) -> String {
         let parts = self.concepts();
         let [a, b, rest @ ..] = parts.as_slice() else {
             return self.slice.clone();
         };
-        let mut question = match self.index % 5 {
-            _ if matches!(self.kind.as_str(), "app" | "tool" | "service") => format!(
-                "What could someone trying to {} borrow from those who {}?",
-                a.angle, b.angle
+        let first = (self.index % 5) as usize;
+        let (x, y) = (a.angle, b.angle);
+        let question = match (self.kind.as_str(), (first + offset % 5) % 5) {
+            ("game", 0) => format!("You get one chance to {x}. Could that help you {y}?"),
+            ("game", 1) => format!("You {x}. Your rival gets to {y}. Fair trade?"),
+            ("game", 2) => format!("What if you had to {y} before you could {x}?"),
+            ("game", 3) => format!("Can you {x} while everyone else tries to {y}?"),
+            ("game", _) => format!("What if trying to {y} made it harder to {x}?"),
+            ("firmware", 0) => {
+                format!("What would a device need to detect to help you {x} and {y}?")
+            }
+            ("service", 0) => format!("While you sleep, who could {x} so you can {y} tomorrow?"),
+            (_, 0) => format!("Could a trick that helps you {x} also help you {y}?"),
+            (_, 1) => format!("Someone needs to {y}. What if the first step is to {x}?"),
+            (_, 2) => format!(
+                "One person wants to {x}. Another wants to {y}. Where do they need each other?"
             ),
-            0 => format!("Could you {} to {}?", a.angle, b.angle),
-            1 => format!(
-                "What if you had to {} before you could {}?",
-                b.angle, a.angle
-            ),
-            2 => format!("If you could {}, would you dare to {}?", a.angle, b.angle),
-            3 => format!("How could you {} and still {}?", b.angle, a.angle),
-            _ => format!(
-                "What if trying to {} made it harder to {}?",
-                a.angle, b.angle
-            ),
+            (_, 3) => {
+                format!("What would you measure to {x}? Could the same numbers help you {y}?")
+            }
+            _ => format!("How could you {y} without losing the chance to {x}?"),
         };
-        if let Some(c) = rest.first() {
-            question.push_str(&format!(" One more twist. Could you also {}?", c.angle));
+        match rest.first() {
+            Some(c) => format!("{question} One more twist. Could you also {}?", c.angle),
+            None => question,
         }
-        question
     }
 
     /// Shared by the offline brief, local writers, reader and external agents.

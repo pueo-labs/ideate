@@ -48,3 +48,15 @@ In the older 40-card review folder, seven opening scenes mention Tuesday and sev
 5. Compare discussion on and off at equal budgets. Count a useful intervention only if it catches a specific mistake or changes a decision in the final idea. Track accepted ideas per minute, time to the first interesting line and next-day recall alongside model scores.
 
 Protocol fixtures cover duplicate proposals, disagreement, a wrong format despite high marks, a contradictory final review followed by repair, and cancellation. They test routing. A fresh blind human comparison of outputs is still outstanding.
+
+## Compare discussion on and off
+
+The [paired check](../../src/local/paired.rs) uses the original four writers. It deals three fixed briefs from seed 92, including a Go desktop productivity app, a three-ingredient NES game and a hosted service. Each runs the study, pitches and scoring once. Both drafts receive the same winner, research, objections and constraints. Only one gets the live discussion. The order alternates. The two generations can still differ by chance.
+
+Ordinary tests use scripted loopback responses. They check that the drafts share a winner, only one includes a discussion and a missed round stays visible. They never start a model. To opt in to a live run with a downloaded local model, set `IDEATE_COMPARE_MODEL` to its full `llamacpp:` name and `IDEATE_COMPARE_DIR` to a new directory under an existing parent. Leave `IDEATE_RESEARCH` unset. The following command loads the selected model once and can use substantial GPU memory.
+
+```sh
+cargo test --locked --lib --features local-ai local::paired::live_comparison -- --ignored --exact --nocapture
+```
+
+Read each `review-*.md` before opening its `key-*.json`. The labels are randomized independently of generation order. The key records the model, team, original card, selected pitch, timing, outcomes and failures. Record the Git revision alongside your results. Do not put the key in a public folder if the model's output is private. Nothing goes on the shelf. This short exercise can identify failure modes. It cannot establish that one treatment is generally better.

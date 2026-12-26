@@ -31,6 +31,32 @@ impl Sheet {
     fn rows(&self, key: &str) -> impl Iterator<Item = &Value> {
         self.saved["workshop"][key].as_array().into_iter().flatten()
     }
+    // A review can paraphrase the idea. Only present excerpts that still occur verbatim.
+    fn contributions(&self, card: &Card) -> Vec<(&'static str, &str)> {
+        let parts = card.concepts();
+        let Some(evidence) = self.saved["review"]["evidence"].as_array() else {
+            return vec![];
+        };
+        if !self.asked().is_empty() || parts.len() != evidence.len() {
+            return vec![];
+        }
+        let notes =
+            [&self.notes.moment, &self.notes.example, &self.notes.full].map(|s| s.to_lowercase());
+        let mut seen = std::collections::BTreeSet::new();
+        parts
+            .iter()
+            .zip(evidence)
+            .map(|(part, v)| {
+                let excerpt = v.as_str()?.trim();
+                let lower = excerpt.to_lowercase();
+                (!lower.is_empty()
+                    && notes.iter().any(|s| s.contains(&lower))
+                    && seen.insert(lower))
+                .then_some((part.name, excerpt))
+            })
+            .collect::<Option<Vec<_>>>()
+            .unwrap_or_default()
+    }
     pub fn asked(&self) -> &str {
         self.saved["asked"].as_str().unwrap_or_default()
     }
@@ -200,6 +226,19 @@ pub(super) fn body(
         );
     }
     note(ui, plays, &notes.example);
+    if let Some(connection) = sheet.saved["review"]["connection"]
+        .as_str()
+        .filter(|s| !s.trim().is_empty())
+        && show_more(ui, ("connection", &card.id), "How the pieces fit")
+    {
+        ui.label(connection);
+        for (ingredient, quote) in sheet.contributions(card) {
+            ui.horizontal_wrapped(|ui| {
+                ui.strong(ingredient);
+                ui.label(format!("\u{201c}{quote}\u{201d}"));
+            });
+        }
+    }
     if !notes.parts.is_empty() {
         section(ui, "What's in it", |ui| {
             for part in notes.parts.lines() {
@@ -228,7 +267,7 @@ pub(super) fn body(
     pair(
         ui,
         ("Biggest risk", &notes.risk),
-        ("Build this first", &notes.next),
+        ("First experiment", &notes.next),
     );
     if let Some(doubt) = sheet.saved["review"]["breaks"].as_str() {
         note(ui, "What a fresh reader worried about", doubt);
@@ -405,6 +444,15 @@ pub(super) mod tests {
         let card = Session::new(8, Filter::default()).unwrap().current;
         let sheet = Sheet::new(finished(&card, "Late Start")).unwrap();
         assert_eq!((sheet.name(), sheet.pitcher()), ("Late Start", Some(2)));
+        let mut checked = sheet.clone();
+        let quotes = ["It opens late", "Turn, look", "Nine places"];
+        let parts = card.concepts();
+        checked.saved["review"] = json!({"evidence":&quotes[..parts.len()]});
+        let evidence = checked.contributions(&card);
+        assert_eq!(evidence.len(), parts.len());
+        assert_eq!(evidence[0], (parts[0].name, quotes[0]));
+        checked.notes.moment.clear();
+        assert!(checked.contributions(&card).is_empty());
         assert!(Sheet::new(json!({"text":"An old note"})).is_none());
         let mut old = finished(&card, "");
         assert!(Sheet::new(old.clone()).is_none());
