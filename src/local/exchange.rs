@@ -235,6 +235,31 @@ pub(super) fn revisit(
     Ok(())
 }
 
+/// Follow the selected text through its own revisions. An early winner can borrow a
+/// solution from a later draft without inheriting every change or another writer's plan.
+pub(super) fn comparison(session: &super::Workshop) -> Value {
+    let [_, name, _] = team::chair(&session.team, session.pick);
+    let mut current = &session.pitches[session.pick]["idea"];
+    let mut best = None;
+    let mut high = 0;
+    for row in session.verdict["rounds"].as_array().into_iter().flatten() {
+        if row["name"] != name || row["before"] != *current || !row["after"].is_string() {
+            continue;
+        }
+        current = &row["after"];
+        if row["eligible"] != true {
+            continue;
+        }
+        if let Some(score) = row["score"].as_u64().filter(|s| *s >= high) {
+            high = score;
+            best = Some(
+                json!({"variation":current,"decision":row["lines"].as_array().and_then(|v|v.last()).map(|v|&v["comment"])}),
+            );
+        }
+    }
+    best.unwrap_or(Value::Null)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -310,6 +335,17 @@ mod tests {
             assert_eq!(idea["idea"], format!("Revision 4 of {seat}"));
             assert!(idea.get("comment").is_none());
         }
+        let mut earlier = workshop.clone();
+        earlier.pick = 0;
+        earlier.pitches[0]["idea"] = json!("Original 0");
+        assert_eq!(comparison(&earlier)["variation"], "Revision 4 of 0");
+        assert_eq!(comparison(&earlier)["decision"], "Keep the risk.");
+        earlier.pitches[0]["idea"] = json!("Original 1");
+        assert_eq!(comparison(&earlier), Value::Null);
+        earlier.pitches[0]["idea"] = json!("Revision 5 of 0");
+        assert_eq!(comparison(&earlier)["variation"], "Revision 6 of 0");
+        earlier.verdict["rounds"] = Value::Null;
+        assert_eq!(comparison(&earlier), Value::Null);
         let other = super::super::reserve(&workshop, 0).unwrap();
         assert_eq!(other.verdict["rounds"], workshop.verdict["rounds"]);
     }

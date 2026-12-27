@@ -79,3 +79,9 @@ A full four-proposal table can generate 96 design contributions before the closi
 ### When the reviewer mistakes a new opportunity for a penalty
 
 In a repeat of the three service briefs with identical research, only one of six workshops finished. On the gardening brief, 44 of 48 proposals were marked as imposing control, including a voluntary test to earn a seed grant. This replay predates the six-round exchange. The shared review guidance now distinguishes failure to earn something extra from losing an existing right. In a small isolated classification check, the revised rule caught the forced pauses and loss of property, but still mistook an immediate written waiver for a block. Check the actual workflow before accepting any such judgment.
+
+### A complete local game workshop
+
+A single-slot Qwen4 35B BF16 run used a supplied peanut butter and ants brief on the Commodore 64. It took about 30 minutes. The saved history contained 23 revisions, 89 design comments and four closing comments. Two writers independently pitched bridges made of workers. Another explored how an ant trail could fill the character display. One useful proposal made the choice of food change the cost of a rival crossing the trail.
+
+The first bridge proposal beat its more detailed revisions. The written example lost track of the ant count, and a game audit quoted the component list, which the matching code ignored. The closing discussion now sees the strongest eligible later revision on the same author's path, even when an earlier draft wins. The replay now checks the example counts and accepts component quotes. No additional model can establish that a game is fun without a playtest.
