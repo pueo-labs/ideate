@@ -37,6 +37,10 @@ For an AI-assisted refinement, lead with a one- or two-sentence concept, name th
 
 When asked for a mockup, use a configured local image server and pass `ideate preview --idea CARD.json --output NEW.png --scene "…"` a short description of the action, the controls and the visible consequence. Inspect the image for that action and flag missing or illegible details. Preserve the original receipt.
 
+## Dream idea
+
+When asked for a character's dream idea, keep the card fixed. Read the chosen profile and state one outcome they would give something up for. Have them propose two complete designs. Let teammates challenge the weakest assumption and let the lead choose what to sacrifice. Run the ordinary workshop checks below. Before saving, show a fresh reader the pitch, example and team priorities with the lead hidden. Ask which priority explains the central choice and its cost. If the match is unclear, revise the choice once and replay the example. If still unclear, report the gap and leave the shelf alone. When a separate reader is unavailable, describe the check as a self-review. Keep the roster unchanged.
+
 ## Run the workshop on a card
 
 A card from engine 0.1.5 is raw material: a kind of project and two or three concepts that do not belong together. Your job is to find the idea in them and work it up into something complete. Do not explain the pairing and do not decorate an ordinary product with it.

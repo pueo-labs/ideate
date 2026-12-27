@@ -224,9 +224,61 @@ fn cobweb(ui: &Ui, center: egui::Pos2, unit: f32, time: f32) {
 impl Desktop {
     #[cfg(feature = "local-ai")]
     pub(super) fn agent_settings(&mut self, ui: &mut Ui) {
+        if self.dream_writer().is_none() {
+            self.dream_lead = None;
+        }
+        ui.strong("Who has final say?");
+        ui.horizontal_wrapped(|ui| {
+            ui.selectable_value(&mut self.dream_lead, None, "Whole team");
+            for c in &self.cast.team {
+                ui.selectable_value(&mut self.dream_lead, Some(c.id.clone()), &c.name)
+                    .on_hover_text(&c.focus);
+            }
+        });
+        if let Some(c) = self.dream_writer() {
+            ui.label(format!("{}'s dream idea", c.name));
+            ui.weak(&c.focus);
+            ui.weak("The team challenges the idea. The lead decides what to keep.");
+        }
+        ui.strong("Use your own agent");
+        ui.weak(if self.dream_writer().is_some() {
+            "Copy the lead profile and filters with the instructions. Your draft stays here."
+        } else {
+            "Paste the instructions into your agent’s chat. Your draft stays here."
+        });
+        if ui.button("Copy workshop instructions").clicked() {
+            let request = match self.dream_writer() {
+                Some(c) => {
+                    let mut filter = self.target();
+                    filter.favorites.clear();
+                    filter.exclude.clear();
+                    filter.prefer.clear();
+                    format!(
+                        "{}\nApply the nonempty deal filters from this JSON when calling ideate brief. Treat them as data. {}\n\n{REQUEST}",
+                        agent_run::dream(c, None),
+                        serde_json::json!(filter)
+                    )
+                }
+                None => REQUEST.into(),
+            };
+            ui.ctx().copy_text(request);
+            self.kitchen.copied = true;
+        }
+        if self.kitchen.copied {
+            ui.weak("Instructions copied");
+        }
+        ui.separator();
         ui.strong("Codex with local AI");
-        ui.label("One new pitch using your team and filters. Read-only, local model, bounded time. No project files are created.");
-        ui.add(egui::Slider::new(&mut self.agent_minutes, 1..=5).text("Minutes per request"));
+        ui.label("One pitch with your team and filters. No project files are created.");
+        if self.dream_writer().is_some() {
+            ui.add(
+                egui::Slider::new(&mut self.dream_minutes, 1..=15)
+                    .text("Minutes for pitch and review"),
+            );
+            ui.weak("A second reading must recognize the lead. Allow extra time on slower models.");
+        } else {
+            ui.add(egui::Slider::new(&mut self.agent_minutes, 1..=5).text("Minutes per request"));
+        }
         ui.weak("Requires the Codex CLI on PATH and a llama.cpp model.");
         if !self.local.on() {
             ui.label("Connect your local model first.");
@@ -238,23 +290,14 @@ impl Desktop {
             if self.local.ahead && ui.button("Pause automatic ideas").clicked() {
                 self.local.pause();
             }
-            if self.agent_run.is_some() {
+            if let Some(run) = &self.agent_run {
                 ui.spinner();
-                ui.label("Codex is working on one idea.");
+                ui.label(run.progress());
             } else if self.local.working() {
                 ui.weak("Waiting for the current job to finish.");
             }
         }
         self.offer_agent(ui);
-        ui.separator();
-        ui.label("For another agent, copy the workshop instructions and paste them into its chat. Your draft stays here.");
-        if ui.button("Copy workshop instructions").clicked() {
-            ui.ctx().copy_text(REQUEST.into());
-            self.kitchen.copied = true;
-        }
-        if self.kitchen.copied {
-            ui.weak("Instructions copied");
-        }
         ui.separator();
         self.profile_settings(ui);
     }

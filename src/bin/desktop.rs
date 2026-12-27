@@ -1564,6 +1564,10 @@ struct Desktop {
     reduced_motion: bool,
     hide_mascots: bool,
     agent_minutes: u8,
+    #[cfg(feature = "local-ai")]
+    dream_lead: Option<String>,
+    #[cfg(feature = "local-ai")]
+    dream_minutes: u8,
     reveal: Option<std::time::Instant>,
     celebrate: bool,
 }
@@ -1620,6 +1624,10 @@ impl Desktop {
             reduced_motion: false,
             hide_mascots: false,
             agent_minutes: 5,
+            #[cfg(feature = "local-ai")]
+            dream_lead: None,
+            #[cfg(feature = "local-ai")]
+            dream_minutes: 5,
             reveal: None,
             celebrate: false,
         }
@@ -4087,6 +4095,16 @@ mod tests {
         assert!(app.notice.starts_with("Copied"), "{}", app.notice);
         assert_eq!(copied(&mut app.clipboard), app.session.current.markdown());
         click(&mut app, "Settings");
+        #[cfg(feature = "local-ai")]
+        {
+            click(&mut app, "Agent");
+            let lead = app.cast.team[0].clone();
+            click(&mut app, &lead.name);
+            assert_eq!(app.dream_writer(), Some(&lead));
+            assert_eq!(app.dream_minutes, 5);
+            click(&mut app, "Whole team");
+            assert!(app.dream_writer().is_none());
+        }
         click(&mut app, "Lead");
         assert_eq!(app.settings_page, SettingsPage::Writer);
         click(&mut app, "Rolls");

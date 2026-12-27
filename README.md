@@ -132,9 +132,15 @@ Ideate never needs a paid plan. If you already have one with Claude Code, Codex,
 
 The pasted request uses some of your plan. The request tells the agent to make one idea at a time, buy nothing and never switch to pay-per-use. Ideate cannot enforce that, so check the limits in your plan. [What has been tried with which agent](docs/harness-adapters.md)
 
+### Give a teammate their dream idea
+
+Open **Settings > Agent** and [pick someone](docs/screenshots/dream.png) under **Who has final say?** The same ingredients and platform still matter. The lead gets two attempts at a design, the others challenge a weak spot and the lead decides what to sacrifice. Look for that choice in the pitch and its cost in the example. Select **Whole team** to go back. This choice lasts for the session and leaves Discover and the automatic shelf alone.
+
+**Copy workshop instructions** includes the selected profile and deal filters. With the local agent, a fresh session sees the pitch and team priorities with the lead hidden. It must identify the lead and judge the example workable before the idea reaches your shelf. Both passes use the same model, so check the reasoning yourself. The shared time limit starts at five minutes and can go up to fifteen for a dream idea.
+
 ### Ask a local agent for one idea
 
-Open **Settings > Agent**, connect a llama.cpp model, pause automatic ideas and wait for the current job to finish. Choose a time limit and click **Ask Codex for one idea**. This preview needs the Codex CLI and a local server that supports the Responses API. It uses your filters and team methods to request one English pitch. **Stop Codex** cancels it. Ideate allows one to five minutes and checks the answer before saving one card. This runs separately from the twenty-pitch workshop.
+Open **Settings > Agent**, connect a llama.cpp model, pause automatic ideas and wait for the current job to finish. Choose a time limit and click **Ask Codex for one idea**. This preview needs the Codex CLI and a local server that supports the Responses API. It uses your filters and team methods to request one English pitch. **Stop Codex** cancels it. Whole team mode allows one to five minutes and checks the answer before saving one card. This runs separately from the twenty-pitch workshop.
 
 ## Take an idea with you
 
