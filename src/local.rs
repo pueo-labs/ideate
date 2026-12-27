@@ -3000,15 +3000,21 @@ pub fn curate(
         team,
         ..Refinement::new(model, port, locale)
     };
-    let work = |card: &Card| refine(card, with, |_| {});
-    let picks = shortlist(dir, take, images, work, tell);
-    release(model, port);
+    let mut used = false;
+    let work = |card: &Card| {
+        used = true;
+        refine(card, with, |_| {})
+    };
+    let picks = shortlist(dir, take, images, model, locale, work, tell);
+    if used {
+        release(model, port);
+    }
     let picks = picks?;
     let folder = dir.join("previews");
     for pick in picks.iter().take(images as usize) {
         let id = pick["parent"].as_str().unwrap_or_default();
         let output = folder.join(format!("{id}.png"));
-        if output.exists() {
+        if cached_preview(&output)? {
             continue;
         }
         let card = crate::finalists(dir)?.into_iter().find(|c| c.id == id);
@@ -3027,11 +3033,61 @@ pub fn curate(
     }
     Ok(json!(picks).to_string())
 }
+// Inspect every saved result before starting any new workshops. An automatically
+// selected model can change between nights, including halfway through a batch.
+fn saved_review(
+    folder: &Path,
+    card: &Card,
+    model: &str,
+    locale: &str,
+) -> Result<Option<Value>, String> {
+    let path = folder.join(format!("{}.json", card.id));
+    match path.symlink_metadata() {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(e) => return Err(err(e)),
+        Ok(_) => (),
+    }
+    let bytes = crate::session::read_data(&path, crate::pantry::LIMIT)?;
+    let value: Value = match serde_json::from_slice(&bytes) {
+        Ok(value) => value,
+        // An interrupted write can leave an incomplete document.
+        Err(e) if e.is_eof() => return Ok(None),
+        Err(_) => {
+            return Err(format!(
+                "Unreadable review at {}. Inspect it before resuming.",
+                path.display()
+            ));
+        }
+    };
+    if value["parent"] != card.id || value["text"].as_str().is_none_or(|s| s.trim().is_empty()) {
+        return Err(format!(
+            "Invalid saved review at {}. Inspect it before resuming.",
+            path.display()
+        ));
+    }
+    // Early English reviews predate the locale field.
+    if value["model"] != model
+        || !value
+            .get("locale")
+            .map_or(locale.eq_ignore_ascii_case("en"), |v| {
+                v.as_str().is_some_and(|s| s.eq_ignore_ascii_case(locale))
+            })
+    {
+        return Err(format!(
+            "Saved review at {} uses a different model or language. Resume with the original --model and --locale or choose a fresh batch.",
+            path.display()
+        ));
+    }
+    Ok(Some(value))
+}
+
 fn shortlist(
     dir: &std::path::Path,
     take: u64,
     images: u64,
-    work: impl Fn(&Card) -> Result<String, String>,
+    model: &str,
+    locale: &str,
+    mut work: impl FnMut(&Card) -> Result<String, String>,
     tell: impl Fn(String),
 ) -> Result<Vec<Value>, String> {
     let cards = crate::finalists(dir)?;
@@ -3046,21 +3102,33 @@ fn shortlist(
     if folder.is_symlink() {
         return Err("Expected a local preview directory".into());
     }
+    let saved = cards
+        .iter()
+        .map(|c| saved_review(&folder, c, model, locale))
+        .collect::<Result<Vec<_>, _>>()?;
     let mut done = Vec::new();
     let mut lost = 0;
-    for (n, card) in cards.iter().enumerate() {
-        let saved = crate::pantry::read(&folder, &card.id);
+    for (n, (card, saved)) in cards.iter().zip(saved).enumerate() {
         let (value, note) = match saved {
             Some(value) => (value, "already done"),
             None => match work(card) {
                 Ok(text) => {
                     let path = folder.join(format!("{}.json", card.id));
+                    if text.len() as u64 > crate::pantry::LIMIT {
+                        return Err("Workshop result exceeds the saved review size limit".into());
+                    }
+                    let result = serde_json::from_str(&text).map_err(err)?;
                     crate::session::replace(&path, text.as_bytes())?;
-                    (serde_json::from_str(&text).map_err(err)?, "written")
+                    lost = 0;
+                    (result, "written")
                 }
-                // One idea that went wrong is no reason to lose the night. A server that is
-                // gone fails every time, so stop when nothing has worked.
-                Err(e) if lost > 1 && done.is_empty() => return Err(e),
+                // Only a fresh success proves the provider is working again.
+                // Keep the previous ranking intact on an interrupted pass.
+                Err(e) if lost >= 2 => {
+                    return Err(format!(
+                        "Stopped after three consecutive workshop failures. Finished reviews are saved. {e}"
+                    ));
+                }
                 Err(e) => {
                     lost += 1;
                     tell(format!("{} of {}: left out. {e}", n + 1, cards.len()));
@@ -3301,6 +3369,47 @@ pub fn paint(
     draw(port, &prompt, if quick { 4 } else { 20 }, size, path)
 }
 
+fn cached_preview(path: &Path) -> Result<bool, String> {
+    const LIMIT: u64 = 12 * 1024 * 1024;
+    let meta = match path.symlink_metadata() {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(false),
+        Err(e) => return Err(err(e)),
+        Ok(meta) => meta,
+    };
+    let invalid = || {
+        format!(
+            "Invalid saved preview at {}. Move it aside and rerun curate.",
+            path.display()
+        )
+    };
+    if !meta.is_file() || meta.len() > LIMIT {
+        return Err(invalid());
+    }
+    let mut bytes = Vec::new();
+    std::fs::File::open(path)
+        .map_err(err)?
+        .take(LIMIT + 1)
+        .read_to_end(&mut bytes)
+        .map_err(err)?;
+    if bytes.len() as u64 > LIMIT {
+        return Err(invalid());
+    }
+    check_preview(&bytes, (768, 512)).map_err(|_| invalid())?;
+    Ok(true)
+}
+
+fn check_preview(image: &[u8], size: (u32, u32)) -> Result<(), String> {
+    let mut reader = png::Decoder::new(Cursor::new(image))
+        .read_info()
+        .map_err(err)?;
+    if reader.info().size() != size {
+        return Err("Unexpected image dimensions".into());
+    }
+    let mut pixels = vec![0; reader.output_buffer_size().ok_or("Invalid preview size")?];
+    reader.next_frame(&mut pixels).map_err(err)?;
+    reader.finish().map_err(err)
+}
+
 fn draw(port: u16, prompt: &str, steps: u32, size: (u32, u32), path: &str) -> Result<(), String> {
     let mut body = json!({"prompt":prompt,"width":size.0,"height":size.1,"steps":steps,"batch_size":1,"save_images":false,"do_not_save_samples":true,"do_not_save_grid":true});
     if steps < 10 {
@@ -3310,14 +3419,7 @@ fn draw(port: u16, prompt: &str, steps: u32, size: (u32, u32), path: &str) -> Re
     let image = STANDARD
         .decode(res["images"][0].as_str().ok_or("No preview returned")?)
         .map_err(err)?;
-    let mut reader = png::Decoder::new(Cursor::new(&image))
-        .read_info()
-        .map_err(err)?;
-    if reader.info().size() != size {
-        return Err("Unexpected image dimensions".into());
-    }
-    let mut pixels = vec![0; reader.output_buffer_size().ok_or("Invalid preview size")?];
-    reader.next_frame(&mut pixels).map_err(err)?;
+    check_preview(&image, size)?;
     OpenOptions::new()
         .write(true)
         .create_new(true)
@@ -3967,6 +4069,157 @@ mod tests {
         assert_eq!(notes.parts, "Creak: Creaks when somebody is late");
     }
 
+    fn review_fixture(card: &Card) -> String {
+        json!({"parent":card.id, "model":"small", "locale":"en", "text":"An idea.", "review":{"total":24}}).to_string()
+    }
+
+    #[test]
+    fn failed_provider_stops_after_three_fresh_attempts_even_on_resume() {
+        let dir = env::temp_dir().join(format!("ideate-failures-{}", crate::session::seed_now()));
+        crate::batch(&dir, 731, Default::default(), 1000, 12).unwrap();
+        let cards = crate::finalists(&dir).unwrap();
+        let folder = dir.join("previews");
+        std::fs::create_dir(&folder).unwrap();
+        for card in [&cards[0], &cards[3]] {
+            std::fs::write(
+                folder.join(format!("{}.json", card.id)),
+                review_fixture(card),
+            )
+            .unwrap();
+        }
+        let ranking = folder.join("picks.json");
+        std::fs::write(&ranking, "[]").unwrap();
+        let mut attempts = Vec::new();
+        let result = shortlist(
+            &dir,
+            3,
+            0,
+            "small",
+            "EN",
+            |card| {
+                attempts.push(card.id.clone());
+                Err("Offline".into())
+            },
+            |_| {},
+        );
+        assert!(result.unwrap_err().contains("three consecutive"));
+        assert_eq!(attempts, [1, 2, 4].map(|i| cards[i].id.clone()));
+        assert_eq!(std::fs::read_to_string(&ranking).unwrap(), "[]");
+        // A real success resets the streak, even when later failures outnumber earlier ones.
+        let mut count = 0;
+        let picks = shortlist(
+            &dir,
+            3,
+            0,
+            "small",
+            "en",
+            |card| {
+                count += 1;
+                if count % 3 == 0 {
+                    Ok(review_fixture(card))
+                } else {
+                    Err("Rejected".into())
+                }
+            },
+            |_| {},
+        )
+        .unwrap();
+        assert_eq!(count, 10);
+        assert_eq!(picks.len(), 3);
+        let mut retried = 0;
+        let picks = shortlist(
+            &dir,
+            12,
+            0,
+            "small",
+            "en",
+            |card| {
+                retried += 1;
+                Ok(review_fixture(card))
+            },
+            |_| {},
+        )
+        .unwrap();
+        assert_eq!(retried, 7);
+        assert_eq!(picks.len(), 12);
+        assert_eq!(crate::finalists(&dir).unwrap(), cards);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn saved_reviews_are_checked_before_any_new_work() {
+        let dir = env::temp_dir().join(format!("ideate-review-{}", crate::session::seed_now()));
+        crate::batch(&dir, 301, Default::default(), 20, 3).unwrap();
+        let cards = crate::finalists(&dir).unwrap();
+        let folder = dir.join("previews");
+        std::fs::create_dir(&folder).unwrap();
+        let path = folder.join(format!("{}.json", cards[2].id));
+        for (data, model, locale) in [
+            (review_fixture(&cards[2]), "other", "en"),
+            (review_fixture(&cards[2]), "small", "de"),
+            (review_fixture(&cards[0]), "small", "en"),
+            ("{}".into(), "small", "en"),
+            ("not json".into(), "small", "en"),
+        ] {
+            std::fs::write(&path, &data).unwrap();
+            assert!(
+                shortlist(
+                    &dir,
+                    1,
+                    0,
+                    model,
+                    locale,
+                    |_| panic!("unexpected work"),
+                    |_| {}
+                )
+                .is_err()
+            );
+            assert_eq!(std::fs::read_to_string(&path).unwrap(), data);
+            assert!(!folder.join("picks.json").exists());
+        }
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn curate_checks_saved_previews_without_overwriting_or_redrawing() {
+        let dir = env::temp_dir().join(format!("ideate-images-{}", crate::session::seed_now()));
+        crate::batch(&dir, 45, Default::default(), 1, 1).unwrap();
+        let cards = crate::finalists(&dir).unwrap();
+        let folder = dir.join("previews");
+        let path = folder.join(format!("{}.png", cards[0].id));
+        shortlist(
+            &dir,
+            1,
+            0,
+            "small",
+            "en",
+            |card| Ok(review_fixture(card)),
+            |_| {},
+        )
+        .unwrap();
+        let run = || curate(&dir, "small", 0, 0, 1, 1, &[], "en", |_| {});
+        assert!(!cached_preview(&path).unwrap());
+        let mut image = vec![];
+        png::Encoder::new(&mut image, 768, 512)
+            .write_header()
+            .unwrap()
+            .write_image_data(&vec![0; 768 * 512])
+            .unwrap();
+        assert!(check_preview(&image, (512, 768)).is_err());
+        for data in [b"broken".as_slice(), &image[..image.len() - 12]] {
+            std::fs::write(&path, data).unwrap();
+            assert!(run().unwrap_err().contains("Move it aside"));
+            assert_eq!(std::fs::read(&path).unwrap(), data);
+        }
+        std::fs::write(&path, &image).unwrap();
+        assert!(run().unwrap().contains(&cards[0].id));
+        assert_eq!(std::fs::read(&path).unwrap(), image);
+        std::fs::remove_file(&path).unwrap();
+        std::fs::create_dir(&path).unwrap();
+        assert!(run().is_err());
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
     #[test]
     fn an_interrupted_night_goes_on_where_it_stopped() {
         let dir = env::temp_dir().join(format!("ideate-curate-{}", crate::session::seed_now()));
@@ -3988,16 +4241,16 @@ mod tests {
             )
         };
         for bad in [(0, 0), (5, 0), (1, 2)] {
-            assert!(shortlist(&dir, bad.0, bad.1, |c| write(c, 9), |_| {}).is_err());
+            assert!(shortlist(&dir, bad.0, bad.1, "small", "en", |c| write(c, 9), |_| {}).is_err());
         }
         // Nothing works at all, so it stops early.
-        assert!(shortlist(&dir, 2, 0, |c| write(c, 0), |_| {}).is_err());
-        let picks = shortlist(&dir, 4, 0, |c| write(c, 2), |_| {}).unwrap();
+        assert!(shortlist(&dir, 2, 0, "small", "en", |c| write(c, 0), |_| {}).is_err());
+        let picks = shortlist(&dir, 4, 0, "small", "en", |c| write(c, 2), |_| {}).unwrap();
         assert_eq!(picks.len(), 2);
         // A file the power cut off counts as not written.
         let torn = dir.join("previews").join(format!("{}.json", cards[1].id));
         std::fs::write(&torn, "{\"text\":").unwrap();
-        let picks = shortlist(&dir, 4, 0, |c| write(c, 9), |_| {}).unwrap();
+        let picks = shortlist(&dir, 4, 0, "small", "en", |c| write(c, 9), |_| {}).unwrap();
         let again = |n: usize| {
             calls
                 .borrow()

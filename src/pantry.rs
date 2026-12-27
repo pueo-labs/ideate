@@ -19,7 +19,7 @@ const RESERVED: usize = 4;
 /// Undo reaches back ten decisions, so files outlive a no for a little longer than that.
 const GRACE: usize = 12;
 const REMEMBERED: usize = 4000;
-const LIMIT: u64 = 256 * 1024;
+pub(crate) const LIMIT: u64 = 256 * 1024;
 
 #[derive(Default, Serialize, Deserialize)]
 #[serde(default)]
