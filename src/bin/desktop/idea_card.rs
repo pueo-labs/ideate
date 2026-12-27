@@ -668,7 +668,7 @@ pub(super) mod tests {
         let ctx = egui::Context::default();
         let key = page_key(&card, &sheet).with("pitch-history");
         for (open, round) in [(false, 1), (true, 1), (true, 3)] {
-            let _ = ctx.run_ui(egui::RawInput::default(), |ui| {
+            let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
                 if open {
                     let toggle = ui.make_persistent_id(key);
                     ui.data_mut(|d| d.insert_temp(toggle, true));
@@ -680,6 +680,7 @@ pub(super) mod tests {
                 let selection = ui.data(|d| d.get_temp::<(u64, String)>(key));
                 assert_eq!(selection, open.then_some((round, "Timber".to_owned())));
             });
+            output.textures_delta.clear();
         }
         assert_eq!(sheet.rounds().keys().copied().collect::<Vec<_>>(), [1, 3]);
     }
