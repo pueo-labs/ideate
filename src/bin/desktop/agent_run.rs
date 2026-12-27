@@ -197,7 +197,9 @@ impl Dream {
             && v["seat"].as_u64() == Some(self.seat as u64)
             && v["works"] == true
             && quote.split_whitespace().count() >= 3
-            && draft["moment"].as_str().is_some_and(|p| p.contains(quote))
+            && ["moment", "example", "full"]
+                .iter()
+                .any(|field| draft[field].as_str().is_some_and(|p| p.contains(quote)))
         {
             return Ok(());
         }
@@ -514,6 +516,21 @@ mod tests {
             assert_eq!(prompt, blind);
             let mut verdict = json!({"seat":1,"works":true,"quote":"Hold back stock"});
             assert_eq!(run.verdict(&notes, &verdict.to_string()).is_ok(), i == 0);
+            verdict["quote"] = json!(cost);
+            assert_eq!(run.verdict(&notes, &verdict.to_string()).is_ok(), i == 0);
+            let details = json!({"full":"Every pledge expires at noon","risk":"Only the headline has changed"});
+            verdict["quote"] = json!("Every pledge expires");
+            assert_eq!(
+                run.verdict(&details.to_string(), &verdict.to_string())
+                    .is_ok(),
+                i == 0
+            );
+            verdict["quote"] = json!("Only the headline");
+            assert!(
+                run.verdict(&details.to_string(), &verdict.to_string())
+                    .is_err()
+            );
+            verdict["quote"] = json!("Hold back stock");
             verdict["works"] = json!(false);
             assert!(run.verdict(&notes, &verdict.to_string()).is_err());
             verdict["works"] = json!(true);
