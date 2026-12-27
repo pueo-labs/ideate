@@ -53,7 +53,7 @@ It runs them with `llama-server` from your PATH, or from a folder whose name sta
 
 Qwen4 comes in two parts. About 20 GB goes on the graphics card, and an 11.5 GB table of word pairs is read from disk when needed. llama.cpp can split it that way, so it fits a 24 GB card. [Reported speeds](https://github.com/adeism/qwen4-35b-a3b-rtx4090-audit) through Ollama's defaults on the same card are far lower, so there Ideate keeps to gemma.
 
-The other times are from one RTX 4090 with the workshop as it was before twenty ideas went on the table. Expect about twice as long now, and longer still on a smaller card. The small models had two or three cards each, read only by the author of the prompts, on 2026-12-24 and 25. `gemma4:e2b` was tried and dropped: it turns most ingredients into a dashboard. With `qwen3.5:9b` loaded for a workshop, Ollama reported 6.2 GB of graphics memory in use.
+The other times are from one RTX 4090 with the workshop as it was before twenty ideas went on the table. They do not predict six-round latency. A single-slot Qwen4 35B BF16 workshop took about 30 minutes for one C64 brief with four writers. Automatic shelf filling skips those rounds. The small models had two or three cards each, read only by the author of the prompts, on 2026-12-24 and 25. `gemma4:e2b` was tried and dropped: it turns most ingredients into a dashboard. With `qwen3.5:9b` loaded for a workshop, Ollama reported 6.2 GB of graphics memory in use.
 
 Ideate reads graphics memory with `nvidia-smi`, or takes two thirds of the shared memory on a Mac. On other cards it cannot tell, so it assumes 8 GB and leaves the choice to you. A model that does not fit still runs, only much slower. Sizes are the downloads listed on [ollama.com](https://ollama.com/library) on 2026-12-24.
 
@@ -158,8 +158,8 @@ ideate assist --idea card.json --model gemma4:26b --writer sterling
 
 1. **Study.** What is true and surprising about each concept, from the model's own knowledge or from the articles if you allowed online checks.
 2. **Pitch.** The [four characters on your team](writers.md) each work alone, with a method, a taste and an audience of their own, and bring five ideas.
-3. **Argue.** All twenty are read one at a time, with the place where each would break. Gimmicks and nonsense are out. The best from each writer goes on the table, and the best of those wins. [Why it works this way](research/workshop.md)
-4. **Work it out.** The exact rules or steps, what is left after a month, and straight answers to the three hardest questions. Then it checks whether the tools the card was dealt suit the design, and trades them if not.
+3. **Debate.** A reader scores each proposal separately without seeing the author or the writer's explanation of the analogy. In a live workshop, up to four writers take one proposal each into six rounds of criticism and revision. Older versions remain in contention. Automatic shelf filling skips the six rounds.
+4. **Choose and test.** The team discusses the winning pitch and can recover a useful rule from a later revision of the same idea. A generated brief keeps its drawn platform and language. The team works through a specific case, its risks and what happens next.
 5. **Write it up.** A name, how it works from start to finish, the full product, why it lasts, the biggest risk and what to build first. The writer you choose changes what it looks for.
 6. **Fill in the card.** One line that sums it up, who it is for, what is in it, how it looks, what already exists and which facts it grew out of.
 7. **Read it again.** The same hard-to-please reader looks at the finished product. What it worried about is on the card. If it is not a whole product after all, an idea nobody asked for is dropped.
@@ -170,13 +170,15 @@ Cards from earlier decks already have an idea, so they skip most of this and get
 - **Repair.** If something broke, the model gets the list and rewrites only those notes, at most twice.
 - **Remove.** A note that still fails is left out. If fewer than two survive, nothing is shown and the card stays as it was.
 
-The JSON output includes the research, the best pitch from each writer with its marks, the tools it chose, the first draft, every problem found and what was removed.
+For saved workshops, `workshop.verdict.rounds` contains the recorded revisions. Each entry includes the previous pitch, the exchange, the rewrite and its initial score. An eligible pitch can still fail the final review. The separate `workshop.verdict.discussion` holds the closing comments. Older saves can omit both. Read the revisions with `ideate pitch --idea card.json --notes result.json --view rounds`.
+
+Games and services also get a replay. A supported objection can trigger a rewrite. A failed replay with no matching quotation is inconclusive and cannot clear the pitch. If automatic selection fails, one alternate can get a turn. A workshop can end without saving a pitch. [Examples and limitations](research/idea-lab.md)
 
 **The rules cannot understand the idea.** They will miss a note that sounds right and takes a joke literally. In one trial a voice memo app that "works like a wishing well" became an actual well. The original is always shown above the notes.
 
 ### Which model
 
-The workshop was tuned on 2026-12-24 with gemma4:26b, by reading about 40 results. A card takes 23 to 35 seconds on an RTX 4090. These faults came up on the way.
+The workshop was tuned on 2026-12-24 with gemma4:26b, by reading about 40 results. That earlier version took 23 to 35 seconds per card on one RTX 4090. These faults came up on the way.
 
 | Fault | Fix |
 | --- | --- |

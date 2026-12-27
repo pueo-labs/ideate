@@ -2,6 +2,20 @@
 
 [Overview](../README.md) | [Roadmap](../ROADMAP.md) | [Hosted runs](https://github.com/pueo-labs/ideate/actions/workflows/ci.yml)
 
+## Workshop and release status on 2026-12-26
+
+[Source revision 79bae7a](https://github.com/pueo-labs/ideate/commit/79bae7ab0faba2cb0706dd70f341222e629786c1) passed [six CI jobs](https://github.com/pueo-labs/ideate/actions/runs/52032751221) with 84.02% line coverage. Local runs counted 307 passing tests across feature configurations, including overlapping suites. Formatting and Clippy passed. The Windows CLI and desktop artifact checksums matched. The published [v0.3.0](https://github.com/pueo-labs/ideate/releases/tag/v0.3.0) predates the six-round workshop.
+
+| Check | Observation | Limit |
+| --- | --- | --- |
+| Offline draws | 120,000 draws across 12 filter scenarios and 10 seeds. No repeated core pair within each 1,000-card run. | Variety of pairs does not measure the quality of a pitch. [CI sample](../tests/deck_quality.rs) |
+| Scripted debate | Four writers completed 96 design turns. Round four won when later revisions scored lower. | This tests selection and retention using scripted replies. |
+| Live C64 brief | A single-slot local Qwen4 35B BF16 run recorded 89 design replies, 23 revisions and four closing comments in about 30 minutes. | The supplied brief was peanut butter and ants. The original output and a closing replay both had defects. |
+| Targeted replay | The revised checks rejected both flawed drafts and accepted a separate hand-worked puzzle. | Three familiar examples, with no fresh full workshop after the final change. [Details](research/idea-lab.md#a-complete-local-game-workshop) |
+| Windows review | The Rounds viewer advanced from Sterling to Riff in the recorded workshop. Desktop history has a headless interaction test. | Real screen reader and cross-platform user sessions remain open. |
+
+The [workshop](screenshots/workshop.png), [team picker](screenshots/team.png), [service pitch](screenshots/finished-idea.png) and [round history](screenshots/rounds.png) are Windows captures from the current UI with isolated profiles and automatic AI off. The service is a hand-written example. The history uses the saved local workshop. Its initial score describes an intermediate vote.
+
 ## Recovery, speed, screen readers and an emulated C64 on 2026-12-25
 
 - **Speed.** Opening a collection of 3,000 likes took 24 seconds, because every card dealt its whole deck again to prove itself. It now takes 0.2 seconds. 420 likes from 420 different decks take under half a second. One roll takes about 0.15 seconds, most of it starting the program. Measured on Windows with a release build. A test fails unless opening 420 likes together is at least three times faster than checking them one by one.

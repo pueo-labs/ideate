@@ -1,84 +1,41 @@
 # Roadmap
 
-[Overview](README.md) | [Validation record](docs/validation.md) | [Research](docs/research.md)
+[Overview](README.md) · [Validation record](docs/validation.md) · [Idea Lab experiments](docs/research/idea-lab.md) · [Open issues](https://github.com/pueo-labs/ideate/issues)
 
-The work goes in waves, and each one repeats the same loop: deal a lot of cards, read them, fix the rules, measure again. A wave is finished when its check passes, not when its code is written.
+## Where things stand
 
-## 1. Cards worth a second look · on main
+On 26 December 2026 the latest published release was [v0.3.0](https://github.com/pueo-labs/ideate/releases/tag/v0.3.0). **Eleven issues remain open.** The table below separates working features from evidence we still need. The original issue descriptions sometimes describe an older build or a broader goal.
 
-A card is now raw material: what kind of thing to make, and two concepts that do not belong together. Earlier decks kept deciding too much. The first wrote a whole scene, and the second still joined a theme and a rule for you. [What we learned](docs/research/generators.md)
+On `main` the offline deck has 512 concepts across 35 worlds, with 120,760 eligible pairs. Filters constrain the draw. A live local workshop can develop four proposals through six rounds, score earlier and later versions independently and show the debate in the desktop app or terminal. Service examples can be rendered locally without an image model. None of these changes requires AI for ordinary rolls.
 
-- **Done when** a person who did not write the lists reads 50 cards and wants to try at least five.
-- **So far** nobody outside the work on the lists has read them. [Method and results](docs/research/quality.md)
+## What comes next and why
 
-## 2. Long sessions stay fresh, and filters make sense · on main
+1. **Check whether debate improves the pitch.** A C64 workshop produced 23 revisions in about 30 minutes. Two first drafts beat their revisions, and the chosen example lost track of five ants. We fixed gaps in the closing discussion and replay checks. We still need fresh cases. Compare a short workshop and the full debate on identical draws across games, apps, tools and services. Hide the author and version. Ask readers to explain the payoff, both ingredients and the platform constraint from the pitch alone. Record failures, time and which ideas they still want after 48 hours. [What happened at the table](docs/research/idea-lab.md#a-complete-local-game-workshop)
+2. **Keep the offline deck interesting and the shelf useful.** More pairs can still mean the same decisions. Have an independent reader review 50 draws and flag at least five they want to try. Audit the weakest groups, then measure time to the first matching finished pitch after a narrow filter change on a full shelf. Keep a small set of known good and broken examples to rerun when review rules change.
+3. **Prove the desktop experience before the next release.** Run fresh installs, upgrades, recovery, keyboard navigation, screen readers, high DPI, live theme changes and reduced motion on Windows, macOS and Linux. Compare the same pitch and history across GUI, CLI and TUI. CI tests packages and code. It cannot tell us whether a person can find the winning idea or hear a useful announcement.
+4. **Extend collaboration after the solo loop works.** Test a bounded handoff on each supported host before adding more launchers. Keep the user in charge of what leaves the machine. A shared session should compare real differences between proposals without changing the one-person, one-vote rule.
 
-- **Done:** every main filter gives 100 cards before a concept repeats. `ideate audit` measures it and CI fails below 30.
-- **Done:** filters for what an idea is for, and for whether it runs locally or in the cloud. Each one narrows the lists to things that suit it.
-- **Next:** more concepts, and cut the ones that keep making dull pairs.
+## Open issue review
 
-## 3. A workshop develops a complete idea · on main
+| Issue | What works today | What remains |
+| --- | --- | --- |
+| [#2 · Handoff](https://github.com/pueo-labs/ideate/issues/2) | Export a brief, discussion and optional draft approach. The CLI can initialize a local notes repository. | Reconcile the older request to build a product with the current boundary. Observe three independent attempts to use a handoff and record missing information. Implementation, remote repositories and deployment belong outside Ideate. |
+| [#3 · Catalog](https://github.com/pueo-labs/ideate/issues/3) | Versioned deck, filters, source links and 117 documented build routes. [Route trials](docs/research/routes.md) cover a subset. | Verify remaining routes, age out stale claims and test when a recommendation should be excluded. |
+| [#5 · Desktop](https://github.com/pueo-labs/ideate/issues/5) | Native desktop, collection recovery, undo, terminal review and five desktop build targets. | Test installed binaries with real assistive technology, X11 and Wayland. Resolve signing and independent trust of release manifests. |
+| [#6 · Agent integrations](https://github.com/pueo-labs/ideate/issues/6) | Skills, read-only MCP, annotations and a bounded local Codex preview. [Host trials](docs/harness-adapters.md#what-has-been-tried) distinguish scripted and live results. | Test real round trips, cancellation, blocked networking, billing limits and missing capabilities. Check Hermes, Antigravity and Grok Build before advertising support. |
+| [#7 · Creative quality](https://github.com/pueo-labs/ideate/issues/7) | Different teams, independent scoring, six rounds, a one-screen pitch and a delayed interest check. | Blind human comparisons, humour, usefulness, delayed intent and external prototype feedback. Include cases with no winner. |
+| [#9 · Local models and images](https://github.com/pueo-labs/ideate/issues/9) | Local discovery, opt-in research, a background shelf, image support and service event previews. | Measure narrow-filter latency, resource use and AMD and Intel behaviour. Compare the mockup against the requested device and actual rules. |
+| [#10 · Target constraints](https://github.com/pueo-labs/ideate/issues/10) | Filter tests and [emulated retro trials](docs/research/legacy.md). | Check input, memory, rendering and toolchain limits on more physical targets. Keep signed mobile device results separate from exports. |
+| [#11 · Overnight batches](https://github.com/pueo-labs/ideate/issues/11) | Offline batch creation, saved finalists and resumable local review. | Compare shortlists with human choices, interrupt long runs and test unavailable providers, corrupt images and spending limits. |
+| [#12 · Languages](https://github.com/pueo-labs/ideate/issues/12) | Local models can write pitches in other languages. The deck and interface are English. | Native review of meaning and humour, interface translation, right-to-left layout, fonts, search and fallback. |
+| [#13 · Characters and themes](https://github.com/pueo-labs/ideate/issues/13) | Seventeen writers, revised art, clickable reactions, paired palettes and an option to hide mascots. [Create a writer](docs/writers.md#make-your-own). | Check focus, contrast, animation, theme persistence and live system changes with users across all three desktop systems. |
+| [#14 · Native mobile](https://github.com/pueo-labs/ideate/issues/14) | CI checks the engine for mobile targets. | Native apps, touch, storage, accessibility, signing and receipt parity on physical phones. |
 
-- **Done:** the writers start by themselves: Ideate finds a local server on any port, starts Ollama if it has to, picks a model that fits, and waits if the computer is busy.
-- **Done:** model files that are already on the computer load by themselves with llama.cpp, and the best one that fits is used.
-- **Done:** every idea is read twice by a hard-to-please reader, which drops gimmicks and nonsense, and goes by what you say you are into.
-- **Done:** four writers research, pitch, argue and write up the concept with an optional mock image, always in the same layout.
-- **Done:** they work ahead while the app is open, take your own ideas, and change an idea when you talk to them.
-- **Done:** export a folder with the idea, research and optional mock image.
-- **Done:** twenty ideas per card, each judged alone. The judge used to favor whatever it read last. [What we measured](docs/research/workshop.md)
-- **Done:** weak ingredients are dropped, the best idea comes first, and the writers learn from what you like.
-- **Done:** the language and tools are checked against the finished design.
-- **Done:** pick four writers or let everyone pitch and send four finalists to the table. Seventeen characters with their own taste and method, ready-made teams, and [a skill for making your own](skills/ideate-character/SKILL.md).
-- **Done:** redrew the eight newer characters and checked their gestures on dark and light. Glitch, Sterling, Morse and Riff keep their original drawings and reactions. See [issue 13](https://github.com/pueo-labs/ideate/issues/13).
-- **Done:** copy the idea, team discussion and an optional draft approach as Markdown for use outside Ideate.
-- **Done:** we looked at [what great writers' rooms do](docs/research/writers-rooms.md) and wrote down what is still missing.
-- **Done:** the app counts how often its judge agrees with what you keep, once there are enough decisions to say.
-- **Next:** try three habits of writers' rooms: name the obvious ideas first, work out two finalists, and make every step follow from the last.
-- **Measured:** spelling out what goes in and what comes back helped apps, tools and services with the initial threshold. The stricter threshold still kept three of eight. [Comparison](docs/research/workshop.md#a-clearer-pitch-for-apps-tools-and-services)
-- **Next:** a fixed set of good and bad ideas that every change to the judge has to pass.
-- **Windows preview:** dictate an idea and hear a finished pitch through local Windows speech. Voices and reading speeds depend on the writer and the voices installed. Next, test with speakers and a microphone, add voice to chat and support macOS and Linux.
-- **Next:** a blind comparison by a person who did not write the prompts, and a check on macOS and Linux.
-- **Done when** readers can point to what each ingredient contributes, how those contributions fit together and why the whole idea works in the chosen format.
+## Other work to validate
 
-## 4. AI helps write the offline deck
-
-A model drafts new concepts in small batches. The audit and a person decide what goes in, and most drafts should be thrown away. What ships is still plain text that works offline.
-
-- **Done when** a drafted batch passes the audit, reads as well as the current deck in a blind mix, and ships as a new edition without changing saved cards.
-
-## 5. Your coding agent joins in [#6](https://github.com/pueo-labs/ideate/issues/6)
-
-- **Done:** an agent can deal cards, run the same workshop with real web research, and leave its write-up under the card with `ideate annotate`. It goes through the same rule check as a local model's and shows up in the app.
-- **Done:** Codex, Claude Code, Pi and OpenCode complete the round trip on a real install, with a script in place of the model. [Details](docs/harness-adapters.md#what-has-been-tried)
-- **Done:** an agent on a plan you already have can stand in for the local model. What it writes goes on the shelf like everything else.
-- **Local preview:** ask the installed Codex CLI for one idea with a connected llama.cpp model. Next, test hosted agents with real plans and verify their billing controls before adding launches for them.
-- **Local preview:** paste a variation from your agent, compare revisions and accept or discard it. Repeat the round trip with real models, and in Hermes, Antigravity and Grok Build.
-- **Done when** each one has completed the round trip on a real install.
-
-## 6. Prove it and release [#2](https://github.com/pueo-labs/ideate/issues/2)
-
-Version 0.2.0 came out on December 25, 2026 with everything marked done above. What it still has to prove needs people and other machines.
-
-Take three cards to working prototypes and write down what the card got wrong. Then test installers, startup, screen readers and saved-data recovery on Windows, macOS and Linux before the next release.
-
-## What still needs checking
-
-The scope for [#2](https://github.com/pueo-labs/ideate/issues/2) ends at a Markdown handoff and an optional draft approach. Building, repository creation and deployment belong to a separate tool the recipient controls. Prototype observations are external evidence.
-
-The one-slide recap leads with the ingredients and constraints. Check it without the supporting design notes. For games, can someone describe the repeated move, the risk and how a run ends? For a tool, can someone name the input, the decision and what they would do with the result? Compare literal, mixed and translated interpretations before and after a reroll. A memorable line alone is insufficient.
-
-## Still open in earlier areas
-
-| Area | What is left |
-| --- | --- |
-| Build routes [#3](https://github.com/pueo-labs/ideate/issues/3) | Try the rest. [44 of 117 have been built](docs/research/routes.md) |
-| Creative quality [#7](https://github.com/pueo-labs/ideate/issues/7) | Watch people use it, and enough of them answering "still want it?" after two days, which the app now asks |
-| Retro targets [#10](https://github.com/pueo-labs/ideate/issues/10) | Real hardware. One small game has been played on an emulated C64, Plus/4 and PET |
-| Overnight batches [#11](https://github.com/pueo-labs/ideate/issues/11) | Compare the shortlist with human picks |
-| Desktop app [#5](https://github.com/pueo-labs/ideate/issues/5) | Independently trusted release manifests, signing, a real screen reader, and real sessions on macOS and Linux |
-| Languages [#12](https://github.com/pueo-labs/ideate/issues/12) | A translated interface, native readers for the ideas, and right-to-left text |
-| Appearance [#13](https://github.com/pueo-labs/ideate/issues/13) | A look at the themes on real macOS and Linux screens |
-| Local AI [#9](https://github.com/pueo-labs/ideate/issues/9) | Measure time to a matching pitch after switching filters at capacity, GPU use, AMD and Intel support, and lettering in pictures |
+- **Voice.** Windows has dictation and read-aloud controls. Test microphones, speakers, voice selection and feedback in a real session. Explore macOS and Linux after that.
+- **Deck editing.** Try model-assisted drafts in small batches. Require human review, an offline audit and a blind comparison before including new material. Preserve replay for earlier cards.
+- **Personalization.** Keep public-repository review optional. Let a person inspect and accept suggested team members, languages and preferences before saving anything. [Existing controls](README.md#let-them-cook)
 
 ## Later, native mobile [#14](https://github.com/pueo-labs/ideate/issues/14)
 

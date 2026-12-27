@@ -2,11 +2,13 @@
 
 [Overview](../README.md) | [Discovery](discovery.md) | [Roadmap](../ROADMAP.md) | [Make your own](../skills/ideate-character/SKILL.md)
 
-Choose **Change the team** in the workshop. Pick four writers for 20 pitches, or **Everyone** for 85. Each writer brings five ideas. The reader scores them separately, without seeing names. With all seventeen, the four writers with the highest scoring individual pitches sit around the pot for the final choice. The larger group takes longer and is always optional.
+Choose **Change the team** in the workshop. Pick four writers for 20 pitches, or **Everyone** for 85. Each writer brings five ideas. The reader scores them separately, without seeing names. When everyone pitches, up to four writers develop proposals through six rounds of debate. Four finalists take the seats for the closing discussion. The larger group takes longer and is always optional.
 
 ![The team screen. Four characters around a cooking pot, eight ready-made teams, and a grid of all seventeen characters to choose from](screenshots/team.png)
 
-**A team changes the flavor and never the standard.** The card decides what gets made. The research, the rules and the reader who marks every pitch are the same for everybody, and that reader never knows who pitched. Ask four business minds for an art project and you still get an art project. It will just have regulars.
+**The team changes the decisions.** The card keeps its ingredients and constraints. In a C64 workshop, Sterling suggested a choice between cheap and rich food. Morse turned that into two keys. Glitch proposed making rich trails more expensive for a rival to cross. The reader scores the resulting pitch without seeing who proposed it.
+
+Open **Team notes > Pitch history** to follow a writer through a saved debate. Choose a round to compare the previous pitch, comments, revision and initial score. The terminal equivalent is **5 Rounds**, then `[` or `]`. A later version can lose to an earlier one. [See a recorded round](screenshots/rounds.png).
 
 ## Who is who
 

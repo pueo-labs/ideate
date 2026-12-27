@@ -2,19 +2,19 @@
 
 **Two unlikely ingredients. What could they become?**
 
-Ideate deals you ingredients for games, apps, services and gadgets, one card at a time. A card says what kind of thing to make and hands you two concepts that don't belong together. It is a Rust app that runs offline, with no account.
+Roll a pair of unlikely ingredients and a place to use them. Pick a format, platform or language, or leave them to chance. Ideate works offline with no account. The optional workshop turns the draw into a pitch you can question, reroll and take away.
 
-> **Shadows × animals who faked it** · a mobile game
+> **Peanut butter × ants** · Commodore 64 game in C
+>
+> Guide two workers across a picnic mat. Each ant eats the trail you laid and packs the crumbs into a wall. The shortest path feeds the first scout and strands the second. Can you feed both with the last dab in the jar?
 
-> **Pickpockets × old photographs** · a mobile app
+That example started with a supplied pair and a local debate. A human worked out the puzzle on paper. For a different kind of challenge, try **dragons × pawn shops** as a Linux service. What would a lab have to pledge before it could hoard time on a shared GPU?
 
-> **Trees older than countries × lost keys and locksmiths** · a retro game for the C64
+![Glitch, Sterling, Morse and Riff in the workshop with the custom idea box and offline filters](docs/screenshots/workshop.png)
 
-Peanut butter and jelly has been done. This is peanut butter and ants. Every pair comes with a question to try offline. One ingredient might give you a world, another a rule, a third a reason to care. A business app might borrow a method from one and show it working on data from another. The fun is finding how they work together. Maybe there's a business in it. Maybe it's so funny you have to try it.
+**[Download v0.3.0](https://github.com/pueo-labs/ideate/releases/tag/v0.3.0)** · [Build the current source](#build-from-source) · [What’s next and why](ROADMAP.md)
 
-If your computer has a local model, four **writers** get to work as soon as you open Ideate. First it is a think tank: they read up on both concepts and pitch twenty ideas, and each one is judged alone. Then the winner goes in the pot and comes out as a complete concept with an optional mock image. Ideate stops at the idea. No graphics card? [A coding agent can do it](#no-graphics-card-use-your-agent) on the plan you already have. While Ideate is open they keep going, so the next finished idea is already waiting when you turn one down.
-
-![The workshop: Glitch, Sterling, Morse and Riff around a cooking pot, with a box for your own idea below](docs/screenshots/workshop.png)
+This guide and the screenshots follow `main`. The expanded deck, six-round debate, pitch history and local service event previews arrived after v0.3.0. Ideate stops at the idea. An optional Markdown handoff gives another person or agent a starting point.
 
 ## Install the latest release
 
@@ -51,9 +51,9 @@ Everything stays on your computer, in Documents/Ideate for new profiles. Set `ID
 
 For a finished service, the desktop can show a sample event, the rule it triggered and the result without an image model. [Export the same preview from the CLI](docs/models.md#service-previews-from-finished-notes).
 
-The same deck works from a terminal. In `ideate review`, press **1** for the pitch, **2** for details, **3** for team notes, **4** for questions and **A** for another angle on a raw combination. Use Page Up and Page Down on small screens.
+The same deck works from a terminal. In `ideate review`, press **1** for the pitch, **2** for details, **3** for team notes, **4** for questions, **5** for saved rounds when available and **A** for another angle on a raw combination. Use Page Up and Page Down on small screens.
 
-`ideate pitch --seed 42 --index 4` shows a starting point offline. For a finished card and the matching result from `assist`, use `ideate pitch --idea card.json --notes result.json`. Add `--view details`, `--view team` or `--view questions` to dig deeper. Use `--format markdown` for sharing, `--format json` for automation or `--format tui` for a read-only terminal viewer.
+`ideate pitch --seed 42 --index 4` shows a starting point offline. For a finished card and the matching result from `assist`, use `ideate pitch --idea card.json --notes result.json`. Add `--view details`, `--view team`, `--view questions` or `--view rounds` to dig deeper. In the terminal Rounds view, use `[` and `]` to step between revisions. Use `--format markdown` for sharing, `--format json` for automation or `--format tui` for a read-only terminal viewer.
 
 ```sh
 ideate review
@@ -66,7 +66,7 @@ ideate batch --path overnight --seed 42 --count 1000 --top 12
 ideate audit --platform nes
 ```
 
-`audit` deals long sessions and reports when things start to repeat. A seed always gives the same cards, and cards you saved earlier keep opening after the decks change.
+`audit` deals long sessions and reports when things start to repeat. The same seed, filters and deck edition reproduce a draw. Save the card for exact replay across deck updates. Model replies can vary.
 
 ## What is in the deck
 
@@ -86,7 +86,9 @@ For services, the team compares promising pitches with the current workaround. S
 
 The writers try your saved model at startup unless you switched AI off. Ideate finds [Ollama](https://ollama.com) or llama.cpp on whatever port it is using, and model files you have already downloaded. It picks the best one that fits your graphics card and starts whatever it needs. If you have none, it suggests one that fits your graphics memory. If something is missing, it says what, and can copy a request for an AI assistant to sort it out with you.
 
-![The top of a finished card. Hoard Ledger, a service that grew out of dragons and pawn shops, with a drawn screenshot](docs/screenshots/finished-idea.png)
+![Claim Check on Linux and Rust. The service holds a priority ticket against a GPU booking and releases it when the slot is used or returned.](docs/screenshots/finished-idea.png)
+
+*Claim Check is an editorial example. The service preview shows a sample booking, the decision and its result.*
 
 - **Every finished idea has the same layout.** A name, a picture of the product itself, who it's for, how it works, what's in it, the full version, what already exists, the biggest risk and what to build first.
 - **They work ahead.** Up to 420 finished ideas wait on the shelf, best first. The team saves the last 28 spaces for new filters and pairs you pick. A hard-to-please reader looks at every idea twice, and gimmicks and things that make no sense are dropped before you see them. This keeps your graphics card busy, so there is a **Take a break** button. If the computer is busy with a game or another model when you open Ideate, they wait until there is room.
@@ -101,14 +103,18 @@ The writers try your saved model at startup unless you switched AI off. Ideate f
 - **Bring your own idea.** Type in the workshop or drop a text file, Word document, Excel sheet, searchable PDF, PNG or JPEG into the box. Review the imported excerpt before sending. The box takes 1,200 bytes of text, or 800 with one picture. A local vision model describes pictures. Files are limited to 8 MB. Scanned PDFs need OCR first. On Windows, **Dictate** puts one spoken phrase into the box for you to edit. **Read pitch aloud** reads a finished pitch. Both use installed Windows speech offline.
 - **Talk to whoever pitched it.** Ask a question or say what to change. They answer, rewrite the idea and can go one step back. You can also revisit a pitch that lost.
 - **Two days later** it asks once whether you still want to build what you liked. What faded stops being an example for the writers.
-- **Pick your team.** Pick four writers for 20 pitches or **Everyone** for 85. In the larger group, the four writers with the strongest pitches take the seats around the pot. Every team is held to the same standard. Who you pick changes where the ideas go. You can also [make your own](docs/writers.md#make-your-own), by hand or with a coding agent.
+- **Pick your team.** Pick four writers for 20 pitches or **Everyone** for 85. In the larger group, up to four proposals go through the six rounds. Four finalists take the seats around the pot. Every team is held to the same standard. Who you pick changes where the ideas go. You can also [make your own](docs/writers.md#make-your-own), by hand or with a coding agent.
 - **Share > Copy handoff** copies Markdown with the idea, team discussion when available, open questions and an optional approach for someone working outside Ideate. **Copy brief** copies only the write-up.
 
-Pictures need a separate download of 5.2 GB, offered under the AI button. Without it you still get everything else.
+![Team notes with Pitch history expanded for Morse’s first revision of a Commodore 64 game](docs/screenshots/rounds.png)
 
-A card can take a minute or more on an RTX 4090. Larger teams, discussion and rewrites take longer. Results vary, and games come out strongest. Plain rules catch filler, repair it or take it out, but they cannot tell a good idea from a bad one. Nothing a model writes has been checked by anyone.
+*From a live local workshop. Sterling suggested a choice between safe and risky food. Morse put that choice on the J and K keys. A recorded round can still have problems. [Read what failed in this run](docs/research/idea-lab.md#a-complete-local-game-workshop).*
 
-Everything runs on your own computer unless you ask it to check documentation online, and it never falls back to a paid service. [Models, sizes and pictures](docs/models.md)
+Generated artwork uses a separate 5.2 GB download offered under the AI button. Service event previews work without that download.
+
+A live workshop can take time. One four-writer C64 run took about 30 minutes on a single local model slot. You can still roll offline or [use your agent](#no-graphics-card-use-your-agent). Treat pitches as proposals. Check the numbers, rules and assumptions before acting on them.
+
+Local generation uses the model on your computer. Optional online research, downloads and external agents have separate controls. [Models, timing and pictures](docs/models.md)
 
 ## No graphics card? Use your agent
 
