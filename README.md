@@ -66,6 +66,8 @@ ideate batch --path overnight --seed 42 --count 1000 --top 12
 ideate audit --platform nes
 ```
 
+For a long run, repeat the same `batch` command to resume. See the [batch workflow](docs/models.md#batch-workflow) for saved finalists, optional local review and recovery after a failed workshop.
+
 `audit` deals long sessions and reports when things start to repeat. The same seed, filters and deck edition reproduce a draw. Save the card for exact replay across deck updates. Model replies can vary.
 
 ## What is in the deck

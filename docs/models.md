@@ -78,7 +78,11 @@ ideate curate --path overnight --take 3
 
 `curate` takes every finalist through the whole workshop, one at a time, and ranks the results by the marks the reader gave them. It used to show a model the list and ask for favorites, but models lean toward whatever they read last. Leave out `--model` to use the best one on the computer. Expect about a minute per finalist.
 
-Each finished idea is saved as soon as it is written, so if the night is cut short, run the same command again and it goes on with the next one. An idea that fails is left out and tried again next time. `overnight/previews/picks.json` has the ranking, with `worth_it` set to false for anything the reader would have dropped. `--finalists` then opens them best first.
+Each finished idea is saved as soon as it is written. On a source build, keep the same `--model` and `--locale` when you resume. Before starting new reviews, `curate` checks saved results for the right parent ID, text, model name and language. A missing locale is treated as English. A changed automatic model selection stops the run. To compare different models, create a separate batch directory with the same seed and filters. The check compares model names only. It cannot tell whether someone replaced the weights behind the same name.
+
+A missing or cut-off JSON review is retried. If a review is unreadable or has the wrong parent, inspect it and move it aside before retrying. A failed workshop is left out and tried again on the next run. Three consecutive workshop failures stop the pass even when some results were already saved. A successful new workshop resets the count. Completed reviews and the last published ranking remain available.
+
+ `overnight/previews/picks.json` has the ranking, with `worth_it` set to false for anything the reader would have dropped. `--finalists` then opens them best first.
 
 ## Ideas in your language
 
@@ -138,7 +142,7 @@ Apps, tools and services are drawn as their main screen, games as a screenshot, 
 
 There is no ready-made program for Intel Macs or for Linux on ARM. There, and anywhere else you prefer it, a server with the [Stable Diffusion WebUI API](https://github.com/AUTOMATIC1111/stable-diffusion-webui/wiki/API) works too. Port 7860 is checked by default, and another one goes under AI settings. Use trusted weights and check licenses. Never run an untrusted extension or expose an unauthenticated service publicly.
 
-Add `--images 2` to the curate command to draw the top two. Run it again to draw what is missing. The default is zero. Use `--image-port` for that server. If image work fails after text selection, keep the picks and retry individual missing PNGs with `ideate preview --idea CARD.json --output NEW.png --port 7860`. The adapter expects a 768 by 512 PNG. No overwrite.
+Add `--images 2` to the curate command to draw the top two. Run it again to draw what is missing. In the source build a saved preview must be a regular file up to 12 MiB that decodes at 768 by 512 through the PNG trailer. If the command flags a damaged file, move it aside and retry. Your text picks are saved first. The default is zero. Use `--image-port` for that server. If image work fails after text selection, keep the picks and retry individual missing PNGs with `ideate preview --idea CARD.json --output NEW.png --port 7860`. The adapter expects a 768 by 512 PNG. No overwrite.
 
 ### Service previews from finished notes
 
