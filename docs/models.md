@@ -78,6 +78,20 @@ ideate curate --path overnight --take 3
 
 `curate` takes every finalist through the whole workshop, one at a time, and ranks the results by the marks the reader gave them. It used to show a model the list and ask for favorites, but models lean toward whatever they read last. Leave out `--model` to use the best one on the computer. Expect about a minute per finalist.
 
+### Check before starting a workshop
+
+On a source build, run `ideate version --format json` and check that `capabilities.bounded_curate` is true. This describes the binary only. It says nothing about installed models or account limits.
+
+```sh
+ideate curate --path overnight --model NAME:TAG --take 1 --max-new 0
+```
+
+Use the exact model name recorded in the reviews and the same language. Zero returns a JSON inventory of saved and pending text reviews without writing files, discovering a provider or starting a model. It leaves the ranking alone. The inventory checks the finalists and their saved text, not images or server readiness.
+
+To authorize up to two fresh local workshops, repeat with `--max-new 2`. A failed attempt counts. Cached reviews are free of this limit. If another workshop would exceed the cap, the command exits with an error, retains completed work and leaves the previous ranking intact. Each invocation grants a new allowance. Repeating a low cap can keep retrying the same failing finalist. With all reviews cached, a positive cap rebuilds the ranking without a provider.
+
+`--take` controls how many results appear in the ranking. It must fit the batch even during inspection. Bounded mode requires an explicit model and excludes image generation. One workshop can involve many local inference calls. This cap does not bound tokens, time, electricity or spending through a separately configured proxy. Use only a trusted local server. Without the cap the original workflow still reviews all finalists.
+
 Each finished idea is saved as soon as it is written. On a source build, keep the same `--model` and `--locale` when you resume. Before starting new reviews, `curate` checks saved results for the right parent ID, text, model name and language. A missing locale is treated as English. A changed automatic model selection stops the run. To compare different models, create a separate batch directory with the same seed and filters. The check compares model names only. It cannot tell whether someone replaced the weights behind the same name.
 
 A missing or cut-off JSON review is retried. If a review is unreadable or has the wrong parent, inspect it and move it aside before retrying. A failed workshop is left out and tried again on the next run. Three consecutive workshop failures stop the pass even when some results were already saved. A successful new workshop resets the count. Completed reviews and the last published ranking remain available.

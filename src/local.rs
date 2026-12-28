@@ -2994,22 +2994,14 @@ pub fn curate(
     locale: &str,
     tell: impl Fn(String),
 ) -> Result<String, String> {
-    check_locale(locale)?;
-    let with = Refinement {
-        warm: true,
+    let picks = ReviewQueue::inspect(dir, take, images, model, locale)?.bounded(
+        model,
+        port,
+        locale,
         team,
-        ..Refinement::new(model, port, locale)
-    };
-    let mut used = false;
-    let work = |card: &Card| {
-        used = true;
-        refine(card, with, |_| {})
-    };
-    let picks = shortlist(dir, take, images, model, locale, work, tell);
-    if used {
-        release(model, port);
-    }
-    let picks = picks?;
+        u64::MAX,
+        tell,
+    )?;
     let folder = dir.join("previews");
     for pick in picks.iter().take(images as usize) {
         let id = pick["parent"].as_str().unwrap_or_default();
@@ -3081,89 +3073,182 @@ fn saved_review(
     Ok(Some(value))
 }
 
+pub(crate) struct ReviewQueue {
+    cards: Vec<Card>,
+    saved: Vec<Option<Value>>,
+    folder: PathBuf,
+    take: u64,
+}
+
+impl ReviewQueue {
+    pub(crate) fn inspect(
+        dir: &Path,
+        take: u64,
+        images: u64,
+        model: &str,
+        locale: &str,
+    ) -> Result<Self, String> {
+        check_locale(locale)?;
+        let cards = crate::finalists(dir)?;
+        if take == 0 || take > cards.len() as u64 || images > take {
+            return Err(format!(
+                "Take between 1 and {} finalists, and no more images than that",
+                cards.len()
+            ));
+        }
+        let folder = dir.join("previews");
+
+        if folder.is_symlink() || (folder.try_exists().map_err(err)? && !folder.is_dir()) {
+            return Err("Expected a local preview directory".into());
+        }
+        let saved = cards
+            .iter()
+            .map(|c| saved_review(&folder, c, model, locale))
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(Self {
+            cards,
+            saved,
+            folder,
+            take,
+        })
+    }
+
+    pub(crate) fn pending(&self) -> usize {
+        self.saved.iter().filter(|v| v.is_none()).count()
+    }
+
+    pub(crate) fn receipt(&self, model: &str, locale: &str) -> String {
+        let pending = self.pending();
+        json!({"mode":"inspect","model":model,"locale":locale,"finalists":self.cards.len(),"saved":self.cards.len()-pending,"pending":pending,"workshops_started":0,"images_requested":0}).to_string()
+    }
+
+    pub(crate) fn bounded(
+        self,
+        model: &str,
+        port: u16,
+        locale: &str,
+        team: &[Character],
+        limit: u64,
+        tell: impl Fn(String),
+    ) -> Result<Vec<Value>, String> {
+        let with = Refinement {
+            warm: true,
+            team,
+            ..Refinement::new(model, port, locale)
+        };
+        let mut used = false;
+        let picks = self.run(
+            limit,
+            |card| {
+                used = true;
+                refine(card, with, |_| {})
+            },
+            tell,
+        );
+        if used {
+            release(model, port);
+        }
+        picks
+    }
+}
+
+#[cfg(test)]
 fn shortlist(
     dir: &std::path::Path,
     take: u64,
     images: u64,
     model: &str,
     locale: &str,
-    mut work: impl FnMut(&Card) -> Result<String, String>,
+    work: impl FnMut(&Card) -> Result<String, String>,
     tell: impl Fn(String),
 ) -> Result<Vec<Value>, String> {
-    let cards = crate::finalists(dir)?;
-    if take == 0 || take > cards.len() as u64 || images > take {
-        return Err(format!(
-            "Take between 1 and {} finalists, and no more images than that",
-            cards.len()
-        ));
-    }
-    let folder = dir.join("previews");
-    std::fs::create_dir_all(&folder).map_err(err)?;
-    if folder.is_symlink() {
-        return Err("Expected a local preview directory".into());
-    }
-    let saved = cards
-        .iter()
-        .map(|c| saved_review(&folder, c, model, locale))
-        .collect::<Result<Vec<_>, _>>()?;
-    let mut done = Vec::new();
-    let mut lost = 0;
-    for (n, (card, saved)) in cards.iter().zip(saved).enumerate() {
-        let (value, note) = match saved {
-            Some(value) => (value, "already done"),
-            None => match work(card) {
-                Ok(text) => {
-                    let path = folder.join(format!("{}.json", card.id));
-                    if text.len() as u64 > crate::pantry::LIMIT {
-                        return Err("Workshop result exceeds the saved review size limit".into());
+    ReviewQueue::inspect(dir, take, images, model, locale)?.run(u64::MAX, work, tell)
+}
+
+impl ReviewQueue {
+    fn run(
+        self,
+        mut remaining: u64,
+        mut work: impl FnMut(&Card) -> Result<String, String>,
+        tell: impl Fn(String),
+    ) -> Result<Vec<Value>, String> {
+        let Self {
+            cards,
+            saved,
+            folder,
+            take,
+        } = self;
+        std::fs::create_dir_all(&folder).map_err(err)?;
+        if folder.is_symlink() {
+            return Err("Expected a local preview directory".into());
+        }
+        let mut done = Vec::new();
+        let mut lost = 0;
+        for (n, (card, saved)) in cards.iter().zip(saved).enumerate() {
+            if saved.is_none() {
+                if remaining == 0 {
+                    return Err("Workshop limit reached. Finished reviews are saved. Resume with the same command to continue. The previous ranking is unchanged.".into());
+                }
+                remaining -= 1;
+            }
+            let (value, note) = match saved {
+                Some(value) => (value, "already done"),
+                None => match work(card) {
+                    Ok(text) => {
+                        let path = folder.join(format!("{}.json", card.id));
+                        if text.len() as u64 > crate::pantry::LIMIT {
+                            return Err(
+                                "Workshop result exceeds the saved review size limit".into()
+                            );
+                        }
+                        let result = serde_json::from_str(&text).map_err(err)?;
+                        crate::session::replace(&path, text.as_bytes())?;
+                        lost = 0;
+                        (result, "written")
                     }
-                    let result = serde_json::from_str(&text).map_err(err)?;
-                    crate::session::replace(&path, text.as_bytes())?;
-                    lost = 0;
-                    (result, "written")
-                }
-                // Only a fresh success proves the provider is working again.
-                // Keep the previous ranking intact on an interrupted pass.
-                Err(e) if lost >= 2 => {
-                    return Err(format!(
-                        "Stopped after three consecutive workshop failures. Finished reviews are saved. {e}"
-                    ));
-                }
-                Err(e) => {
-                    lost += 1;
-                    tell(format!("{} of {}: left out. {e}", n + 1, cards.len()));
-                    continue;
-                }
-            },
-        };
-        let name = value["notes"]["name"].as_str().filter(|n| !n.is_empty());
-        let name = name.unwrap_or(&card.title).to_owned();
-        let marks = crate::pantry::marks(&value);
-        tell(format!(
-            "{} of {}: {name}, {marks} of 40, {note}",
-            n + 1,
-            cards.len()
-        ));
-        done.push((marks, n, name, value));
-    }
-    if done.is_empty() {
-        return Err("The local model finished none of the finalists".into());
-    }
-    // The offline order settles a tie.
-    done.sort_by_key(|(marks, n, ..)| (std::cmp::Reverse(*marks), *n));
-    let picks: Vec<_> = done
-        .iter()
-        .take(take as usize)
-        .enumerate()
-        .map(|(rank, (marks, n, name, value))| {
-            json!({"rank":rank + 1,"parent":cards[*n].id,"name":name,"marks":marks,
+                    // Only a fresh success proves the provider is working again.
+                    // Keep the previous ranking intact on an interrupted pass.
+                    Err(e) if lost >= 2 => {
+                        return Err(format!(
+                            "Stopped after three consecutive workshop failures. Finished reviews are saved. {e}"
+                        ));
+                    }
+                    Err(e) => {
+                        lost += 1;
+                        tell(format!("{} of {}: left out. {e}", n + 1, cards.len()));
+                        continue;
+                    }
+                },
+            };
+            let name = value["notes"]["name"].as_str().filter(|n| !n.is_empty());
+            let name = name.unwrap_or(&card.title).to_owned();
+            let marks = crate::pantry::marks(&value);
+            tell(format!(
+                "{} of {}: {name}, {marks} of 40, {note}",
+                n + 1,
+                cards.len()
+            ));
+            done.push((marks, n, name, value));
+        }
+        if done.is_empty() {
+            return Err("The local model finished none of the finalists".into());
+        }
+        // The offline order settles a tie.
+        done.sort_by_key(|(marks, n, ..)| (std::cmp::Reverse(*marks), *n));
+        let picks: Vec<_> = done
+            .iter()
+            .take(take as usize)
+            .enumerate()
+            .map(|(rank, (marks, n, name, value))| {
+                json!({"rank":rank + 1,"parent":cards[*n].id,"name":name,"marks":marks,
                 "worth_it":*marks > UNRELATED,"model":value["model"],"scene":value["scene"],
                 "text":value["text"],"origin":"local_proposal","verified":false})
-        })
-        .collect();
-    let list = json!(picks).to_string();
-    crate::session::replace(&folder.join("picks.json"), list.as_bytes())?;
-    Ok(picks)
+            })
+            .collect();
+        let list = json!(picks).to_string();
+        crate::session::replace(&folder.join("picks.json"), list.as_bytes())?;
+        Ok(picks)
+    }
 }
 pub fn preview(card: &Card, path: &str, port: u16) -> Result<String, String> {
     preview_scene(card, path, port, "")
@@ -4143,6 +4228,51 @@ mod tests {
         assert_eq!(retried, 7);
         assert_eq!(picks.len(), 12);
         assert_eq!(crate::finalists(&dir).unwrap(), cards);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn the_cap_charges_failed_attempts_and_skips_saved_work() {
+        let dir = env::temp_dir().join(format!("ideate-budget-{}", crate::session::seed_now()));
+        crate::batch(&dir, 301, Default::default(), 20, 4).unwrap();
+        let cards = crate::finalists(&dir).unwrap();
+        let inspect = || ReviewQueue::inspect(&dir, 2, 0, "small", "en").unwrap();
+        let folder = dir.join("previews");
+        let ranking = folder.join("picks.json");
+        std::fs::create_dir(&folder).unwrap();
+        std::fs::write(&ranking, "previous").unwrap();
+        let mut tried = vec![];
+        let err = inspect()
+            .run(
+                2,
+                |c| {
+                    tried.push(c.id.clone());
+                    if tried.len() == 1 {
+                        Err("offline".into())
+                    } else {
+                        Ok(review_fixture(c))
+                    }
+                },
+                |_| {},
+            )
+            .unwrap_err();
+        assert!(err.contains("limit reached"));
+        assert_eq!(tried.len(), 2);
+        assert_eq!(inspect().pending(), 3);
+        assert_eq!(std::fs::read_to_string(&ranking).unwrap(), "previous");
+        let picks = inspect()
+            .run(
+                3,
+                |c| {
+                    tried.push(c.id.clone());
+                    Ok(review_fixture(c))
+                },
+                |_| {},
+            )
+            .unwrap();
+        assert_eq!(tried, [0, 1, 0, 2, 3].map(|i| cards[i].id.clone()));
+        assert_eq!(picks.len(), 2);
+        assert_eq!(inspect().pending(), 0);
         std::fs::remove_dir_all(dir).unwrap();
     }
 
