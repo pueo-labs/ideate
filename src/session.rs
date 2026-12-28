@@ -120,8 +120,17 @@ const BACKUP: &str = "backup.json";
 const CHANGED: &str =
     "Your collection changed in another window. It is up to date here now, so try that again.";
 
-/// Held while one window writes. Dropping the file lets go.
-pub(crate) fn lock(path: &Path) -> Result<File, String> {
+/// A subprocess can briefly inherit a duplicate descriptor during spawn.
+/// End the lock with the critical section even if that descriptor is still open.
+pub(crate) struct WriteLock(File);
+
+impl Drop for WriteLock {
+    fn drop(&mut self) {
+        let _ = self.0.unlock();
+    }
+}
+
+pub(crate) fn lock(path: &Path) -> Result<WriteLock, String> {
     let lock = File::options()
         .create(true)
         .truncate(false)
@@ -130,7 +139,7 @@ pub(crate) fn lock(path: &Path) -> Result<File, String> {
         .map_err(io_error)?;
     lock.try_lock()
         .map_err(|_| "Another window is writing this file. Try again.")?;
-    Ok(lock)
+    Ok(WriteLock(lock))
 }
 /// Clear away half-written files from a run that was cut off. Only call it with the lock.
 fn sweep(path: &Path) {
@@ -635,6 +644,23 @@ impl Session {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_duplicate_descriptor_cannot_extend_a_finished_write() {
+        let dir =
+            std::env::temp_dir().join(format!("ideate-lock-{}-{}", std::process::id(), seed_now()));
+        fs::create_dir(&dir).unwrap();
+        let path = dir.join("collection.json");
+        let guard = lock(&path).unwrap();
+        let duplicate = guard.0.try_clone().unwrap();
+        assert!(lock(&path).is_err());
+        drop(guard);
+        let next = lock(&path).unwrap();
+        drop(duplicate);
+        assert!(lock(&path).is_err());
+        drop(next);
+        fs::remove_dir_all(dir).unwrap();
+    }
 
     fn services() -> Filter {
         Filter {
