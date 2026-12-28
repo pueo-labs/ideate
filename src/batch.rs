@@ -106,7 +106,7 @@ fn manifest(dir: &Path) -> Result<Manifest, String> {
     directory(dir)?;
     let m: Manifest = serde_json::from_slice(&read(&dir.join("manifest.json"))?).map_err(err)?;
     bounds(m.count, m.top)?;
-    if !matches!(m.schema, 1 | 2) {
+    if !matches!(m.schema, 1..=3) {
         return Err("Unsupported batch version".into());
     }
     Ok(m)
@@ -224,14 +224,15 @@ pub fn finalists(dir: &Path) -> Result<Vec<Card>, String> {
 }
 
 // Rules can change the stakes while leaving the underlying experience identical.
-// Compare the setting and the complete product outline. A short card has no outline, so its
-// rule stands in for one.
-fn dimensions(c: &Card) -> [&str; 7] {
+// Seed cards have no product outline. Keep the activity proxy consistent
+// with Card::activity. Older batches scored the optional twist instead.
+fn dimensions(c: &Card, schema: u32) -> [&str; 7] {
     [
         &c.family,
         c.setting(),
         match c.blocks() {
             Some(parts) => parts.rule,
+            None if c.is_seed() && schema >= 3 => c.idea.split('+').nth(1).unwrap_or_default(),
             None if c.is_seed() => c.idea.rsplit('+').next().unwrap_or_default(),
             None => &c.product,
         },
@@ -269,7 +270,7 @@ pub fn batch(
             saved.schema,
         )
     } else {
-        (Deck::new(filter.clone(), seed)?, 2)
+        (Deck::new(filter.clone(), seed)?, 3)
     };
     let first = deck.at(0);
     let m = Manifest {
@@ -318,27 +319,44 @@ pub fn batch(
     };
     let policy = if schema == 1 {
         "families (+8), tones (+4), platforms (+2) and routes (+1)"
+    } else if schema >= 3 {
+        "families (+64), first ingredients (+32), second ingredients (+16), titles (+8), tones (+4), platforms (+2) and routes (+1)"
     } else {
         "families (+64), settings (+32), experiences (+16), titles (+8), tones (+4), platforms (+2) and routes (+1)"
     };
+    let tie = if schema >= 3 {
+        "Ties favor the pair with more ingredients unused in either primary position, then the earlier draw."
+    } else {
+        "Earlier draws break ties."
+    };
     let mut markdown = format!(
-        "# Offline shortlist\n\n{count} attempts, {distinct} distinct ideas, {selected} of {top} requested. Shortfall {shortfall}.\n\nKeep the first occurrence of each idea. Each pick favors unseen {policy}. Earlier draws break ties. These points measure variety only.\n"
+        "# Offline shortlist\n\n{count} attempts, {distinct} distinct ideas, {selected} of {top} requested. Shortfall {shortfall}.\n\nKeep the first occurrence of each idea. Each pick favors unseen {policy}. {tie} These points measure variety only.\n"
     );
     let mut seen: [BTreeSet<String>; 7] = Default::default();
     let mut paths = vec![];
     for rank in 1..=selected {
         let score = |c: &Card| {
-            dimensions(c)
+            let fields = dimensions(c, schema);
+            let points = fields
                 .iter()
                 .enumerate()
                 .map(|(i, v)| if seen[i].contains(*v) { 0 } else { weights[i] })
-                .sum::<usize>()
+                .sum::<usize>();
+            let fresh = if schema >= 3 {
+                fields[1..=2]
+                    .iter()
+                    .filter(|&&v| !seen[1].contains(v) && !seen[2].contains(v))
+                    .count()
+            } else {
+                0
+            };
+            (points, fresh)
         };
         let choice = pool
             .values()
             .max_by_key(|c| (score(c), std::cmp::Reverse(c.index)))
             .ok_or("Empty batch")?;
-        let points = score(choice);
+        let (points, fresh) = score(choice);
         let card = pool
             .remove(&choice.idea.clone())
             .ok_or("Missing finalist")?;
@@ -346,15 +364,24 @@ pub fn batch(
             return Err("Finalist failed replay".into());
         }
         let mut reasons = vec![];
-        for (i, value) in dimensions(&card).into_iter().enumerate() {
+        for (i, value) in dimensions(&card, schema).into_iter().enumerate() {
             if weights[i] > 0 && seen[i].insert(value.to_owned()) {
-                let label = LABELS[i];
+                let label = match (schema, i) {
+                    (3, 1) => "first ingredient",
+                    (3, 2) => "second ingredient",
+                    _ => LABELS[i],
+                };
                 reasons.push(if matches!(i, 2 | 3) {
                     format!("new {label}")
                 } else {
                     format!("new {label} {value}")
                 });
             }
+        }
+        if schema >= 3 {
+            reasons.push(format!(
+                "{fresh} of 2 primary ingredients unused in either position"
+            ));
         }
         if reasons.is_empty() {
             reasons.push("earliest remaining draw".into());
@@ -452,12 +479,60 @@ mod tests {
             assert_eq!(
                 selected
                     .iter()
-                    .map(|c| dimensions(c)[n])
+                    .map(|c| dimensions(c, 3)[n])
                     .collect::<BTreeSet<_>>()
                     .len(),
                 50
             );
         }
+    }
+
+    #[test]
+    fn a_twist_does_not_disguise_a_repeated_activity() {
+        let filter = Filter {
+            die: "d20".into(),
+            ..Default::default()
+        };
+        let old = Scratch::new();
+        fs::create_dir_all(&old.0).unwrap();
+        let manifest = Manifest {
+            schema: 2,
+            seed: 2333,
+            filter: filter.clone(),
+            count: 1000,
+            top: 50,
+            catalog: "0c58e24dab5c2c9be0b0c1fe868b619b1c8fb428776e76ccae0a81912ff41d68".into(),
+            engine: "0.1.5".into(),
+        };
+        fs::write(
+            old.0.join("manifest.json"),
+            serde_json::to_vec_pretty(&manifest).unwrap(),
+        )
+        .unwrap();
+        batch(&old.0, 2333, filter.clone(), 1000, 50).unwrap();
+        // Frozen on c8a063a, before changing the policy. Includes scores and reasons.
+        assert_eq!(
+            format!(
+                "{:x}",
+                Sha256::digest(fs::read(old.0.join("index.md")).unwrap())
+            ),
+            "e5824c69e35561cdfac2b71fd02a87f6a1c65c28a52d5e7bf29fdbacdbceb4dd"
+        );
+        let fresh = Scratch::new();
+        batch(&fresh.0, 2333, filter, 1000, 50).unwrap();
+        let count = |dir: &Path| {
+            let picks = finalists(dir).unwrap();
+            let mut concepts = BTreeSet::new();
+            let mut activities = BTreeSet::new();
+            for c in picks {
+                concepts.insert(c.setting().to_owned());
+                concepts.insert(c.activity());
+                activities.insert(c.activity());
+            }
+            (concepts.len(), activities.len())
+        };
+        assert_eq!(count(&old.0), (96, 49));
+        assert_eq!(count(&fresh.0), (100, 50));
     }
 
     #[test]
