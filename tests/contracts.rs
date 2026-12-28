@@ -38,6 +38,48 @@ fn data(s: &str) -> Value {
     serde_json::from_str(&cli(s).unwrap()).unwrap()
 }
 #[test]
+fn feedback_counts_only_current_likes_without_exposing_their_contents() {
+    use ideate::later::{Feedback, Later, Prototype};
+    let dir = Sandbox::new("feedback");
+    let mut session = Session::load(&dir.0).unwrap();
+    session.decide(true).unwrap();
+    let card = &session.saved[0];
+    let id = card.id.as_str();
+    let mut log = Later::open(&dir.0);
+    log.note([id, "removed"].into_iter(), 100).unwrap();
+    let mut vote = Feedback {
+        funny: Some(true),
+        prototype: Some(Prototype::Stalled),
+    };
+    log.record("removed", vote).unwrap();
+    log.record(id, vote).unwrap();
+    assert_eq!(log.report(&session.saved)[&card.tone].stalled, 1);
+    vote.prototype = Some(Prototype::Worked);
+    log.record(id, vote).unwrap();
+    assert_eq!(
+        log.due([id].into_iter(), 100 + ideate::later::WAIT),
+        Some(id)
+    );
+    log.answer(id, false, false).unwrap();
+    let run = || {
+        let output = Command::new(env!("CARGO_BIN_EXE_ideate"))
+            .args(["feedback", "--format", "json"])
+            .env("IDEATE_HOME", &dir.0)
+            .output()
+            .unwrap();
+        assert!(output.status.success());
+        serde_json::from_slice::<Value>(&output.stdout).unwrap()
+    };
+    assert_eq!(
+        run(),
+        serde_json::json!({(card.tone.clone()):{"saved":1,"humor_answers":1,"laughed":1,"intent_answers":1,"still_interested":0,"untried":0,"stalled":0,"worked":1}})
+    );
+    log.record(id, Feedback::default()).unwrap();
+    assert_eq!(run()[&card.tone]["humor_answers"], 0);
+    assert_eq!(run()[&card.tone]["worked"], 0);
+    assert!(log.record("missing", vote).is_err());
+}
+#[test]
 fn catalog_integrity() {
     let mut ids = BTreeSet::new();
     for r in routes() {

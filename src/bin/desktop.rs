@@ -2547,6 +2547,41 @@ impl Desktop {
             });
         });
     }
+    fn feedback(ui: &mut Ui, log: &mut Later, id: &str, notice: &mut String) {
+        ui.collapsing("How did it go?", |ui| {
+            use later::Prototype::*;
+            let old = log.feedback(id);
+            let mut votes = old;
+            ui.weak("Optional. Saved only on this device. Click a choice again to clear it.");
+            ui.horizontal_wrapped(|ui| {
+                ui.label("Did it make you laugh?");
+                for (label, v) in [("Made me laugh", true), ("No laugh", false)] {
+                    let selected = votes.funny == Some(v);
+                    if ui.selectable_label(selected, label).clicked() {
+                        votes.funny = (!selected).then_some(v);
+                    }
+                }
+            });
+            ui.horizontal_wrapped(|ui| {
+                ui.label("Tried a prototype outside Ideate?");
+                for (label, v) in [
+                    ("Not tried", Untried),
+                    ("Got stuck", Stalled),
+                    ("Working prototype", Worked),
+                ] {
+                    let selected = votes.prototype == Some(v);
+                    if ui.selectable_label(selected, label).clicked() {
+                        votes.prototype = (!selected).then_some(v);
+                    }
+                }
+            });
+            if votes != old
+                && let Err(e) = log.record(id, votes)
+            {
+                *notice = e;
+            }
+        });
+    }
     /// One question about one like, two days after it was fun.
     fn second_look(&mut self, ui: &mut Ui) {
         let liked = || self.session.saved.iter().map(|c| c.id.as_str());
@@ -3043,6 +3078,7 @@ impl Desktop {
                     } else {
                         pitch(ui, card, true);
                     }
+                    Self::feedback(ui, &mut self.later, &card.id, &mut self.notice);
                     ui.horizontal_wrapped(|ui| {
                         if ui.button("Copy brief").clicked() {
                             let saved = done.and_then(|p| p.value.as_ref());
@@ -3720,6 +3756,14 @@ mod tests {
         click(&mut app, "Bring them in");
         assert_eq!(app.session.saved.len(), 2);
         assert!(find(&mut app, "Another copy").is_none());
+        click(&mut app, "How did it go?");
+        click(&mut app, "Made me laugh");
+        click(&mut app, "Working prototype");
+        let report = Later::open(&home).report(&app.session.saved);
+        assert_eq!(
+            report.values().map(|c| c.worked + c.laughed).sum::<usize>(),
+            2
+        );
         // Two days go by.
         let file = home.join("later.json");
         let mut log: serde_json::Value =
