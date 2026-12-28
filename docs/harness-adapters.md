@@ -8,6 +8,19 @@ Use one skill for the workflow and the Rust engine for reproducible results. The
 
 Read the portable skill and run `ideate version --format json` inside the host. Check the program and capabilities before using new options. On Windows a scripted isolated directory contained one staged Ideate skill and a PATH pointing at the built CLI. The capability receipt identified the build without creating a profile. This checks file layout and subprocess discovery only. Each real host must still demonstrate skill selection and permission handling.
 
+### Windows check on 2026-12-28
+
+A fictional game club asked for eight C64 draws and chose draw 5, counting from zero. The test used temporary directories and locally installed binaries. The earlier [host trials](#what-has-been-tried) covered a different scope.
+
+| Boundary | Fresh check | Remaining limit |
+| --- | --- | --- |
+| Codex CLI 0.180.0 | The local app server returned zero Ideate matches for an empty workspace. With the two folders staged in `.agents/skills`, `skills/list` returned both enabled at repository scope and both paths resolved inside the workspace. | Discovery only. No model turn, plugin install or live tool invocation. |
+| Claude Code 2.1.358 | `claude plugin validate --json skills` and `claude plugin validate --json .claude-plugin/marketplace.json` succeeded on a local copy. A nonexistent manifest returned an error. | Manifest validation only. No installation or skill execution. |
+| Executable discovery | The installed command on PATH rejected `version`. The current build at a trusted absolute path returned a capability object. | Check exit status before parsing. Keep the same executable for CLI and MCP. No changes to the installed copy. |
+| Ideate subprocesses | Both transports returned identical cards, a seven-attempt hunt with no shiny, and the same selected receipt. The CLI wrote the selected handoff to stdout. | Direct stdio fixture. No model, billing check or proof of network isolation. |
+
+Run `cargo test --locked --test contracts portable_marketplace` to check the manifest paths and both skill headers. Run `cargo test --locked --test contracts cold_mcp` to replay the subprocess test. The latter sends an unsupported protocol version, recovers with discovery, lists tools, deals the deck, rejects a zero-attempt hunt, retries with seven attempts and replays the selection on the same connection. It compares structured results and JSON text with CLI output. Neither test requires a host account. No other harness was qualified in this check.
+
 ## What has been tried
 
 On 2026-12-25 four agents went through the whole round trip on Windows: find the skill, deal cards over MCP, save one with the command line, leave a write-up that breaks two rules, read why it was refused, fix it and save it.
