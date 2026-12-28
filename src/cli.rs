@@ -18,7 +18,7 @@ team lists the characters and who is on your team. --pick a,b,c,d, --pick \"game
 character --name NAME --from ID --path NEW.json starts one of your own. --check FILE [--output NEW.png] looks it over, --add FILE moves it in
 assist --asking \"YOUR IDEA\" workshops your own idea    talk --idea CARD.json --notes RESULT.json --say TEXT asks for a change
 annotate --idea CARD.json --notes NOTES.json --author NAME adds checked notes to a card
-collection --format markdown | export --path NEW.json | import --path LIKES.json\nreview opens an interactive local session";
+feedback --format json | collection --format markdown | export --path NEW.json | import --path LIKES.json\nreview opens an interactive local session";
 /// The same JSON in plain ASCII. Windows PowerShell reads what a program prints with an old code
 /// page and turns "×" into "├ù", after which a saved card no longer matches its receipt. Text
 /// that is not JSON comes back as it was.
@@ -344,6 +344,14 @@ pub fn dispatch(args: &[String]) -> Result<String, String> {
     }
     if cmd == "projects" {
         return render(&crate::projects::list(&crate::home()?)?, fmt);
+    }
+    if cmd == "feedback" {
+        if !matches!(fmt, "" | "json") {
+            return Err("Use feedback --format json".into());
+        }
+        let home = crate::home()?;
+        let session = Session::load(&home)?;
+        return json(&crate::later::Later::open(&home).report(&session.saved));
     }
     if cmd == "collection" {
         return render(&Session::open()?.saved, fmt);

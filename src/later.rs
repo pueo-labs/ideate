@@ -19,6 +19,39 @@ struct Like {
     /// It was a finished idea by the time they answered, and not just the raw card.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     finished: bool,
+    #[serde(default, skip_serializing_if = "Feedback::empty")]
+    feedback: Feedback,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Debug)]
+pub enum Prototype {
+    Untried,
+    Stalled,
+    Worked,
+}
+
+#[derive(Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Debug)]
+pub struct Feedback {
+    pub funny: Option<bool>,
+    pub prototype: Option<Prototype>,
+}
+impl Feedback {
+    fn empty(&self) -> bool {
+        *self == Self::default()
+    }
+}
+
+/// Counts only. No titles, free text, identifiers or file paths.
+#[derive(Default, Serialize, Debug)]
+pub struct Counts {
+    pub saved: usize,
+    pub humor_answers: usize,
+    pub laughed: usize,
+    pub intent_answers: usize,
+    pub still_interested: usize,
+    pub untried: usize,
+    pub stalled: usize,
+    pub worked: usize,
 }
 
 #[derive(Default)]
@@ -65,6 +98,7 @@ impl Later {
                     since: now,
                     still: None,
                     finished: false,
+                    feedback: Feedback::default(),
                 }
             });
         }
@@ -84,6 +118,42 @@ impl Later {
         like.finished = finished;
         self.store()
     }
+    pub fn feedback(&self, id: &str) -> Feedback {
+        self.likes.get(id).map(|l| l.feedback).unwrap_or_default()
+    }
+
+    pub fn record(&mut self, id: &str, feedback: Feedback) -> Result<(), String> {
+        let like = self.likes.get_mut(id).ok_or("Missing idea")?;
+        let old = std::mem::replace(&mut like.feedback, feedback);
+        if let Err(e) = self.store() {
+            self.likes.get_mut(id).unwrap().feedback = old;
+            return Err(e);
+        }
+        Ok(())
+    }
+
+    pub fn report(&self, cards: &[crate::Card]) -> BTreeMap<String, Counts> {
+        let mut groups = BTreeMap::<String, Counts>::new();
+        for card in cards {
+            let c = groups.entry(card.tone.clone()).or_default();
+            c.saved += 1;
+            let Some(like) = self.likes.get(&card.id) else {
+                continue;
+            };
+            c.humor_answers += usize::from(like.feedback.funny.is_some());
+            c.laughed += usize::from(like.feedback.funny == Some(true));
+            c.intent_answers += usize::from(like.still.is_some());
+            c.still_interested += usize::from(like.still == Some(true));
+            match like.feedback.prototype {
+                Some(Prototype::Worked) => c.worked += 1,
+                Some(Prototype::Stalled) => c.stalled += 1,
+                Some(Prototype::Untried) => c.untried += 1,
+                None => {}
+            }
+        }
+        groups
+    }
+
     /// Liked once and not any more. No example for the writers to follow.
     pub fn faded(&self) -> BTreeSet<String> {
         let gone = self.likes.iter().filter(|(_, l)| l.still == Some(false));
@@ -110,6 +180,56 @@ impl Later {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn answers_are_independent_across_tones_and_unanswered_is_unknown() {
+        let mut later = Later::default();
+        let mut cards = vec![];
+        for tone in ["grounded", "twisted", "wild"] {
+            let deck = crate::Deck::new(
+                crate::Filter {
+                    tone: tone.into(),
+                    ..Default::default()
+                },
+                731,
+            )
+            .unwrap();
+            cards.extend((0..50).map(|i| deck.at(i)));
+        }
+        later.note(cards.iter().map(|c| c.id.as_str()), 0).unwrap();
+        for (i, c) in cards.iter().enumerate() {
+            let funny = match i / 50 {
+                0 => None,
+                1 => Some(false),
+                _ => Some(true),
+            };
+            let prototype = match i % 5 {
+                0 => Some(Prototype::Worked),
+                1 => Some(Prototype::Stalled),
+                2 => Some(Prototype::Untried),
+                _ => None,
+            };
+            later.record(&c.id, Feedback { funny, prototype }).unwrap();
+        }
+        let report = later.report(&cards);
+        assert_eq!(report.len(), 3);
+        for group in report.values() {
+            assert_eq!(
+                (
+                    group.saved,
+                    group.untried,
+                    group.stalled,
+                    group.worked,
+                    group.intent_answers
+                ),
+                (50, 10, 10, 10, 0)
+            );
+        }
+        assert_eq!(report["grounded"].humor_answers, 0);
+        assert_eq!(report["twisted"].humor_answers, 50);
+        assert_eq!(report["twisted"].laughed, 0);
+        assert_eq!(report["wild"].laughed, 50);
+    }
 
     #[test]
     fn it_asks_once_after_two_days_and_oldest_first() {
