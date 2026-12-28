@@ -171,6 +171,159 @@ fn inspection_and_cached_reopen_never_probe_the_provider() {
 }
 
 #[test]
+fn portable_marketplace_resolves_both_skills() {
+    let market: Value =
+        serde_json::from_str(include_str!("../.claude-plugin/marketplace.json")).unwrap();
+    let plugin = &market["plugins"][0];
+    assert_eq!(plugin["name"], "ideate");
+    assert_eq!(plugin["source"], "./skills");
+    let manifest: Value =
+        serde_json::from_str(include_str!("../skills/.claude-plugin/plugin.json")).unwrap();
+    assert_eq!(manifest["name"], plugin["name"]);
+    let paths: BTreeSet<_> = manifest["skills"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|p| p.as_str().unwrap())
+        .collect();
+    assert_eq!(paths, BTreeSet::from(["./ideate", "./ideate-character"]));
+    for path in paths {
+        let body = fs::read_to_string(
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("skills")
+                .join(path)
+                .join("SKILL.md"),
+        )
+        .unwrap();
+        let mut lines = body.lines();
+        assert_eq!(lines.next(), Some("---"));
+        let header: Vec<_> = lines.by_ref().take_while(|s| *s != "---").collect();
+        let name = format!("name: {}", &path[2..]);
+        assert!(header.contains(&name.as_str()));
+        assert!(header.iter().any(|s| s.starts_with("description: ")));
+        assert!(lines.any(|s| s.starts_with("# ")));
+    }
+}
+
+#[test]
+fn a_cold_mcp_session_recovers_and_hands_off_one_selected_card() {
+    use serde_json::json;
+    let root = Sandbox::new("game-club");
+    let profile = root.0.join("empty");
+    let cli = || {
+        let mut c = Command::new(env!("CARGO_BIN_EXE_ideate"));
+        c.current_dir(&root.0)
+            .env("IDEATE_HOME", &profile)
+            .env_remove("IDEATE_PREVIEWS");
+        c
+    };
+    // A fictional retro club wants eight C64 games and chooses the sixth.
+    let direct = |command: &str, option: &str, n: &str| {
+        let output = cli()
+            .args([
+                command,
+                "--seed",
+                "608",
+                "--platform",
+                "c64",
+                "--kind",
+                "game",
+                option,
+                n,
+                "--format",
+                "json",
+            ])
+            .output()
+            .unwrap();
+        assert!(output.status.success());
+        serde_json::from_slice::<Value>(&output.stdout).unwrap()
+    };
+    let deck = direct("roll", "--count", "8");
+    assert_eq!(deck.as_array().unwrap().len(), 8);
+    let selected = direct("brief", "--index", "5");
+    assert_eq!(selected, deck[5]);
+    let hunt = direct("hunt", "--max-attempts", "7");
+    assert_eq!(hunt["attempts"], 7);
+    assert_eq!(hunt["reason"], "limit");
+    let version = "io.modelcontextprotocol/protocolVersion";
+    let current = "2026-07-28";
+    let call = |tool: &str, field: &str, n: u32| {
+        json!({"name":tool,"arguments":{
+            "seed":608,"platform":"c64","kind":"game",(field):n
+        }})
+    };
+    let mut input = String::new();
+    for (id, method, mut params) in [
+        ("bad", "server/discover", json!({})),
+        ("ready", "server/discover", json!({})),
+        ("tools", "tools/list", json!({})),
+        ("deck", "tools/call", call("ideate_roll", "count", 8)),
+        (
+            "invalid",
+            "tools/call",
+            call("ideate_hunt", "max_attempts", 0),
+        ),
+        ("hunt", "tools/call", call("ideate_hunt", "max_attempts", 7)),
+        ("chosen", "tools/call", call("ideate_brief", "index", 5)),
+    ] {
+        params["_meta"] = json!({(version):if id=="bad"{"1900-01-01"}else{current},"io.modelcontextprotocol/clientCapabilities":{}});
+        input.push_str(
+            &json!({"id":id,"jsonrpc":"2.0","method":method,"params":params}).to_string(),
+        );
+        input.push('\n');
+    }
+    let path = root.0.join("requests.jsonl");
+    fs::write(&path, input).unwrap();
+    let out = cli()
+        .arg("mcp")
+        .stdin(fs::File::open(path).unwrap())
+        .output()
+        .unwrap();
+    assert!(out.status.success());
+    let mut replies = std::collections::BTreeMap::new();
+    for line in String::from_utf8(out.stdout).unwrap().lines() {
+        let msg: Value = serde_json::from_str(line).unwrap();
+        assert!(
+            replies
+                .insert(msg["id"].as_str().unwrap().to_owned(), msg)
+                .is_none()
+        );
+    }
+    assert_eq!(replies.len(), 7);
+    assert_eq!(replies["bad"]["error"]["code"], -32022);
+    assert_eq!(
+        replies["ready"]["result"]["supportedVersions"],
+        json!([current])
+    );
+    assert_eq!(
+        replies["tools"]["result"]["tools"]
+            .as_array()
+            .unwrap()
+            .len(),
+        4
+    );
+    assert_eq!(replies["invalid"]["error"]["code"], -32602);
+    for (id, expected) in [("deck", &deck), ("hunt", &hunt), ("chosen", &selected)] {
+        let result = &replies[id]["result"];
+        assert_eq!(&result["structuredContent"]["data"], expected);
+        let text: Value =
+            serde_json::from_str(result["content"][0]["text"].as_str().unwrap()).unwrap();
+        assert_eq!(text, result["structuredContent"]);
+    }
+    let receipt = &replies["chosen"]["result"]["structuredContent"]["data"];
+    fs::write(root.0.join("chosen.json"), receipt.to_string()).unwrap();
+    let out = cli()
+        .args(["handoff", "--idea", "chosen.json"])
+        .output()
+        .unwrap();
+    assert!(out.status.success());
+    let note = String::from_utf8(out.stdout).unwrap();
+    assert!(note.contains(selected["title"].as_str().unwrap()));
+    assert!(!note.contains(deck[0]["title"].as_str().unwrap()));
+    assert!(!profile.exists());
+}
+
+#[test]
 fn catalog_integrity() {
     let mut ids = BTreeSet::new();
     for r in routes() {

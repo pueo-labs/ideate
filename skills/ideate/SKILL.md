@@ -11,7 +11,7 @@ Determine whether the user wants discovery, a plan, research or a working produc
 
 ## Check the local CLI
 
-From the host's working directory, run `ideate version --format json`. Check for program `ideate` and a capabilities object. Plain text means an older build. Missing commands or fields mean support is unknown. Never infer a running model or available credits from a compiled feature. For an existing batch with a known model name and `bounded_curate` enabled, use `ideate curate --path DIR --model NAME --take 1 --max-new 0` to inspect saved text reviews without starting a provider. Stop if this fails. Never retry by removing the cap. A positive cap needs separate authorization and limits workshop attempts only.
+From the host's working directory, run `ideate version --format json`. Require a successful exit, program `ideate` and a capabilities object. Older executables may reject the command entirely. On failure or plain text, inspect `Get-Command ideate -All` in PowerShell or `type -a ideate` in Bash. If a trusted build is already available, retry with its absolute path and keep that path for the entire session. Otherwise report the missing capability. Never replace the user's installation automatically. Never infer a running model or available credits from a compiled feature. For an existing batch with a known model name and `bounded_curate` enabled, use `ideate curate --path DIR --model NAME --take 1 --max-new 0` to inspect saved text reviews without starting a provider. Stop if this fails. Never retry by removing the cap. A positive cap needs separate authorization and limits workshop attempts only.
 
 ## Public project review
 
