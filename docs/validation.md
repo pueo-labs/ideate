@@ -2,6 +2,24 @@
 
 [Overview](../README.md) | [Roadmap](../ROADMAP.md) | [Hosted runs](https://github.com/pueo-labs/ideate/actions/workflows/ci.yml)
 
+## Offline shortlist audit
+
+On 2026-12-28, compared [the previous ranking](https://github.com/pueo-labs/ideate/commit/c8a063ade36a3a1cbb15ccc171036313073e9e6a) with the version 3 policy. Run `ideate batch --path NEW --count 1000 --top 50 --seed N` in a fresh directory for each row and version. The last two seeds exposed the activity mismatch and are regression cases, not independent evidence of preference.
+
+| Seed | Extra options | Distinct second ingredients out of 50 | Distinct primary ingredients out of 100 | Platforms | Routes |
+| --- | --- | --- | --- | --- | --- |
+| 731 | None | 50 to 50 | 97 to 100 | 40 to 40 | 50 to 50 |
+| 527 | `--tone wild` | 50 to 50 | 93 to 96 | 37 to 37 | 50 to 50 |
+| 818 | `--kind service --platform linux` | 50 to 50 | 100 to 100 | 1 to 1 | 2 to 2 |
+| 2333 | `--die d20` | 49 to 50 | 96 to 100 | 41 to 41 | 50 to 50 |
+| 3901 | `--kind game --start constraint` | 48 to 50 | 96 to 100 | 34 to 33 | 49 to 49 |
+
+All ten runs had 1,000 distinct idea IDs and 50 distinct finalist titles. Split the idea ID at plus signs. Discover uses the second position as a proxy for activity. Version 2 counted the last position instead, so two games with school uniforms in the second position earned separate novelty credit for different twists. Version 3 also checks whether a primary ingredient changed positions when scores tie. Count distinct primary ingredients across both positions in each shortlist.
+
+These raw cards have no finished product outlines. The first 50 draws in every run already had 100 distinct primary ingredients. The new ranking still repeats four in the wild set and loses one platform in the game set. All 50 Linux service finalists share the same broad product form. A human test should include controls matched by target and tone, allow neither choice and ask what decision each idea creates.
+
+The raw chunk hashes matched across versions. Reopening each batch from its manifest and first four chunks reproduced all published files byte for byte. Changed seeds and damaged chunks were refused. These are offline restarts at a chunk boundary. They do not exercise a live provider outage.
+
 ## Workshop and release status on 2026-12-26
 
 [Source revision 79bae7a](https://github.com/pueo-labs/ideate/commit/79bae7ab0faba2cb0706dd70f341222e629786c1) passed [six CI jobs](https://github.com/pueo-labs/ideate/actions/runs/52032751221) with 84.02% line coverage. Local runs counted 307 passing tests across feature configurations, including overlapping suites. Formatting and Clippy passed. The Windows CLI and desktop artifact checksums matched. The published [v0.3.0](https://github.com/pueo-labs/ideate/releases/tag/v0.3.0) predates the six-round workshop.
