@@ -7,7 +7,7 @@ use serde_json::json;
 use std::{collections::BTreeMap, path::Path};
 const HELP:&str="ideate roll | review | projects | routes | hunt | pitch | brief | collection | validate | init | mcp
 batch --path DIR --seed N --count 1000 --top 12    --era mixed|modern|retro --family grid
-curate --path DIR --take 3 [--model NAME:TAG] [--images N] [--locale TAG] works up every finalist and ranks them. Run it again to go on
+curate --path DIR --model NAME:TAG --max-new 0 inspects saved reviews offline. A positive cap limits fresh text workshops.\ncurate --path DIR --take 3 [--model NAME:TAG] [--images N] [--locale TAG] works up every finalist and ranks them. Run it again to go on
 With local-ai: assist --idea CARD.json [--model NAME:TAG] [--port N] [--locale TAG] [--research docs] [--writer ID] or preview --idea CARD.json --output NEW.png [--scene TEXT | --notes RESULT.json]
 --kind game|app|tool|service|firmware --topic puzzle|story|productivity|money|... --runs local|cloud --platform ios,android --language rust,swift
 --scope quick|complex --die d6|d20 --prefer FAMILY --favorites LIST --exclude LIST --tone grounded|twisted|wild --stack ID --capability TAG --start language|platform|stack|name|constraint
@@ -232,6 +232,15 @@ pub fn dispatch(args: &[String]) -> Result<String, String> {
     let cmd = args.first().map(String::as_str).unwrap_or("help");
     // Coding agents ask for both of these before anything else.
     if matches!(cmd, "version" | "-V" | "--version") {
+        if args
+            .get(1..)
+            .is_some_and(|tail| tail == ["--format", "json"])
+        {
+            return json(
+                &json!({"program":"ideate","version":env!("CARGO_PKG_VERSION"),
+                "capabilities":{"bounded_curate":cfg!(feature="local-ai"),"offline_batch":true,"tui":cfg!(feature="tui")}}),
+            );
+        }
         return Ok(format!("ideate {}", env!("CARGO_PKG_VERSION")));
     }
     if matches!(cmd, "help" | "-h" | "--help")
@@ -268,7 +277,7 @@ pub fn dispatch(args: &[String]) -> Result<String, String> {
             }
             "count" => matches!(cmd, "roll" | "batch" | "audit"),
             "top" => cmd == "batch",
-            "take" | "images" | "image-port" => cmd == "curate",
+            "take" | "images" | "image-port" | "max-new" => cmd == "curate",
             "index" => matches!(cmd, "roll" | "brief" | "pitch" | "hunt" | "init"),
             "max-attempts" => cmd == "hunt",
             "idea" => matches!(
@@ -465,6 +474,33 @@ pub fn dispatch(args: &[String]) -> Result<String, String> {
     if cmd == "curate" {
         #[cfg(feature = "local-ai")]
         {
+            if opts.contains_key("max-new") {
+                let limit = number("max-new", 0)?;
+                let model = get("model");
+                let locale = opts.get("locale").copied().unwrap_or("en");
+                if model.is_empty() || number("images", 0)? != 0 || opts.contains_key("image-port")
+                {
+                    return Err(
+                        "Use --max-new with an explicit --model and no image generation".into(),
+                    );
+                }
+                let dir = Path::new(get("path"));
+                let take = number("take", 3)?;
+                let queue = crate::local::ReviewQueue::inspect(dir, take, 0, model, locale)?;
+                if limit == 0 {
+                    return Ok(queue.receipt(model, locale));
+                }
+                if queue.pending() == 0 {
+                    return json(
+                        &queue.bounded(model, 0, locale, &[], limit, |line| eprintln!("{line}"))?,
+                    );
+                }
+                let team = seated(get("team"))?;
+                let (port, model) = find_model(get("port"), model)?;
+                return json(&queue.bounded(&model, port, locale, &team, limit, |line| {
+                    eprintln!("{line}")
+                })?);
+            }
             let (port, model) = find_model(get("port"), get("model"))?;
             return crate::local::curate(
                 Path::new(get("path")),

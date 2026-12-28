@@ -80,6 +80,97 @@ fn feedback_counts_only_current_likes_without_exposing_their_contents() {
     assert!(log.record("missing", vote).is_err());
 }
 #[test]
+fn cold_cli_reports_compiled_capabilities_without_a_profile() {
+    let dir = Sandbox::new("cold");
+    let home = dir.0.join("absent");
+    let out = Command::new(env!("CARGO_BIN_EXE_ideate"))
+        .current_dir(&dir.0)
+        .env("IDEATE_HOME", &home)
+        .args(["version", "--format", "json"])
+        .output()
+        .unwrap();
+    assert!(out.status.success());
+    let v: Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(v["program"], "ideate");
+    assert_eq!(v["version"], env!("CARGO_PKG_VERSION"));
+    assert_eq!(
+        v["capabilities"]["bounded_curate"],
+        cfg!(feature = "local-ai")
+    );
+    assert!(!home.exists());
+}
+
+#[cfg(feature = "local-ai")]
+#[test]
+fn inspection_and_cached_reopen_never_probe_the_provider() {
+    let root = Sandbox::new("inspect");
+    let dir = root.0.join("batch");
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    listener.set_nonblocking(true).unwrap();
+    let port = listener.local_addr().unwrap().port().to_string();
+    let run = |cmd: &str, args: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_ideate"))
+            .current_dir(&root.0)
+            .env("IDEATE_HOME", root.0.join("home"))
+            .args([cmd, "--path", "batch"])
+            .args(args)
+            .output()
+            .unwrap()
+    };
+    assert!(
+        run("batch", &["--seed", "33", "--count", "20", "--top", "3"])
+            .status
+            .success()
+    );
+    let check = |n: &str, extra: &[&str]| {
+        let mut args = vec!["--max-new", n, "--port", &port, "--model", "fixture"];
+        args.extend_from_slice(extra);
+        let out = run("curate", &args);
+        assert_eq!(
+            listener.accept().unwrap_err().kind(),
+            std::io::ErrorKind::WouldBlock
+        );
+        out
+    };
+    let read = |n: &str| {
+        let out = check(n, &[]);
+        assert!(
+            out.status.success(),
+            "{}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        serde_json::from_slice::<Value>(&out.stdout).unwrap()
+    };
+    let folder = dir.join("previews");
+    let plan = read("0");
+    assert_eq!(plan["pending"], 3);
+    assert_eq!(plan["workshops_started"], 0);
+    assert!(!folder.exists());
+    assert!(!check("0", &["--images", "1"]).status.success());
+    assert!(!check("bad", &[]).status.success());
+    assert!(!run("curate", &["--max-new", "0"]).status.success());
+    fs::create_dir(&folder).unwrap();
+    let cards = ideate::finalists(&dir).unwrap();
+    for (i, c) in cards.iter().enumerate() {
+        let path = folder.join(format!("{}.json", c.id));
+        fs::write(&path, "{").unwrap();
+        assert_eq!(read("0")["saved"], i);
+        assert_eq!(fs::read(&path).unwrap(), b"{");
+        fs::write(
+            path,
+            serde_json::json!({"parent":c.id,"model":"fixture","text":"Saved."}).to_string(),
+        )
+        .unwrap();
+    }
+    assert!(!check("1", &["--locale", "fr"]).status.success());
+    assert_eq!(read("0")["pending"], 0);
+    assert!(!folder.join("picks.json").exists());
+    let picks = read("1");
+    assert_eq!(picks.as_array().unwrap().len(), 3);
+    assert_eq!(picks, read("1"));
+}
+
+#[test]
 fn catalog_integrity() {
     let mut ids = BTreeSet::new();
     for r in routes() {
