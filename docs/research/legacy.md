@@ -27,6 +27,21 @@ On 2026-12-25 the same program was played in [VICE 3.11](https://vice-emu.source
 
 This establishes a plausible build route for one mechanic only. The choice is deliberately trivial in this experiment. A worthwhile next test varies spill sources and lets the player preview competing routes.
 
+### Reproduce the input and size checks
+
+On 2026-12-28 the earlier program linked at 3,834 bytes again on Windows with cl65 V2.19, Git 99b113d. The example below now returns code 4 when input ends before the third valid row. Previously it would keep polling. With that change the C64 PRG measured **3,851 bytes** and the linker reported **103 bytes of BSS**. The fixture budgets are 4,096 bytes for the PRG and 128 bytes for BSS. These are regression limits for this experiment. They do not measure peak memory, the stack or available hardware RAM.
+
+Run the first test with Cargo alone. The second needs cl65, sim65 and the C64 and sim6502 targets on the local machine.
+
+```sh
+cargo test --locked --test target_budget
+cargo test --locked --test target_budget linked_soup -- --ignored --nocapture
+```
+
+The first test compares nine supported and nine impossible requests through the CLI and one MCP subprocess. It includes C64, Amiga, classic Mac, fixed-form Fortran on three modern hosts, modern Linux and mobile routes. It checks the full returned cards against each other and their routes against fixed expectations. A matching route does not establish a working export.
+
+The second test compiles the C block below and runs the two conservation checks. It also drives the interactive sim6502 build with invalid keys followed by every three-row sequence. An independent count of row 3 placements predicts all 375 running totals. Of 125 rounds, 64 caught nothing, 48 caught one unit, 12 caught two and one caught all three. Three incomplete streams returned code 4. The 200,000-cycle simulator cutoff catches a stuck loop. It is not a C64 frame budget. The updated C64 image was linked only. The VICE results above apply to the earlier version.
+
 The following is the complete target-language experiment, separate from Ideate's Rust source. Save it as `soup.c` in a scratch directory.
 
 ```sh
@@ -77,7 +92,10 @@ int main(void) {
     while (turn < 3) {
         int key;
         puts("PLACE BREAD IN ROW 1-5 THEN RETURN");
-        do { key = getchar(); } while (key < '1' || key > '5');
+        do {
+            key = getchar();
+            if (key == EOF) return 4;
+        } while (key < '1' || key > '5');
         if (!tilt(key - '1')) return 3;
         printf("SOUP ABSORBED: %u OF 3\n", (unsigned)caught);
     }
