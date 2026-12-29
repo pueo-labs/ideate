@@ -103,7 +103,7 @@ pub fn handoff(card: &Card, saved: Option<&Value>, folder: bool) -> String {
                 .replace("\n#", "\n###")
                 .replacen("# ", "### ", 1),
         );
-        section("What to verify", &checks(card, saved, &built));
+        section("What to verify", &checks(card, saved, &built, false));
     }
     section(
         "Optional approach outside Ideate",
@@ -113,7 +113,12 @@ pub fn handoff(card: &Card, saved: Option<&Value>, folder: bool) -> String {
 }
 
 /// Keep the original receipt for eligibility even when the workshop switched routes.
-pub(crate) fn checks(card: &Card, saved: Option<&Value>, built: &Card) -> String {
+pub(crate) fn checks(
+    card: &Card,
+    saved: Option<&Value>,
+    built: &Card,
+    include_candidate: bool,
+) -> String {
     let mut out = String::from(
         "These are leads, not verified findings. For each target, record the date, supported versions, license, cost and evidence for or against the choice. Mark anything untested.\n",
     );
@@ -150,7 +155,10 @@ pub(crate) fn checks(card: &Card, saved: Option<&Value>, built: &Card) -> String
             out.push_str(&format!("\n- <{url}>"));
         }
     };
-    describe("Candidate", &built.route, &built.language);
+    // The inline brief already contains this block. RESEARCH.md stands alone.
+    if include_candidate {
+        describe("Candidate", &built.route, &built.language);
+    }
     // A matching OS alone can pair a command-line tool with an audio driver.
     let shared = |route: &crate::Route| {
         built
@@ -319,7 +327,7 @@ mod tests {
             {"kind":"platform","url":"file:///BAD"},
             {"kind":"BAD","url":"https://example.invalid/BAD"}
         ]});
-        let text = checks(&card, Some(&saved), &card.built(Some(&saved)));
+        let text = checks(&card, Some(&saved), &card.built(Some(&saved)), true);
         assert_eq!(text.matches("https://example.invalid/docs").count(), 1);
         assert!(!text.contains("BAD"));
         let (candidate, alternative) = text.split_once("### Alternative").unwrap();
@@ -345,7 +353,7 @@ mod tests {
         .at(3);
         assert_eq!(card.route.id, "rust-std-cli");
         assert!(card.ways().iter().any(|(r, _)| r.id == "rust-cpal"));
-        let text = checks(&card, None, &card);
+        let text = checks(&card, None, &card, true);
         assert!(!text.contains("rust-cpal") && !text.contains("Shared capabilities: offline."));
     }
 

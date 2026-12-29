@@ -38,7 +38,7 @@ cargo test --locked --test target_budget
 cargo test --locked --test target_budget linked_soup -- --ignored --nocapture
 ```
 
-The first test compares nine supported and nine impossible requests through the CLI and one MCP subprocess. It includes C64, Amiga, classic Mac, fixed-form Fortran on three modern hosts, modern Linux and mobile routes. It checks the full returned cards against each other and their routes against fixed expectations. A matching route does not establish a working export.
+The first test compares 12 supported and 11 impossible requests through the CLI and one MCP subprocess. It includes C64, Amiga, classic Mac, fixed-form Fortran on three modern hosts, modern Linux, mobile routes, PET, Plus/4 and a Go CLI for both Windows and Linux. It checks the full returned cards against each other and their routes against fixed expectations. For each match, the raw Markdown, a finished personal brief and the handoff must retain the target, requirements, limits, test and reference links. A matching route does not establish a working export.
 
 The second test compiles the C block below and runs the two conservation checks. It also drives the interactive sim6502 build with invalid keys followed by every three-row sequence. An independent count of row 3 placements predicts all 375 running totals. Of 125 rounds, 64 caught nothing, 48 caught one unit, 12 caught two and one caught all three. Three incomplete streams returned code 4. The 200,000-cycle simulator cutoff catches a stuck loop. It is not a C64 frame budget. The updated C64 image was linked only. The VICE results above apply to the earlier version.
 
@@ -104,6 +104,17 @@ int main(void) {
     return 0;
 }
 ```
+
+## PET and Plus/4 link boundaries
+
+On 2026-12-29 the same interactive source above linked with cl65 V2.19 (Git 99b113d) using the stock [PET](https://github.com/cc65/cc65/blob/99b113d/cfg/pet.cfg) and [Plus/4](https://github.com/cc65/cc65/blob/99b113d/cfg/plus4.cfg) linker configurations. Reproduce with `cargo test --offline --locked --test target_budget pet_and_plus4 -- --ignored --nocapture` after installing those targets.
+
+| Target | PRG bytes including load address | Load address | Spare bytes under the 4,096-byte fixture cap |
+| --- | ---: | --- | ---: |
+| PET | 3,867 | 0x0401 | 229 |
+| Plus/4 | 4,011 | 0x1001 | 85 |
+
+Both images failed the other target's address check. Both padded copies failed at 4,097 bytes. A missing compiler produced no image. File size alone misses memory pressure, so a separate program reserves a 30,000-byte uninitialized array. With the stock 2 KiB stack reservation it linked for Plus/4 and overflowed PET RAM in BSS. These checks cover the default linker layouts only. The new images still need keyboard, display and restart checks on the machines.
 
 ## Equivalent checks for current devices
 
