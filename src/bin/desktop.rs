@@ -2290,7 +2290,7 @@ impl Desktop {
         if ui.add(quiet("Undo")).on_hover_text("Undo (U)").clicked() {
             *action = Some(Action::Undo);
         }
-        egui::Popup::from_toggle_button_response(&gear)
+        let settings = egui::Popup::from_toggle_button_response(&gear)
             .align(egui::RectAlign::BOTTOM_END)
             .layout(egui::Layout::top_down(egui::Align::Min))
             .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
@@ -2301,6 +2301,9 @@ impl Desktop {
                 ui.spacing_mut().item_spacing.y = 6.;
                 self.appearance_controls(ui);
             });
+        if settings.is_some() && ui.input(|i| i.key_pressed(Key::Escape)) {
+            gear.request_focus();
+        }
         if before != self.appearance() {
             if let Some(path) = &self.settings
                 && let Err(error) = self.appearance().store(path)
@@ -3152,15 +3155,7 @@ impl Desktop {
         let working = self.local.working();
         let mut action = None;
         let home = self.at_home();
-        #[cfg(feature = "local-ai")]
-        if home && self.kitchen.sorting && !ui.ctx().text_edit_focused() {
-            for (key, yes) in [(Key::K, true), (Key::D, false)] {
-                if ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, key)) {
-                    self.pick_raw(yes);
-                }
-            }
-        }
-        if !home && !ui.ctx().text_edit_focused() && !egui::Popup::is_any_open(ui.ctx()) {
+        if !ui.ctx().text_edit_focused() && !egui::Popup::is_any_open(ui.ctx()) {
             action = ui.input(|i| {
                 i.events.iter().find_map(|e| match e {
                     egui::Event::Key {
@@ -3170,7 +3165,17 @@ impl Desktop {
                         repeat: false,
                         ..
                     } if modifiers.is_none() => {
-                        if self.draft.is_some() {
+                        if home {
+                            #[cfg(feature = "local-ai")]
+                            if self.kitchen.sorting {
+                                return match key {
+                                    Key::K => Some(Action::Keep),
+                                    Key::D => Some(Action::Delete),
+                                    _ => None,
+                                };
+                            }
+                            None
+                        } else if self.draft.is_some() {
                             matches!(key, Key::F | Key::Escape).then_some(Action::Filters)
                         } else {
                             shortcut(*key, !self.collection && self.rolling.is_none()).filter(|a| {
@@ -3181,6 +3186,10 @@ impl Desktop {
                     _ => None,
                 })
             });
+            #[cfg(feature = "local-ai")]
+            if home && let Some(vote) = action.take() {
+                self.pick_raw(matches!(vote, Action::Keep));
+            }
         }
         egui::CentralPanel::default()
             .frame(Frame::new().fill(ui.visuals().panel_fill).inner_margin(18))
@@ -3434,8 +3443,7 @@ mod tests {
         std::fs::remove_dir(dir).unwrap();
     }
 
-    #[test]
-    fn appearance_round_trip_never_uses_the_real_home() {
+    fn prefs_folder() -> std::path::PathBuf {
         let dir = std::env::temp_dir().join(format!(
             "ideate-prefs-{}-{}",
             std::process::id(),
@@ -3445,6 +3453,12 @@ mod tests {
                 .as_nanos()
         ));
         std::fs::create_dir(&dir).unwrap();
+        dir
+    }
+
+    #[test]
+    fn appearance_round_trip_never_uses_the_real_home() {
+        let dir = prefs_folder();
         let path = dir.join("appearance.json");
         let ctx = egui::Context::default();
         let mut app = Desktop::new(Session::new(43, Filter::default()).unwrap());
@@ -3796,6 +3810,76 @@ mod tests {
         assert_eq!(shortcut(Key::M, true), Some(Action::More));
         assert_eq!(shortcut(Key::F, true), Some(Action::Filters));
         assert_eq!(shortcut(Key::U, false), Some(Action::Undo));
+    }
+
+    #[cfg(feature = "local-ai")]
+    #[test]
+    fn settings_keyboard_does_not_vote_on_the_card_behind_it() {
+        let dir = idea_card::tests::folder("keyboard");
+        let ctx = egui::Context::default();
+        let mut app = Desktop::new(Session::new(613, Filter::default()).unwrap());
+        app.local.wanted = false;
+        app.local.set_directory(Some(dir.clone()));
+        app.kitchen.open = true;
+        app.kitchen.sorting = true;
+        app.next_raw();
+        let first = app.kitchen.raw.clone().unwrap();
+        let frame = |app: &mut Desktop, key: Key, repeat: bool| {
+            let mut input = egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(
+                    egui::Pos2::ZERO,
+                    vec2(480., 420.),
+                )),
+                events: [true, false]
+                    .map(|pressed| egui::Event::Key {
+                        key,
+                        physical_key: None,
+                        pressed,
+                        repeat: repeat && pressed,
+                        modifiers: egui::Modifiers::NONE,
+                    })
+                    .into(),
+                ..Default::default()
+            };
+            input
+                .viewports
+                .get_mut(&egui::ViewportId::ROOT)
+                .unwrap()
+                .native_pixels_per_point = Some(2.);
+            // Hold D across the dismissal so egui marks the next press as a repeat.
+            if key == Key::D && !repeat {
+                input.events.truncate(1);
+            }
+            let mut output = ctx.run_ui(input, |ui| app.draw(ui));
+            output.textures_delta.clear();
+            output.shapes
+        };
+        let focused = || ctx.memory(|m| m.focused());
+        let gear = (0..40).find_map(|_| {
+            let shapes = frame(&mut app,Key::Tab,false);
+            let id = focused()?;
+            let rect = ctx.read_response(id)?.rect;
+            shapes.iter().any(|s| matches!(&s.shape,egui::Shape::Circle(c) if c.radius == 3. && rect.contains(c.center))).then_some(id)
+        }).expect("Tab reaches Settings");
+        frame(&mut app, Key::Enter, false);
+        assert!(egui::Popup::is_any_open(&ctx));
+        frame(&mut app, Key::Tab, false);
+        frame(&mut app, Key::D, false);
+        frame(&mut app, Key::K, false);
+        assert_eq!(
+            app.kitchen.raw.as_ref().unwrap().id,
+            first.id,
+            "popup leaked a vote"
+        );
+        assert!(app.local.pantry.as_ref().unwrap().wanted().is_empty());
+        frame(&mut app, Key::Escape, false);
+        assert!(!egui::Popup::is_any_open(&ctx));
+        assert_eq!(focused(), Some(gear), "Escape returns to Settings");
+        frame(&mut app, Key::D, true);
+        assert_eq!(app.kitchen.raw.as_ref().unwrap().id, first.id);
+        frame(&mut app, Key::K, false);
+        assert_eq!(app.local.pantry.as_ref().unwrap().wanted(), [first]);
+        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]
@@ -4154,11 +4238,50 @@ mod tests {
         click(&mut app, "Rolls");
         assert_eq!(app.settings_page, SettingsPage::Rolls);
         click(&mut app, "Appearance");
+        let dir = prefs_folder();
+        app.settings = Some(dir.join("appearance.json"));
+        app.session = Session::load(&dir).unwrap();
+        app.session.keep_card(receipt.clone()).unwrap();
+        let original = std::fs::read(dir.join("collection.json")).unwrap();
         click(&mut app, "Amber");
         assert!(app.palette == Palette::Amber);
         assert!(app.mode == ThemePreference::Dark);
-        click(&mut app, "System");
-        assert!(app.mode == ThemePreference::System && app.palette == Palette::Neutral);
+        click(&mut app, "Reduce motion");
+        assert!(app.reduced_motion);
+        for (label, mode) in [
+            ("Light", ThemePreference::Light),
+            ("Dark", ThemePreference::Dark),
+            ("System", ThemePreference::System),
+        ] {
+            click(&mut app, label);
+            let fresh = egui::Context::default();
+            let mut reopened = Desktop::new(Session::load(&dir).unwrap());
+            reopened.settings = app.settings.clone();
+            reopened.restore_appearance(&fresh).unwrap();
+            assert!(reopened.mode == mode && reopened.palette == Palette::Neutral);
+            assert!(reopened.reduced_motion);
+            assert_eq!(reopened.session.saved, std::slice::from_ref(&receipt));
+            for theme in [egui::Theme::Light, egui::Theme::Dark] {
+                let input = egui::RawInput {
+                    system_theme: Some(theme),
+                    ..Default::default()
+                };
+                fresh
+                    .run_ui(input, |ui| {
+                        reopened.draw(ui);
+                        let dark = mode == ThemePreference::Dark
+                            || (mode == ThemePreference::System && theme == egui::Theme::Dark);
+                        assert_eq!(ui.visuals().panel_fill, Palette::Neutral.colors(dark)[0]);
+                    })
+                    .textures_delta
+                    .clear();
+            }
+            assert_eq!(
+                std::fs::read(dir.join("collection.json")).unwrap(),
+                original
+            );
+        }
+        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[cfg(feature = "local-ai")]
