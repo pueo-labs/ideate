@@ -13,7 +13,7 @@ With local-ai: assist --idea CARD.json [--model NAME:TAG] [--port N] [--locale T
 --scope quick|complex --die d6|d20 --prefer FAMILY --favorites LIST --exclude LIST --tone grounded|twisted|wild --stack ID --capability TAG --start language|platform|stack|name|constraint
 --seed N --index N --count 1..100 --format text|markdown|json|jsonl
 audit [filters] --seed N --count 200 checks for repeats and broken sentences
-pitch --idea CARD.json [--notes RESULT.json] [--view pitch|details|team|questions|rounds] [--format tui|text|markdown|json] or pitch --seed N --index N\nhunt --max-attempts N [--path HUNT.json keeps your place]   brief|validate --idea CARD.json   handoff --idea CARD.json [--notes RESULT.json] writes a request for further ideation   init --idea CARD.json --path NEW_DIR [--notes RESULT.json]
+pitch --idea CARD.json [--notes RESULT.json] [--view pitch|details|team|questions|rounds] [--format tui|text|markdown|json] or pitch --seed N --index N\nhunt --max-attempts N [--path HUNT.json keeps your place]   brief --idea CARD.json [--notes RESULT.json] or brief --seed N --index N [--notes RESULT.json]   validate --idea CARD.json   handoff --idea CARD.json [--notes RESULT.json] writes a request for further ideation   init --idea CARD.json --path NEW_DIR [--notes RESULT.json]
 team lists the characters and who is on your team. --pick a,b,c,d, --pick \"game night\" or --pick all changes it. assist and curate take --team too
 character --name NAME --from ID --path NEW.json starts one of your own. --check FILE [--output NEW.png] looks it over, --add FILE moves it in
 assist --asking \"YOUR IDEA\" workshops your own idea    talk --idea CARD.json --notes RESULT.json --say TEXT asks for a change
@@ -602,20 +602,20 @@ pub fn dispatch(args: &[String]) -> Result<String, String> {
             crate::fidelity::annotate(&dir, &card, &notes, get("author"), locale)?;
             return json(&json!({"saved": card.id}));
         }
+        let saved = result_for(&card, get("notes"))?;
         #[cfg(feature = "local-ai")]
         if cmd == "talk" {
-            if get("notes").is_empty() || get("say").is_empty() {
+            let Some(saved) = saved.as_ref().filter(|_| !get("say").trim().is_empty()) else {
                 return Err("Supply --notes RESULT.json from assist, and --say TEXT".into());
-            }
-            let saved = crate::session::read_data(Path::new(get("notes")), 256 * 1024)?;
-            let saved = serde_json::from_slice(&saved).map_err(err)?;
+            };
+            crate::local::revision_notes(&card, saved)?;
             let (port, model) = find_model(get("port"), get("model"))?;
             let with = crate::local::Refinement::new(
                 &model,
                 port,
                 opts.get("locale").copied().unwrap_or("en"),
             );
-            return crate::local::talk(&card, with, &saved, get("say"), |_| {});
+            return crate::local::talk(&card, with, saved, get("say"), |_| {});
         }
         if matches!(cmd, "assist" | "preview" | "talk") {
             #[cfg(feature = "local-ai")]
@@ -648,12 +648,10 @@ pub fn dispatch(args: &[String]) -> Result<String, String> {
                         |_| {},
                     );
                 }
-                if !get("notes").is_empty() {
+                if let Some(saved) = saved {
                     if opts.contains_key("scene") {
                         return Err("Choose either --notes or --scene".into());
                     }
-                    let bytes = crate::session::read_data(Path::new(get("notes")), 256 * 1024)?;
-                    let saved: serde_json::Value = serde_json::from_slice(&bytes).map_err(err)?;
                     crate::pitch::Pitch::new(&card, Some(&saved), 0)?;
                     let notes = serde_json::from_value(saved["notes"].clone()).map_err(err)?;
                     let built = card.built(Some(&saved));
@@ -668,15 +666,8 @@ pub fn dispatch(args: &[String]) -> Result<String, String> {
             return Err("Rebuild with --features local-ai".into());
         }
         if cmd == "pitch" {
-            return pitch(&card, get("notes"), get("view"), fmt);
+            return pitch(&card, saved, get("view"), fmt);
         }
-        let saved = match get("notes") {
-            "" => None,
-            path => {
-                let data = crate::session::read_data(Path::new(path), 256 * 1024)?;
-                Some(serde_json::from_slice(&data).map_err(err)?)
-            }
-        };
         return single(cmd, &card, fmt, get("path"), saved.as_ref());
     }
     if cmd == "hunt" && opts.contains_key("path") {
@@ -710,8 +701,15 @@ pub fn dispatch(args: &[String]) -> Result<String, String> {
             }
             render(&cards, fmt)
         }
-        "pitch" => pitch(&deck.at(index), get("notes"), get("view"), fmt),
-        "brief" => single(cmd, &deck.at(index), fmt, "", None),
+        "pitch" | "brief" => {
+            let card = deck.at(index);
+            let saved = result_for(&card, get("notes"))?;
+            if cmd == "pitch" {
+                pitch(&card, saved, get("view"), fmt)
+            } else {
+                single(cmd, &card, fmt, "", saved.as_ref())
+            }
+        }
         "init" => Err("Select a card first with --idea CARD.json".into()),
         "validate" | "assist" | "preview" | "annotate" | "talk" => {
             Err("Use --idea CARD.json".into())
@@ -738,13 +736,22 @@ fn hunting(most: u64) -> Result<u64, String> {
 fn err(e: impl std::fmt::Display) -> String {
     e.to_string()
 }
-fn pitch(card: &Card, path: &str, view: &str, fmt: &str) -> Result<String, String> {
-    let saved = if path.is_empty() {
-        None
-    } else {
-        let bytes = crate::session::read_data(Path::new(path), 256 * 1024)?;
-        Some(serde_json::from_slice(&bytes).map_err(err)?)
-    };
+fn result_for(card: &Card, path: &str) -> Result<Option<serde_json::Value>, String> {
+    if path.is_empty() {
+        return Ok(None);
+    }
+    let bytes = crate::session::read_data(Path::new(path), 256 * 1024)?;
+    let saved = serde_json::from_slice(&bytes).map_err(err)?;
+    crate::fidelity::check_parent(card, &saved)?;
+    Ok(Some(saved))
+}
+
+fn pitch(
+    card: &Card,
+    saved: Option<serde_json::Value>,
+    view: &str,
+    fmt: &str,
+) -> Result<String, String> {
     if fmt == "tui" {
         #[cfg(feature = "tui")]
         return crate::tui::pitch(card, saved, view);
@@ -775,9 +782,6 @@ fn single(
     path: &str,
     saved: Option<&serde_json::Value>,
 ) -> Result<String, String> {
-    if saved.is_some_and(|v| v["parent"].as_str() != Some(&card.id)) {
-        return Err("These notes belong to another card or lack its ID".into());
-    }
     if cmd == "init" {
         if path.is_empty() {
             return Err("Supply --path NEW_DIR".into());

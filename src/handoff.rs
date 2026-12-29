@@ -122,30 +122,11 @@ pub(crate) fn checks(
     let mut out = String::from(
         "These are leads, not verified findings. For each target, record the date, supported versions, license, cost and evidence for or against the choice. Mark anything untested.\n",
     );
-    let mut recorded = Vec::new();
-    if let Some(s) = saved {
-        for source in s["sources"].as_array().into_iter().flatten() {
-            let Some(kind @ ("stack" | "platform" | "comparison")) = source["kind"].as_str() else {
-                continue;
-            };
-            let Some(url) = source["url"].as_str() else {
-                continue;
-            };
-            if let Some(rest) = url.strip_prefix("https://")
-                && rest.starts_with(|c: char| c.is_ascii_alphanumeric())
-                && url.len() <= 2048
-                && url
-                    .bytes()
-                    .all(|c| c.is_ascii_graphic() && !b"<>\\\"".contains(&c))
-                && !recorded.contains(&url)
-            {
-                recorded.push(url);
-                out.push_str(&format!("\n- Saved notes ({kind}) <{url}>"));
-            }
-        }
-    }
-    if recorded.is_empty() {
+    let (_, links) = saved.map(fidelity::saved_references).unwrap_or_default();
+    if links.is_empty() {
         out.push_str("\nNo source links recorded in the selected notes.");
+    } else if include_candidate {
+        out.push_str(&links);
     }
     let mut describe = |label: &str, route: &crate::Route, language: &str| {
         out.push_str(&format!("\n\n### {label} for {} | {} in {}\n\n{} {}\n\nTest to try: {}\n\nCatalog references:\n",
