@@ -15,6 +15,22 @@ Product design and experiments. See [implemented behavior](architecture.md) for 
 | Find out what lasts | Two days after you like something, Collection asks once whether you still want to build it. |
 | Take an idea further | The writers start by themselves when you have a local model, and write below the card. Documentation lookup is a separate online choice. |
 
+## Find an idea to try
+
+Open **Collection > Likes** and choose **All outcomes**. Search still works within a filtered list. Try searching for `wild` with **Made me laugh**, then look for a decision the joke changes. Use **Clear** to reset the search and filters and see the two-day question again.
+
+| Collection filter | `ideate collection --outcome` | What qualifies |
+| --- | --- | --- |
+| Still want to try | `to-try` | Both **Still want it** after 48 hours and **Not tried** |
+| Still interested | `interested` | **Still want it**, regardless of prototype progress |
+| Made me laugh | `laughed` | An explicit laugh |
+| Not tried | `untried` | An explicit **Not tried** |
+| Got stuck | `stalled` | A prototype attempt stalled |
+| Working prototype | `worked` | You reported a working prototype outside Ideate |
+| All outcomes | `all` | Every saved card, including unanswered ones |
+
+The answers stay local. Removing a card hides it from results and counts. Undo can restore its answers even after a restart. Clear a humor or prototype answer by clicking it again under **How did it go?**. An unanswered question never counts as a negative answer. A backup of likes carries the cards only.
+
 ![First-run controls above a live pitch](screenshots/first-run.png)
 
 **Steady** uses a six-sided die, and one face adds a third concept. **Adventurous** uses twenty sides, and eight of them do. Asking to start with a constraint always adds one. The die does not control rarity, tone or compatibility. [Writer profiles](writers.md) have a separate, smaller influence.
