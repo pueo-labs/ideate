@@ -147,6 +147,8 @@ Open **Settings > Agent**, connect a llama.cpp model, pause automatic ideas and 
 
 ## Take an idea with you
 
+Use `ideate handoff --idea CARD.json --notes RESULT.json` for the same Markdown from the terminal. Omit `--notes` to start from a raw card. The result must belong to that card. The handoff suggests a first experiment and compares one other route when the filters and a shared capability allow it. Saved source links and catalog references are leads to check. Exporting fetches nothing and verifies no claims.
+
 **Share > Export idea** saves the write-up, research, original card, optional picture and Markdown handoff in a new folder. You decide whether to share it or use any of the suggestions. Only the separate CLI command below also initializes a local Git repository for the notes.
 
 ```sh

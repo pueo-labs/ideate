@@ -124,15 +124,22 @@ pub(crate) fn quietly(program: impl AsRef<std::ffi::OsStr>) -> Command {
 }
 
 fn research(card: &Card, saved: Option<&Value>) -> String {
-    let mut out = format!("# Research for {}\n\n", card.title);
-    if !card.why.is_empty() {
+    let name = saved
+        .and_then(|s| s["notes"]["name"].as_str())
+        .filter(|n| !n.trim().is_empty())
+        .unwrap_or(&card.title);
+    let mut out = format!("# Research for {name}\n\n");
+    if !card.why.is_empty()
+        && !saved.is_some_and(|s| s["asked"].as_str().is_some_and(|q| !q.is_empty()))
+    {
         out.push_str(&format!("Preserve this interaction: {}\n\n", card.why));
     }
-    out.push_str("Before building, check current supported versions, target hardware, costs, licensing and alternatives. Record dates and source links.\n\n");
+    let checks = crate::handoff::checks(card, saved, &card.built(saved));
+    out.push_str(&format!("## What to verify\n\n{checks}\n\n"));
     let work = saved.map_or(&Value::Null, |s| &s["workshop"]);
     let list = |key: &str| work[key].as_array().into_iter().flatten();
     if work["study"].is_array() {
-        out.push_str("## What the workshop knew\n\nA model recalled this without looking it up. Check anything the design depends on.\n\n");
+        out.push_str("## What the workshop knew\n\nWorkshop observations are unverified. Check anything the design depends on.\n\n");
     }
     for row in list("study") {
         out.push_str(&format!("### {}\n\n", line(&row["concept"])));
@@ -156,11 +163,8 @@ fn research(card: &Card, saved: Option<&Value>) -> String {
             line(&doubt["doubt"])
         ));
     }
-    out.push_str(&format!(
-        "## Official sources\n\n{}\n\n## First experiment\n\n{}\n",
-        card.built(saved).route.sources.join("\n\n"),
-        card.test
-    ));
+    let first = crate::handoff::experiment(card, saved);
+    out.push_str(&format!("## First experiment\n\n{first}\n"));
     out
 }
 fn line(value: &Value) -> &str {
@@ -247,7 +251,8 @@ mod tests {
         assert_eq!(slug("Good Boy: Tax & Dogs!"), "good-boy-tax-dogs");
         assert_eq!(slug("..\\.."), "new-idea");
         let card = crate::Deck::new(Default::default(), 9).unwrap().at(0);
-        let saved = json!({"model":"small","asked":"dogs","notes":{"name":"Good Boy"},
+        let saved = json!({"model":"small","asked":"dogs","notes":{"name":"Good Boy","next":"Try two scents."},
+            "sources":[{"kind":"comparison","url":"https://example.invalid/scents","excerpt":"PRIVATE"}],
             "text":"Good Boy · It sniffs.\n\nWhat's in it · Nose: Finds paper.\nTail: Wags.",
             "workshop":{"study":[{"concept":"dogs","how_it_works":"They sniff."}],
                 "pitches":[{"title":"Good Boy","idea":"Sniffs."}],"verdict":{"doubts":[]}}});
@@ -274,7 +279,16 @@ mod tests {
         write_files(&dir, &card, Some(&saved), None).unwrap();
         assert!(!dir.join(".git").exists());
         assert!(dir.join("HANDOFF.md").exists());
+        let copy = crate::handoff::handoff(&card, Some(&saved), false);
+        let research_path = dir.join("RESEARCH.md");
+        let before = fs::read_to_string(&research_path).unwrap();
+        for text in [&before, &copy] {
+            assert!(text.contains("Saved notes (comparison) <https://example.invalid/scents>"));
+            assert!(text.contains("Try two scents."));
+            assert!(!text.contains("PRIVATE") && !text.contains(&card.title));
+        }
         assert!(write_files(&dir, &card, None, None).is_err());
+        assert_eq!(fs::read_to_string(research_path).unwrap(), before);
         fs::remove_dir_all(dir).unwrap();
         let notes = research(&card, Some(&saved));
         assert!(notes.contains("### dogs\n\nHow it works. They sniff."));
