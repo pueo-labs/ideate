@@ -41,6 +41,31 @@ impl Feedback {
     }
 }
 
+/// Local answers are independent. In particular, silence is not "Not tried".
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
+pub enum Outcome {
+    #[default]
+    All,
+    ToTry,
+    Interested,
+    Laughed,
+    Untried,
+    Stalled,
+    Worked,
+}
+
+impl Outcome {
+    pub const OPTIONS: [(Self, &'static str, &'static str); 7] = [
+        (Self::All, "all", "All outcomes"),
+        (Self::ToTry, "to-try", "Still want to try"),
+        (Self::Interested, "interested", "Still interested"),
+        (Self::Laughed, "laughed", "Made me laugh"),
+        (Self::Untried, "untried", "Not tried"),
+        (Self::Stalled, "stalled", "Got stuck"),
+        (Self::Worked, "worked", "Working prototype"),
+    ];
+}
+
 /// Counts only. No titles, free text, identifiers or file paths.
 #[derive(Default, Serialize, Debug)]
 pub struct Counts {
@@ -88,8 +113,9 @@ impl Later {
     ) -> Result<(), String> {
         let liked: BTreeSet<_> = liked.collect();
         let before = self.likes.len();
-        self.likes
-            .retain(|id, like| like.still.is_some() || liked.contains(id.as_str()));
+        self.likes.retain(|id, like| {
+            like.still.is_some() || !like.feedback.empty() || liked.contains(id.as_str())
+        });
         let mut changed = self.likes.len() != before;
         for id in liked {
             self.likes.entry(id.to_owned()).or_insert_with(|| {
@@ -114,9 +140,15 @@ impl Later {
     }
     pub fn answer(&mut self, id: &str, still: bool, finished: bool) -> Result<(), String> {
         let like = self.likes.get_mut(id).ok_or("Missing idea")?;
+        let old = (like.still, like.finished);
         like.still = Some(still);
         like.finished = finished;
-        self.store()
+        if let Err(e) = self.store() {
+            let like = self.likes.get_mut(id).unwrap();
+            (like.still, like.finished) = old;
+            return Err(e);
+        }
+        Ok(())
     }
     pub fn feedback(&self, id: &str) -> Feedback {
         self.likes.get(id).map(|l| l.feedback).unwrap_or_default()
@@ -130,6 +162,24 @@ impl Later {
             return Err(e);
         }
         Ok(())
+    }
+
+    /// Apply only to current Collection cards, just like the aggregate report.
+    pub fn matches(&self, id: &str, outcome: Outcome) -> bool {
+        let Some(like) = self.likes.get(id) else {
+            return outcome == Outcome::All;
+        };
+        let interested = like.still == Some(true);
+        let prototype = like.feedback.prototype;
+        match outcome {
+            Outcome::All => true,
+            Outcome::ToTry => interested && prototype == Some(Prototype::Untried),
+            Outcome::Interested => interested,
+            Outcome::Laughed => like.feedback.funny == Some(true),
+            Outcome::Untried => prototype == Some(Prototype::Untried),
+            Outcome::Stalled => prototype == Some(Prototype::Stalled),
+            Outcome::Worked => prototype == Some(Prototype::Worked),
+        }
     }
 
     pub fn report(&self, cards: &[crate::Card]) -> BTreeMap<String, Counts> {
@@ -229,6 +279,17 @@ mod tests {
         assert_eq!(report["twisted"].humor_answers, 50);
         assert_eq!(report["twisted"].laughed, 0);
         assert_eq!(report["wild"].laughed, 50);
+    }
+
+    #[test]
+    fn failed_intent_save_keeps_the_question_due() {
+        let mut log = Later::default();
+        log.note(["one"].into_iter(), 0).unwrap();
+        // A file cannot serve as the settings directory.
+        log.path = Some(std::env::current_exe().unwrap().join("later.json"));
+        assert!(log.answer("one", true, true).is_err());
+        assert!(!log.matches("one", Outcome::Interested));
+        assert_eq!(log.due(["one"].into_iter(), WAIT), Some("one"));
     }
 
     #[test]

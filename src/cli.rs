@@ -18,7 +18,7 @@ team lists the characters and who is on your team. --pick a,b,c,d, --pick \"game
 character --name NAME --from ID --path NEW.json starts one of your own. --check FILE [--output NEW.png] looks it over, --add FILE moves it in
 assist --asking \"YOUR IDEA\" workshops your own idea    talk --idea CARD.json --notes RESULT.json --say TEXT asks for a change
 annotate --idea CARD.json --notes NOTES.json --author NAME adds checked notes to a card
-feedback --format json | collection --format markdown | export --path NEW.json | import --path LIKES.json\nreview opens an interactive local session";
+feedback --format json | collection [--outcome all|to-try|interested|laughed|untried|stalled|worked] --format markdown | export --path NEW.json | import --path LIKES.json\nreview opens an interactive local session";
 /// The same JSON in plain ASCII. Windows PowerShell reads what a program prints with an old code
 /// page and turns "×" into "├ù", after which a saved card no longer matches its receipt. Text
 /// that is not JSON comes back as it was.
@@ -299,6 +299,7 @@ pub fn dispatch(args: &[String]) -> Result<String, String> {
             "say" => cmd == "talk",
             "research" => cmd == "assist" && opts[key] == "docs",
             "view" => cmd == "pitch",
+            "outcome" => cmd == "collection",
             "notes" => matches!(
                 cmd,
                 "pitch" | "preview" | "annotate" | "talk" | "init" | "brief" | "handoff"
@@ -363,7 +364,17 @@ pub fn dispatch(args: &[String]) -> Result<String, String> {
         return json(&crate::later::Later::open(&home).report(&session.saved));
     }
     if cmd == "collection" {
-        return render(&Session::open()?.saved, fmt);
+        let home = crate::home()?;
+        let mut cards = Session::load(&home)?.saved;
+        if let Some(key) = opts.get("outcome") {
+            let (outcome, _, _) = crate::later::Outcome::OPTIONS
+                .into_iter()
+                .find(|(_, k, _)| k == key)
+                .ok_or("Unknown collection outcome. See ideate help.")?;
+            let log = crate::later::Later::open(&home);
+            cards.retain(|c| log.matches(&c.id, outcome));
+        }
+        return render(&cards, fmt);
     }
     if cmd == "models" {
         #[cfg(feature = "local-ai")]

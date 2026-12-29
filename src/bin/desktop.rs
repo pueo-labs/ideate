@@ -1558,6 +1558,7 @@ struct Desktop {
     draft: Option<Filter>,
     query: String,
     shiny_only: bool,
+    outcome: later::Outcome,
     notice: String,
     custom: Option<Palette>,
     logo: Option<egui::TextureHandle>,
@@ -1618,6 +1619,7 @@ impl Desktop {
             draft: None,
             query: String::new(),
             shiny_only: false,
+            outcome: later::Outcome::All,
             notice: String::new(),
             custom: None,
             logo: None,
@@ -2951,7 +2953,9 @@ impl Desktop {
                         batch.remember(None);
                     }
                     self.shiny_only = false;
+                    self.outcome = later::Outcome::All;
                     self.query.clear();
+                    self.start_clocks();
                     format!(
                         "Added {count}. Your collection now has {} likes.",
                         self.session.saved.len()
@@ -3035,16 +3039,39 @@ impl Desktop {
             )
             .labelled_by(label.id);
             ui.checkbox(&mut self.shiny_only, "Shiny only");
+            let options = later::Outcome::OPTIONS;
+            let label = options
+                .iter()
+                .find(|(o, _, _)| *o == self.outcome)
+                .unwrap()
+                .2;
+            egui::ComboBox::from_id_salt("outcomes")
+                .selected_text(label)
+                .show_ui(ui, |ui| {
+                    for (choice, _, name) in options {
+                        ui.selectable_value(&mut self.outcome, choice, name);
+                    }
+                });
             if ui.button("Clear").clicked() {
+                self.outcome = later::Outcome::All;
                 self.query.clear();
                 self.shiny_only = false;
             }
         });
         self.strays(ui);
-        self.second_look(ui);
+        if self.outcome == later::Outcome::All {
+            self.second_look(ui);
+        } else if self.outcome == later::Outcome::ToTry {
+            ui.weak(
+                "You chose Still want it after two days and marked Not tried in How did it go?",
+            );
+        }
         let query = self.query.trim().to_lowercase();
         let mut found = false;
         for (index, card) in self.session.saved.iter().enumerate() {
+            if !self.later.matches(&card.id, self.outcome) {
+                continue;
+            }
             let named = self
                 .shelf
                 .get(&card.id)
@@ -3778,6 +3805,11 @@ mod tests {
             report.values().map(|c| c.worked + c.laughed).sum::<usize>(),
             2
         );
+        click(&mut app, "All outcomes");
+        click(&mut app, "Still want to try");
+        assert!(find(&mut app, "No matching ideas").is_some());
+        click(&mut app, "Clear");
+        assert!(app.outcome == later::Outcome::All);
         // Two days go by.
         let file = home.join("later.json");
         let mut log: serde_json::Value =
@@ -3794,6 +3826,30 @@ mod tests {
         assert!(find(&mut app, "still want to build it").is_none());
         assert_eq!(app.session.saved.len(), 2);
         assert_eq!(app.later.faded().len(), 1);
+        let chosen = app
+            .session
+            .saved
+            .iter()
+            .find(|c| app.later.matches(&c.id, later::Outcome::Interested))
+            .unwrap();
+        let id = chosen.id.clone();
+        app.later
+            .record(
+                &id,
+                later::Feedback {
+                    funny: None,
+                    prototype: Some(later::Prototype::Untried),
+                },
+            )
+            .unwrap();
+        app.later = Later::open(&home);
+        click(&mut app, "All outcomes");
+        click(&mut app, "Still want to try");
+        assert!(app.outcome == later::Outcome::ToTry);
+        assert!(find(&mut app, "No matching ideas").is_none());
+        assert!(find(&mut app, "How did it go?").is_some());
+        click(&mut app, "Clear");
+        assert_eq!(app.session.saved.len(), 2);
         std::fs::remove_dir_all(home).unwrap();
     }
 

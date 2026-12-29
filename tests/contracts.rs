@@ -80,6 +80,112 @@ fn feedback_counts_only_current_likes_without_exposing_their_contents() {
     assert!(log.record("missing", vote).is_err());
 }
 #[test]
+fn undo_after_restart_restores_early_feedback_without_counting_removed_cards() {
+    use ideate::later::{Feedback, Later, Prototype};
+    let root = Sandbox::new("early-feedback");
+    let mut session = Session::load(&root.0).unwrap();
+    let card = Deck::new(
+        Filter {
+            tone: "wild".into(),
+            ..Default::default()
+        },
+        3217,
+    )
+    .unwrap()
+    .at(4);
+    session.keep_card(card.clone()).unwrap();
+    let mut log = Later::open(&root.0);
+    log.note([card.id.as_str()].into_iter(), 100).unwrap();
+    let vote = Feedback {
+        funny: Some(true),
+        prototype: Some(Prototype::Stalled),
+    };
+    log.record(&card.id, vote).unwrap();
+    session.remove(0).unwrap();
+    let mut reopened = Session::load(&root.0).unwrap();
+    let mut log = Later::open(&root.0);
+    log.note(reopened.saved.iter().map(|c| c.id.as_str()), 200)
+        .unwrap();
+    assert!(log.report(&reopened.saved).is_empty());
+    reopened.undo().unwrap();
+    let log = Later::open(&root.0);
+    assert_eq!(log.feedback(&card.id), vote);
+    assert_eq!(
+        log.due([card.id.as_str()].into_iter(), 100 + ideate::later::WAIT),
+        Some(card.id.as_str())
+    );
+}
+
+#[test]
+fn collection_shortlist_uses_only_explicit_answers_and_preserves_order() {
+    use ideate::later::{Feedback, Later, Prototype::*};
+    let root = Sandbox::new("shortlist");
+    let mut session = Session::load(&root.0).unwrap();
+    let deck = Deck::new(Default::default(), 4571).unwrap();
+    for i in (0..7).rev() {
+        session.keep_card(deck.at(i)).unwrap();
+    }
+    let cards = &session.saved;
+    let mut log = Later::open(&root.0);
+    log.note(cards[..6].iter().map(|c| c.id.as_str()), 100)
+        .unwrap();
+    for (i, funny, prototype, still) in [
+        (0, Some(true), Some(Untried), Some(true)),
+        (1, None, Some(Worked), Some(true)),
+        (2, Some(false), Some(Untried), Some(false)),
+        (3, Some(true), Some(Stalled), None),
+        (4, None, None, Some(true)),
+        (5, Some(false), Some(Untried), Some(true)),
+    ] {
+        let id = &cards[i].id;
+        log.record(id, Feedback { funny, prototype }).unwrap();
+        if let Some(yes) = still {
+            log.answer(id, yes, false).unwrap();
+        }
+    }
+    let run = |key: &str| {
+        Command::new(env!("CARGO_BIN_EXE_ideate"))
+            .args(["collection", "--outcome", key, "--format", "json"])
+            .env("IDEATE_HOME", &root.0)
+            .output()
+            .unwrap()
+    };
+    let bytes = || ["collection.json", "later.json"].map(|f| fs::read(root.0.join(f)).unwrap());
+    let before = bytes();
+    for (key, expected) in [
+        ("to-try", vec![0, 5]),
+        ("interested", vec![0, 1, 4, 5]),
+        ("laughed", vec![0, 3]),
+        ("untried", vec![0, 2, 5]),
+        ("stalled", vec![3]),
+        ("worked", vec![1]),
+        ("all", (0..7).collect()),
+    ] {
+        let out = run(key);
+        assert!(
+            out.status.success(),
+            "{key}: {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        let rows: Vec<Card> = serde_json::from_slice(&out.stdout).unwrap();
+        assert_eq!(
+            rows,
+            expected
+                .into_iter()
+                .map(|i: usize| cards[i].clone())
+                .collect::<Vec<_>>(),
+            "{key}"
+        );
+    }
+    let bad = run("unknown");
+    assert!(!bad.status.success() && bad.stdout.is_empty());
+    assert_eq!(before, bytes());
+    log.record(&cards[0].id, Feedback::default()).unwrap();
+    let rows: Vec<Card> = serde_json::from_slice(&run("to-try").stdout).unwrap();
+    assert_eq!(rows, std::slice::from_ref(&cards[5]));
+}
+
+#[test]
 fn cold_cli_reports_compiled_capabilities_without_a_profile() {
     let dir = Sandbox::new("cold");
     let home = dir.0.join("absent");
