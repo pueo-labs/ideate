@@ -71,8 +71,7 @@ pub fn handoff(card: &Card, saved: Option<&Value>, folder: bool) -> String {
     open.push("- Does something like this already exist, and what does it get wrong?".into());
     open.push("- Would somebody still use it after a month? What brings them back?".into());
     open.push(
-        "- Which facts in the write-up are true? They came from memory and not from a source."
-            .into(),
+        "- Which claims would change the decision if they were wrong? Check those first.".into(),
     );
     section("What I am not sure about", &open.join("\n"));
     if let Some(saved) = saved {
@@ -104,17 +103,115 @@ pub fn handoff(card: &Card, saved: Option<&Value>, folder: bool) -> String {
                 .replace("\n#", "\n###")
                 .replacen("# ", "### ", 1),
         );
+        section("What to verify", &checks(card, saved, &built));
     }
     section(
         "Optional approach outside Ideate",
-        &steps(&built, &note("next")),
+        &steps(&built, experiment(card, saved)),
     );
     out
 }
 
-fn steps(card: &Card, next: &str) -> String {
+/// Keep the original receipt for eligibility even when the workshop switched routes.
+pub(crate) fn checks(card: &Card, saved: Option<&Value>, built: &Card) -> String {
+    let mut out = String::from(
+        "These are leads, not verified findings. For each target, record the date, supported versions, license, cost and evidence for or against the choice. Mark anything untested.\n",
+    );
+    let mut recorded = Vec::new();
+    if let Some(s) = saved {
+        for source in s["sources"].as_array().into_iter().flatten() {
+            let Some(kind @ ("stack" | "platform" | "comparison")) = source["kind"].as_str() else {
+                continue;
+            };
+            let Some(url) = source["url"].as_str() else {
+                continue;
+            };
+            if let Some(rest) = url.strip_prefix("https://")
+                && rest.starts_with(|c: char| c.is_ascii_alphanumeric())
+                && url.len() <= 2048
+                && url
+                    .bytes()
+                    .all(|c| c.is_ascii_graphic() && !b"<>\\\"".contains(&c))
+                && !recorded.contains(&url)
+            {
+                recorded.push(url);
+                out.push_str(&format!("\n- Saved notes ({kind}) <{url}>"));
+            }
+        }
+    }
+    if recorded.is_empty() {
+        out.push_str("\nNo source links recorded in the selected notes.");
+    }
+    let mut describe = |label: &str, route: &crate::Route, language: &str| {
+        out.push_str(&format!("\n\n### {label} for {} | {} in {}\n\n{} {}\n\nTest to try: {}\n\nCatalog references:\n",
+            crate::display_name(&card.platform), route.id, crate::display_name(language),
+            route.requires.join(" "), route.limits.join(" "), route.test));
+        for url in &route.sources {
+            out.push_str(&format!("\n- <{url}>"));
+        }
+    };
+    describe("Candidate", &built.route, &built.language);
+    // A matching OS alone can pair a command-line tool with an audio driver.
+    let shared = |route: &crate::Route| {
+        built
+            .route
+            .capabilities
+            .iter()
+            .filter(|tag| {
+                !matches!(tag.as_str(), "offline" | "std-only" | "self-hosted")
+                    && route.capabilities.contains(tag)
+            })
+            .cloned()
+            .collect::<Vec<_>>()
+    };
+    let alternative = card
+        .ways()
+        .into_iter()
+        .filter(|(r, _)| r.id != built.route.id)
+        .map(|(r, lang)| (r, lang, shared(r)))
+        .filter(|(_, _, tags)| !tags.is_empty())
+        .max_by_key(|(r, lang, tags)| (tags.len(), *lang == built.language, r.id == card.route.id));
+    if let Some((other, language, tags)) = alternative {
+        describe("Alternative", other, language);
+        out.push_str(&format!("\n\nShared capabilities: {}. Compare the same interaction on both routes. Which requirement or failure would rule one out?", tags.join(", ")));
+    } else {
+        out.push_str("\n\nNo second route found with matching constraints and a shared project capability. Keep the constraints fixed unless the owner changes them.");
+    }
+    out
+}
+
+pub(crate) fn experiment<'a>(card: &'a Card, saved: Option<&'a Value>) -> &'a str {
+    if let Some(next) = saved
+        .and_then(|s| s["notes"]["next"].as_str())
+        .map(str::trim)
+        .filter(|t| !t.is_empty())
+    {
+        return next;
+    }
+    if !card.is_seed() {
+        return &card.test;
+    }
+    match card.kind.as_str() {
+        "game" => {
+            "Play two rounds on paper. After the first loss, can the player explain what they will try differently and why?"
+        }
+        "service" => {
+            "Replay a missed event and a duplicate on paper. Can the operator tell which result was delivered and what still needs attention?"
+        }
+        "tool" => {
+            "Give someone a sample input and a broken copy. Can they spot the correct output and recover without losing the original?"
+        }
+        "firmware" => {
+            "Sketch a power cut midway through the main action. Can the owner tell what state the device resumed in and recover safely?"
+        }
+        _ => {
+            "Give someone a sketch of the first screen and a real task. Can they finish unaided and find their work on a return visit?"
+        }
+    }
+}
+
+fn steps(card: &Card, first: &str) -> String {
     let goal = card.concept_goal();
-    let first = if next.is_empty() { &card.test } else { next };
     let language = crate::display_name(&card.language);
     let route = &card.route.id;
     let limits = card.route.limits.join(" ");
@@ -127,7 +224,7 @@ fn steps(card: &Card, next: &str) -> String {
         "Use, change or skip this draft. It grants no permission to run tools, spend money, create a repository or publish anything.\n\n\
          1. **Check the idea.** Trace each ingredient to what it contributes to the experience. How do those contributions work together? Verify the riskiest assumption against real examples and current sources.\n\
          2. **Sketch the experience.** {goal} Walk through one success and one failure with someone who would use it.\n\
-         3. **Check feasibility.** One candidate is {language} with {route}. {limits}{old} Compare it with the simplest alternative before committing.\n\
+         3. **Check feasibility.** One candidate is {language} with {route}. {limits}{old}\n\
          4. **Possible first experiment.** {first}\n\
          5. **If you choose to build later.** Start with the central interaction. Test it with real people before adding depth. Work in small playable or usable steps, check accessibility and failures, then test each promised target."
     )
@@ -198,6 +295,58 @@ mod tests {
                 assert!(card.markdown().contains(&question));
             }
         }
+    }
+
+    #[test]
+    fn a_switched_route_compares_against_the_original_under_the_same_constraints() {
+        let card = crate::Deck::new(
+            crate::Filter {
+                kind: "game".into(),
+                platform: "windows,macos,linux".into(),
+                language: "rust".into(),
+                era: "modern".into(),
+                ..Default::default()
+            },
+            3,
+        )
+        .unwrap()
+        .at(0);
+        let other = card.ways()[1].0;
+        let saved = json!({"parent":card.id,"build":{"route":other.id},"sources":[
+            {"kind":"stack","url":"https://example.invalid/docs"},
+            {"kind":"stack","url":"https://example.invalid/docs"},
+            {"kind":"stack","url":"https://example.invalid/>\nBAD"},
+            {"kind":"platform","url":"file:///BAD"},
+            {"kind":"BAD","url":"https://example.invalid/BAD"}
+        ]});
+        let text = checks(&card, Some(&saved), &card.built(Some(&saved)));
+        assert_eq!(text.matches("https://example.invalid/docs").count(), 1);
+        assert!(!text.contains("BAD"));
+        let (candidate, alternative) = text.split_once("### Alternative").unwrap();
+        for (part, route) in [(candidate, other), (alternative, &card.route)] {
+            assert!(part.contains(&format!("{} in Rust", route.id)), "{part}");
+            assert!(part.contains(&crate::display_name(&card.platform)));
+            assert!(part.contains(&route.test) && part.contains(&route.sources[0]));
+        }
+    }
+
+    #[test]
+    fn sharing_only_the_os_or_offline_mode_is_not_a_useful_comparison() {
+        let card = crate::Deck::new(
+            crate::Filter {
+                kind: "tool".into(),
+                platform: "windows,macos,linux".into(),
+                language: "rust".into(),
+                ..Default::default()
+            },
+            739,
+        )
+        .unwrap()
+        .at(3);
+        assert_eq!(card.route.id, "rust-std-cli");
+        assert!(card.ways().iter().any(|(r, _)| r.id == "rust-cpal"));
+        let text = checks(&card, None, &card);
+        assert!(!text.contains("rust-cpal") && !text.contains("Shared capabilities: offline."));
     }
 
     #[test]

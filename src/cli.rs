@@ -775,6 +775,9 @@ fn single(
     path: &str,
     saved: Option<&serde_json::Value>,
 ) -> Result<String, String> {
+    if saved.is_some_and(|v| v["parent"].as_str() != Some(&card.id)) {
+        return Err("These notes belong to another card or lack its ID".into());
+    }
     if cmd == "init" {
         if path.is_empty() {
             return Err("Supply --path NEW_DIR".into());

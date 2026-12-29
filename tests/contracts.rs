@@ -320,6 +320,43 @@ fn a_cold_mcp_session_recovers_and_hands_off_one_selected_card() {
     let note = String::from_utf8(out.stdout).unwrap();
     assert!(note.contains(selected["title"].as_str().unwrap()));
     assert!(!note.contains(deck[0]["title"].as_str().unwrap()));
+    assert!(note.contains("No second route") && note.contains("two rounds on paper"));
+    assert!(note.contains(receipt["route"]["test"].as_str().unwrap()));
+    let run = |cmd: &str| {
+        cli()
+            .args([cmd, "--idea", "chosen.json", "--notes", "notes.json"])
+            .output()
+            .unwrap()
+    };
+    let path = root.0.join("notes.json");
+    for parent in [deck[0]["id"].clone(), Value::Null] {
+        fs::write(
+            &path,
+            json!({"parent":parent,"text":"WRONG CARD"}).to_string(),
+        )
+        .unwrap();
+        for cmd in ["brief", "handoff"] {
+            let rejected = run(cmd);
+            assert!(!rejected.status.success() && rejected.stdout.is_empty());
+            assert!(String::from_utf8_lossy(&rejected.stderr).contains("another card"));
+        }
+    }
+    fs::write(
+        &path,
+        json!({"parent":receipt["id"],"text":"Fictional club notes.",
+        "sources":[{"kind":"platform","url":"https://example.invalid/club"}]})
+        .to_string(),
+    )
+    .unwrap();
+    let reopened = run("handoff");
+    assert!(reopened.status.success());
+    let text = String::from_utf8(reopened.stdout).unwrap();
+    assert!(text.contains("Saved notes (platform) <https://example.invalid/club>"));
+    assert!(text.contains("Fictional club notes.") && !text.contains("WRONG CARD"));
+    assert_eq!(
+        fs::read_to_string(root.0.join("chosen.json")).unwrap(),
+        receipt.to_string()
+    );
     assert!(!profile.exists());
 }
 
