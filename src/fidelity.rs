@@ -593,13 +593,54 @@ pub fn annotate(
     }
 }
 
-/// Everything there is about a card, for pasting somewhere else. Finished ideas come first and
-/// the card they grew out of follows. A card nobody worked on is only itself.
+pub(crate) fn check_parent(card: &Card, saved: &Value) -> Result<(), String> {
+    if saved["parent"].as_str() != Some(&card.id) {
+        return Err("These notes belong to another card or lack its ID".into());
+    }
+    Ok(())
+}
+
+/// Initial write-ups append numbered URLs to the prose. Revisions retain only
+/// the structured list. Replace exactly that generated footer in either view.
+pub(crate) fn saved_references(s: &Value) -> (&str, String) {
+    let text = s["text"].as_str().unwrap_or_default().trim();
+    let mut footer = String::new();
+    let mut recorded = Vec::new();
+    let mut out = String::new();
+    for (i, source) in s["sources"].as_array().into_iter().flatten().enumerate() {
+        let Some(kind @ ("stack" | "platform" | "comparison")) = source["kind"].as_str() else {
+            continue;
+        };
+        let Some(url) = source["url"].as_str() else {
+            continue;
+        };
+        if let Some(rest) = url.strip_prefix("https://")
+            && rest.starts_with(|c: char| c.is_ascii_alphanumeric())
+            && url.len() <= 2048
+            && url
+                .bytes()
+                .all(|c| c.is_ascii_graphic() && !b"<>\\\"".contains(&c))
+        {
+            let n = i + 1;
+            footer.push_str(&format!("\n[{n}] {url}"));
+            if !recorded.contains(&url) {
+                recorded.push(url);
+                out.push_str(&format!("\n- [{n}] Saved notes ({kind}) <{url}>"));
+            }
+        }
+    }
+    (text.strip_suffix(&footer).unwrap_or(text).trim_end(), out)
+}
+
+/// Finished ideas come first and the card they grew out of follows. A card nobody worked on is only itself.
 pub fn brief(card: &Card, saved: Option<&Value>) -> String {
     let card = &card.built(saved);
     let mut own = card.markdown();
     let Some(saved) = saved else { return own };
-    let text = saved["text"].as_str().unwrap_or_default().trim();
+    let (text, links) = saved_references(saved);
+    if !links.is_empty() {
+        own.push_str(&format!("\n## Saved references\n\nThese links may predate revisions. Check each claim against the source.\n{links}\n"));
+    }
     if text.is_empty() {
         return own;
     }

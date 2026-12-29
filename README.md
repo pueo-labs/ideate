@@ -147,6 +147,8 @@ Open **Settings > Agent**, connect a llama.cpp model, pause automatic ideas and 
 
 ## Take an idea with you
 
+Reopen a revised brief with `ideate brief --idea CARD.json --notes RESULT.json`. If you only have the seed and index, use `ideate brief --seed N --index N --notes RESULT.json` with the original filters. Both return the same Markdown when the card ID matches. A saved link may predate the latest revision. Check the claim again before relying on it. JSON output remains the original card receipt.
+
 Use `ideate handoff --idea CARD.json --notes RESULT.json` for the same Markdown from the terminal. Omit `--notes` to start from a raw card. The result must belong to that card. The handoff suggests a first experiment and compares one other route when the filters and a shared capability allow it. Saved source links and catalog references are leads to check. Exporting fetches nothing and verifies no claims.
 
 **Share > Export idea** saves the write-up, research, original card, optional picture and Markdown handoff in a new folder. You decide whether to share it or use any of the suggestions. Only the separate CLI command below also initializes a local Git repository for the notes.

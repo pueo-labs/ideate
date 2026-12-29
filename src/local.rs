@@ -1876,6 +1876,7 @@ pub fn switch(
     pick: usize,
     progress: impl Fn(&'static str),
 ) -> Result<String, String> {
+    fidelity::check_parent(card, saved)?;
     let work = &saved["workshop"];
     let pitches = work["pitches"].as_array().cloned().unwrap_or_default();
     if !card.is_seed()
@@ -2716,6 +2717,12 @@ fn reverted_feedback_stays_out_of_the_next_prompt() {
     assert_eq!(chat.len(), 12);
 }
 
+pub(crate) fn revision_notes(card: &Card, saved: &Value) -> Result<fidelity::Notes, String> {
+    fidelity::check_parent(card, saved)?;
+    serde_json::from_value(saved["notes"].clone())
+        .map_err(|_| "These notes were not written by the workshop, so nobody can answer.".into())
+}
+
 /// Talk to whoever pitched the idea. They answer, and change it if that is what was asked.
 /// Takes what [`refine`] returned and gives back the same with the change made.
 pub fn talk(
@@ -2731,8 +2738,7 @@ pub fn talk(
     if message.is_empty() || message.len() > ASK_LIMIT {
         return Err("Say it in a few sentences".into());
     }
-    let old: fidelity::Notes = serde_json::from_value(saved["notes"].clone())
-        .map_err(|_| "These notes were not written by the workshop, so nobody can answer.")?;
+    let old = revision_notes(card, saved)?;
     let pick = team::winner(saved);
     let [_, name, manner] = team::pitcher(saved, pick);
     let chat = saved["chat"].as_array().cloned().unwrap_or_default();
@@ -4719,6 +4725,20 @@ mod tests {
         assert!(next["before"].is_null());
         assert!(talk(&c, warm(1), &answer, " ", |_| {}).is_err());
         assert!(talk(&c, warm(1), &json!({"text":"An agent"}), "Hi", |_| {}).is_err());
+
+        let mut unrelated = answer.clone();
+        unrelated["parent"] = json!("other-card");
+        let unexpected = |_: &'static str| panic!("unrelated workshop started");
+        assert!(
+            talk(&c, warm(1), &unrelated, "Earlier", unexpected)
+                .unwrap_err()
+                .contains("another card")
+        );
+        assert!(
+            switch(&c, warm(1), &unrelated, 0, unexpected)
+                .unwrap_err()
+                .contains("another card")
+        );
 
         // Build one that lost instead, without researching it again.
         let port = fixture(

@@ -361,6 +361,87 @@ fn a_cold_mcp_session_recovers_and_hands_off_one_selected_card() {
 }
 
 #[test]
+fn revised_brief_reopens_by_receipt_or_seed_without_losing_references() {
+    use serde_json::json;
+    let root = Sandbox::new("revised");
+    let card = Deck::new(Filter::default(), 903).unwrap().at(2);
+    fs::write(root.0.join("card.json"), serde_json::to_vec(&card).unwrap()).unwrap();
+    let path = root.0.join("revision.json");
+    let run = |cmd: &str, args: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_ideate"))
+            .current_dir(&root.0)
+            .env("IDEATE_HOME", root.0.join("empty"))
+            .args([cmd, "--notes", "revision.json"])
+            .args(args)
+            .output()
+            .unwrap()
+    };
+    let file = ["--idea", "card.json"];
+    let seed = ["--seed", "903", "--index", "2"];
+    let mut saved = json!({"parent":"other","text":"Revised field guide.",
+        "notes":{"name":"Dawn","moment":"Chart a route.","scene":"Map","next":"Check","risk":"Rain","example":"Bus"},
+        "sources":[{"kind":"comparison","url":"https://example.invalid/route","excerpt":"PRIVATE"}],
+        "before":{"text":"OLD DRAFT"}});
+    for bad in ["{".to_owned(), saved.to_string()] {
+        fs::write(&path, &bad).unwrap();
+        for args in [&file[..], &seed[..]] {
+            let out = run("brief", args);
+            assert!(!out.status.success() && out.stdout.is_empty());
+        }
+        assert_eq!(fs::read_to_string(&path).unwrap(), bad);
+    }
+    #[cfg(feature = "local-ai")]
+    {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        listener.set_nonblocking(true).unwrap();
+        let port = listener.local_addr().unwrap().port().to_string();
+        for (cmd, option, value) in [
+            ("talk", "--say", "Earlier"),
+            ("preview", "--output", "new.png"),
+        ] {
+            let out = run(
+                cmd,
+                &["--idea", "card.json", option, value, "--port", &port],
+            );
+            assert!(!out.status.success() && out.stdout.is_empty());
+            assert!(String::from_utf8_lossy(&out.stderr).contains("another card"));
+        }
+        fs::write(&path, json!({"parent":card.id,"notes":{}}).to_string()).unwrap();
+        let out = run(
+            "talk",
+            &["--idea", "card.json", "--say", "Earlier", "--port", &port],
+        );
+        assert!(!out.status.success() && String::from_utf8_lossy(&out.stderr).contains("workshop"));
+        assert_eq!(
+            listener.accept().unwrap_err().kind(),
+            std::io::ErrorKind::WouldBlock
+        );
+        assert!(!root.0.join("new.png").exists());
+    }
+    saved["parent"] = json!(card.id);
+    fs::write(&path, saved.to_string()).unwrap();
+    let brief = run("brief", &file);
+    assert!(brief.status.success());
+    assert_eq!(brief.stdout, run("brief", &seed).stdout);
+    assert_eq!(
+        brief.stdout,
+        run("pitch", &["--idea", "card.json", "--view", "details"]).stdout
+    );
+    for output in [brief, run("handoff", &file)] {
+        let text = String::from_utf8(output.stdout).unwrap();
+        assert!(text.contains("Revised field guide.") && text.contains("may predate revisions"));
+        assert_eq!(text.matches("https://example.invalid/route").count(), 1);
+        assert!(!text.contains("OLD DRAFT") && !text.contains("PRIVATE"));
+    }
+    assert_eq!(fs::read_to_string(&path).unwrap(), saved.to_string());
+    let revised = run("brief", &file).stdout;
+    saved["text"] = json!("Revised field guide.\n[1] https://example.invalid/route");
+    fs::write(&path, saved.to_string()).unwrap();
+    assert_eq!(run("brief", &file).stdout, revised);
+    assert!(!root.0.join("empty").exists());
+}
+
+#[test]
 fn catalog_integrity() {
     let mut ids = BTreeSet::new();
     for r in routes() {
