@@ -2,6 +2,8 @@
 
 Choose one appearance from the **Settings** gear. **System** follows the OS with neutral colors. **Light** and **Dark** fix the neutral appearance. A named theme replaces that selection. Paper and Madder & Fawn use light surfaces. Graphite, Indigo & Grenadine, Violet & Ocher, Green glow and Amber use dark surfaces. The three dots show the actual background, ink and accent. Choosing System again clears the named theme. The bulb warms briefly on a roll and celebrates a save unless motion is reduced.
 
+While sorting raw ideas, use Tab to reach Settings and Enter to open it. Escape closes Settings and returns focus to the gear. K and D pause while a menu is open or a text field has focus. Release a held key and press it again to vote.
+
 Three optional themes draw on Sanzo Wada's [1933 to 1934 color studies](https://en.seigensha.com/books/978-4-86152-772-2/). We used [digital approximations of the pairs](https://colors.xiaoxiaodong.ai/en/world/wada) and adjusted surrounding surfaces for legibility. The printed colors vary by edition and medium.
 
 | Theme | Pair | Light accent | Dark accent |

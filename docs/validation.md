@@ -116,7 +116,7 @@ The Windows build passed 68 tests with all features and 34 without default featu
 
 A separate CLI run used 100 cards with two favorites and two exclusions. All passed the card schema. A second import added zero cards. Export reproduced the original array. Tests cover a tampered duplicate at the end of an import, a restart followed by one Undo, and a damaged saved card. The [long-run comparison](research/quality.md) includes both the improvement and the remaining repetition.
 
-The [first-run](screenshots/first-run.png) and [Rolls](screenshots/rolls.png) examples use an isolated Windows screenshot build with a fixed seed. Pointer tests exercise creating a mix, switching preferences, closing setup, voting, theme selection and switching between all three settings tabs. These checks do not measure usability with real participants or screen readers.
+The [first-run](screenshots/first-run.png) and [Rolls](screenshots/rolls.png) examples use an isolated Windows screenshot build with a fixed seed. Pointer tests exercise creating a mix, switching preferences, closing setup, voting, theme selection and switching between the settings tabs. These checks do not measure usability with real participants or screen readers.
 
 ### Defensive review
 
@@ -147,7 +147,11 @@ Version 0.1.1 preserves the 0.1.0 shuffle and reads its original catalog for old
 
 ## Current source checks
 
-Windows local tests include 61 all-feature tests and 29 without default features. The desktop suite checks the rendered writer bounds against the clipping rectangle at five sizes from 420 by 380 to 1280 by 900. It exercises thumb actions, Copy brief, settings, persistent themes, writer loading, idle timing and proposal ownership. [Composition and local inference](research/quality.md) and [retro link checks](research/legacy.md) document separate experiments. The README screenshot comes from the native renderer with a deterministic session, macOS as the idea target and a Windows host.
+The desktop tests run against the same egui drawing and input code as the window. On 2026-12-29 a keyboard regression test opened Settings with Tab and Enter while sorting raw ideas at 480 by 420 logical points with two pixels per point. Before the fix, D and K behind the popup advanced two cards. The test now requires the original card and an empty queue, focus back on the gear after Escape, no vote from a held D and exactly one queued card after a fresh K.
+
+The pointer test chooses Reduce motion and each of Light, Dark and System. For each choice it reloads a disposable collection and preferences into a new desktop and egui context, supplies light and dark system events and compares the collection bytes. These are simulated display and input events. Physical high-DPI displays and spoken output still need separate checks.
+
+The desktop suite checks the rendered writer bounds against the clipping rectangle at five sizes from 420 by 380 to 1280 by 900. It exercises thumb actions, Copy brief, settings, persistent themes, writer loading, idle timing and proposal ownership. [Composition and local inference](research/quality.md) and [retro link checks](research/legacy.md) document separate experiments. The README screenshot comes from the native renderer with a deterministic session, macOS as the idea target and a Windows host.
 
 ## Platform preference check
 
