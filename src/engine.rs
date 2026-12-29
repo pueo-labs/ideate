@@ -1041,7 +1041,7 @@ impl Card {
         let spark = self.spark();
         let goal = self.concept_goal();
         format!(
-            "# {}{}\n\n{}\n\n{} · {} · {} · {}\n\n## Ingredients\n\n{}\n\n{spark}\n\n{goal}\n\n## Workshop\n\nSkip this if there is a write-up below.\n\n1. Research each concept. Find how it really works, what surprises people, and what they love or put up with.\n2. Pitch at least four different {what}s that need every ingredient. Try reversing cause and effect. Show how each ingredient contributes to one experience. One can supply the world, another the rules, another the stakes.\n3. Argue against each pitch. Check what already exists. Keep the one people would use, play or tell friends about, and fix its worst flaw.\n4. Write it up as one complete {what} with a title, who it is for, how it works from start to finish, what the full version holds, why it lasts and the biggest open question. Stop at the concept. Do not implement it.\n\nYou'll know the idea works when: {}\n\n## Before you build\n\n{} in {}. {} {}\n\nPlatform test: {}\n\nSeed {} / index {} / {}\n",
+            "# {}{}\n\n{}\n\n{} · {} · {} · {}\n\n## Ingredients\n\n{}\n\n{spark}\n\n{goal}\n\n## Workshop\n\nSkip this if there is a write-up below.\n\n1. Research each concept. Find how it really works, what surprises people, and what they love or put up with.\n2. Pitch at least four different {what}s that need every ingredient. Try reversing cause and effect. Show how each ingredient contributes to one experience. One can supply the world, another the rules, another the stakes.\n3. Argue against each pitch. Check what already exists. Keep the one people would use, play or tell friends about, and fix its worst flaw.\n4. Write it up as one complete {what} with a title, who it is for, how it works from start to finish, what the full version holds, why it lasts and the biggest open question. Stop at the concept. Do not implement it.\n\nYou'll know the idea works when: {}\n\n## Before you build\n\n{} on {} using {}. This catalog match does not establish a successful build or device test.\n\nRequirements: {}\n\nLimits: {}\n\nPlatform test: {}\n\nSources to recheck:\n\n{}\n\nSeed {} / index {} / {}\n",
             self.title,
             if self.shiny { " [Shiny]" } else { "" },
             self.premise,
@@ -1052,10 +1052,12 @@ impl Card {
             list.join("\n"),
             self.test,
             self.route.id,
+            display_name(&self.platform),
             display_name(&self.language),
             self.route.requires.join(" "),
-            self.route.sources.first().map_or("", String::as_str),
+            self.route.limits.join(" "),
             self.route.test,
+            self.route.sources.join("\n\n"),
             self.seed,
             self.index,
             self.id

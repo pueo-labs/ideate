@@ -134,7 +134,7 @@ fn research(card: &Card, saved: Option<&Value>) -> String {
     {
         out.push_str(&format!("Preserve this interaction: {}\n\n", card.why));
     }
-    let checks = crate::handoff::checks(card, saved, &card.built(saved));
+    let checks = crate::handoff::checks(card, saved, &card.built(saved), true);
     out.push_str(&format!("## What to verify\n\n{checks}\n\n"));
     let work = saved.map_or(&Value::Null, |s| &s["workshop"]);
     let list = |key: &str| work[key].as_array().into_iter().flatten();

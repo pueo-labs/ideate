@@ -2,7 +2,7 @@
 
 [Research index](../research.md) | [How stacks are recommended](catalog.md) | [Retro machines](legacy.md) | [Roadmap](../../ROADMAP.md)
 
-Each card comes with a build route: a language, tools and the platforms they reach. The routes were written from documentation. On 2026-12-25 one tiny program per route was built with the newest releases on one Windows computer. That shows the tools still install, fit together and reach the platform. It says nothing about store approval, speed or a finished game.
+Each card comes with a build route: a language, tools and the platforms they reach. The routes were written from documentation. The first trials on 2026-12-25 used small fixtures on one Windows computer. Each result applies only to the listed version and target. A catalog recommendation alone establishes no build, runtime or store acceptance.
 
 ## Ran
 
@@ -13,6 +13,7 @@ Each card comes with a build route: a language, tools and the platforms they rea
 | `pixijs` 8.24.0, `playcanvas` 2.25.0, `babylonjs` 9.40.0 | Started in Edge without an error. The picture was not looked at. |
 | `ink-web` 2.4.1 | Compiled a story and offered a choice, in Node |
 | `blazor-wasm` .NET 10 | The published page opened in Edge |
+| `go-cli` 1.27.5 | [Windows and Linux under WSL2](#go-cli-stream-checks) passed. The earlier macOS export has no runtime result here. |
 | `go-http` 1.27.5 | Answered a request on Windows. The Linux build was not run. |
 | `pygame` 2.6.1 | Drew into a surface with no window |
 
@@ -20,7 +21,6 @@ Each card comes with a build route: a language, tools and the platforms they rea
 
 | Route | Version | Built for |
 | --- | --- | --- |
-| `go-cli` | 1.27.5 | Windows, macOS, Linux |
 | `avalonia-dotnet` | 12.2.2 | Windows, macOS, Linux |
 | `monogame` | 3.8.6.1 | Windows |
 | `windows-wpf` | .NET 10 | Windows |
@@ -48,6 +48,15 @@ Each card comes with a build route: a language, tools and the platforms they rea
 | `rust-android-ndk` | 0.9.0 | Android. Code checked only, no app was packaged |
 
 Web here means the WebAssembly file was produced. No page was made for it. The chip programs blink a light and have not been put on a board.
+
+## Go CLI stream checks
+
+On 2026-12-29 the [fixture](../../tests/target_budget.rs) used the [Go 1.27.5 toolchain](https://github.com/golang/go/blob/go1.27.5/src/cmd/go/internal/help/helpdoc.go) with cgo disabled, the local compiler and the module proxy off. For the Linux run, set `$env:IDEATE_TEST_WSL="Ubuntu"` in PowerShell using the name of an existing WSL distribution. Without it the Linux check stops at the ELF header. Reproduce on Windows x86_64 with `cargo test --offline --locked --test target_budget go_cli_native -- --ignored --nocapture`.
+
+- Windows amd64 produced a 2,510,848-byte PE executable. The word café followed by a newline returned 5, empty input returned 0, and both exited successfully with empty stderr. Invalid UTF-8 (one byte FF) returned exit code 2, empty stdout and an invalid input diagnostic on stderr.
+- Linux amd64 produced a 2,355,202-byte ELF executable. Ubuntu under WSL2 (Linux 6.18.58.1 x86_64) matched all three Windows outputs, diagnostics and exit codes. A standalone Linux host remains untested.
+
+Sizes describe this fixture and compiler. They are not application size budgets. [Go target requirements](https://go.dev/wiki/MinimumRequirements) and dependencies that use cgo need separate checks.
 
 ## Not tried
 
