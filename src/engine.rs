@@ -780,6 +780,13 @@ impl Card {
         if self.route.legacy() {
             return ways;
         }
+        // Recover the exact pre-composition slot. A seed's public idea ID names
+        // the ingredients, not the slot that qualified it (e.g. Fortran grids).
+        let Ok(deck) = self.deck() else { return ways };
+        let (original, slot) = deck.deal(self.index);
+        if original != *self {
+            return ways;
+        }
         let special = |r: &Route, tag: &str| r.capabilities.iter().any(|c| c == tag);
         // These only make sense for a card that was about them from the start.
         let odd = [
@@ -791,16 +798,19 @@ impl Card {
             "home-screen-widget",
             "console",
         ];
-        for route in routes() {
-            let fits = route.id != self.route.id
+        // The original edition's pool already applied Idea::fits, topic,
+        // family, capability, target and language constraints. Keep the actual
+        // drawn kind and platform set even when the filter was broader.
+        for &(idea, route) in &deck.pool {
+            let fits = idea.id == slot.id
+                && route.id != self.route.id
                 && !route.legacy()
                 && route.kinds.contains(&self.kind)
-                && self.filter.matches(route)
-                && (route.id != "blood-cli"
-                    || (self.catalog == SEEDED_BLOOD.digest
-                        && blood_place(&self.kind, &self.family)))
                 && values(&self.platform).all(|p| route.targets.iter().any(|t| t == p))
                 && !odd.iter().any(|tag| special(route, tag));
+            if !fits {
+                continue;
+            }
             let language = route
                 .languages
                 .iter()
@@ -809,7 +819,7 @@ impl Card {
                     let mut all = route.languages.iter();
                     all.find(|l| allows(&self.filter.language, l))
                 });
-            if let (true, Some(language)) = (fits, language) {
+            if let Some(language) = language {
                 ways.push((route, language));
             }
         }
@@ -818,17 +828,60 @@ impl Card {
     /// The same card with the tools its finished idea was matched with. For showing and
     /// copying only: the receipt is still the card that was dealt.
     pub fn built(&self, saved: Option<&serde_json::Value>) -> Self {
+        self.resolve_build(saved).0
+    }
+
+    /// Keep the original notes intact. A rejected choice must never lend its
+    /// explanation to the fallback stack.
+    pub fn resolve_build(&self, saved: Option<&serde_json::Value>) -> (Self, Option<String>) {
         let mut card = self.clone();
-        let build = saved.map_or(&serde_json::Value::Null, |s| &s["build"]);
+        let Some(build) = saved.and_then(|s| s.get("build")).filter(|b| !b.is_null()) else {
+            return (card, None);
+        };
+        let requested = build["route"].as_str();
         if let Some((route, language)) = self
             .ways()
             .into_iter()
-            .find(|(r, _)| build["route"].as_str() == Some(&r.id))
+            .find(|(r, _)| Some(r.id.as_str()) == requested)
+            && build
+                .get("language")
+                .is_none_or(|v| v.as_str() == Some(language))
         {
             card.language = language.into();
             card.route = route.clone();
+            return (card, None);
         }
-        card
+        let reason = match routes().iter().find(|r| Some(r.id.as_str()) == requested) {
+            None => "is unknown in this catalog".to_string(),
+            Some(r) if !values(&self.platform).all(|p| r.targets.iter().any(|t| t == p)) => {
+                format!("{} does not cover every target in {}", r.id, self.platform)
+            }
+            Some(r)
+                if !r.kinds.contains(&self.kind)
+                    || edition(self.filter.requests_consoles(), &self.catalog).is_some_and(
+                        |(catalog, _)| {
+                            !catalog
+                                .ideas
+                                .iter()
+                                .any(|i| i.family == self.family && i.fits(r))
+                        },
+                    ) =>
+            {
+                format!(
+                    "{} lacks a documented match for this {} {}",
+                    r.id, self.family, self.kind
+                )
+            }
+            Some(r) => format!(
+                "{} cannot be verified with the saved language, constraints and deck edition",
+                r.id
+            ),
+        };
+        let warning = format!(
+            "Saved route {reason}. Showing the original {} route. The saved notes are unchanged.",
+            self.route.id
+        );
+        (card, Some(warning))
     }
 
     /// Whether the card is only a starting point, with the idea itself still to be worked out.
@@ -1435,6 +1488,10 @@ impl Deck {
         Rng(self.key ^ 0x52e5615c892321f3 ^ Rng(index).next()).pick(12000) == 0
     }
     pub fn at(&self, index: u64) -> Card {
+        self.deal(index).0
+    }
+
+    fn deal(&self, index: u64) -> (Card, &'static Idea) {
         let mut rng = Rng(self.key ^ Rng(index / 10).next());
         let mut tones = [
             "grounded", "grounded", "grounded", "twisted", "twisted", "twisted", "twisted",
@@ -1716,11 +1773,11 @@ impl Deck {
                 let extra = f.start == "constraint"
                     || face(self.seed, index, f.die == "d20") > if f.die == "d20" { 12 } else { 5 };
                 schedule.compose(&mut card, f, visit, extra);
-                return card;
+                return (card, i);
             }
             if let Some(schedule) = &self.mash {
                 schedule.compose(&mut card, f, visit, start, extra);
-                return card;
+                return (card, i);
             }
             if let Some(schedule) = &self.weave {
                 schedule.compose(&mut card, visit, start, extra);
@@ -1743,7 +1800,7 @@ impl Deck {
                 };
                 card.product = EXPERIENCES[&key].clone();
             }
-            return card;
+            return (card, i);
         }
         unreachable!()
     }
@@ -2005,6 +2062,7 @@ mod tests {
     fn a_finished_idea_can_trade_its_tools_within_the_filter() {
         let deal = |language: &str, stack: &str| {
             let filter = Filter {
+                family: "grid".into(),
                 kind: "game".into(),
                 platform: "windows,macos,linux".into(),
                 language: language.into(),
