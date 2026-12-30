@@ -1,0 +1,39 @@
+[
+  {
+    "id": "blood-cli",
+    "kinds": [
+      "tool",
+      "game"
+    ],
+    "languages": [
+      "blood"
+    ],
+    "targets": [
+      "linux",
+      "macos",
+      "windows"
+    ],
+    "capabilities": [
+      "cli",
+      "turn-based",
+      "experimental"
+    ],
+    "requires": [
+      "Blood v0.0.27 (pre-alpha, compiler/library version must be pinned) and a text terminal.",
+      "macOS 15+ Apple Silicon with Xcode Command Line Tools; Linux x86-64 or arm64 with glibc 2.27+ and Clang 16+ on supported CPUs.",
+      "Windows 10/11 x86-64 is experimental: Clang 16+, lld-link, Visual Studio C++ Build Tools and Windows SDK."
+    ],
+    "limits": [
+      "Documented route only; Ideate has not built or qualified a Blood application. Verify native execution on every requested platform.",
+      "Local terminal data-family tools and grid-family bounded turn-based games only; adapt or reject concepts needing real-time graphics, GUI, mobile, consoles or networking. Keep filesystem examples read-only or isolated synthetic previews.",
+      "No backward compatibility before 1.0; known ownership-checker gaps, unaudited crypto/TLS. No production security claims. Use isolated low-risk inputs, explicit minimum capabilities, and no untrusted native code."
+    ],
+    "sources": [
+      "https://github.com/anomalyco/blood/blob/635fdfc3b31d20361847ba01d5da6d3fd8193937/README.md",
+      "https://github.com/anomalyco/blood/blob/635fdfc3b31d20361847ba01d5da6d3fd8193937/docs/windows-bootstrap.md",
+      "https://github.com/anomalyco/blood/blob/635fdfc3b31d20361847ba01d5da6d3fd8193937/docs/guide/testing.md",
+      "https://github.com/anomalyco/blood/blob/635fdfc3b31d20361847ba01d5da6d3fd8193937/.github/SECURITY.md"
+    ],
+    "test": "With the exact pinned toolchain already available, run blood check, lint, test and build. Replay a fixed terminal input/output and error trace on each intended native OS/architecture; exercise a seeded failing case and report any untested target."
+  }
+]

@@ -63,6 +63,8 @@ ideate roll --platform android --kind game --topic puzzle --count 5
 ideate roll --platform windows --topic productivity --runs local
 ideate roll --kind app --topic productivity --language go --platform windows,macos,linux
 ideate roll --start language --language fortran --tone wild
+ideate routes --language blood --format json
+ideate roll --language blood --kind tool --runs local --seed 42 --count 5
 ideate roll --platform nes --die d20
 ideate batch --path overnight --seed 42 --count 1000 --top 12
 ideate audit --platform nes
@@ -70,13 +72,15 @@ ideate audit --platform nes
 
 For a read-only inventory of saved reviews, use [bounded review](docs/models.md#check-before-starting-a-workshop) with `--max-new 0` and an explicit model name. For a long run, repeat the same `batch` command to resume. See the [batch workflow](docs/models.md#batch-workflow) for saved finalists, optional local review and recovery after a failed workshop.
 
+**Experimental Blood route (opt-in):** `--language blood` or `--stack blood-cli` selects a documented pre-alpha data-family terminal tool/grid-family turn-based game route. Linux x64/arm64, macOS 15+ Apple Silicon and experimental Windows x64 require a pinned compiler and native checks; no application has been built or qualified by Ideate. It is not selected in ordinary rolls or archived decks. It does not install Blood or imply a GUI, mobile, console or production networking target. See the [catalog](catalog/README.md).
+
 `audit` deals long sessions and reports when things start to repeat. The same seed, filters and deck edition reproduce a draw. Save the card for exact replay across deck updates. Model replies can vary.
 
 ## What is in the deck
 
 - 512 concepts from 35 worlds yield 120,760 possible pairs. The deck ranges from backstage rituals to deep-sea creatures. Each has a handwritten angle ([original deck](catalog/decks/3/angles.deck), [expansion](catalog/decks/4/angles.deck)) that gives the offline deck something to ask about. Each links to an article to start reading from.
 - Two concepts on a card always come from different worlds, and worlds that are too close never meet. Grounded cards use two ordinary concepts, twisted ones add something odd, and wild cards use two odd ones. [How cards are put together](catalog/README.md) · [The research behind it](docs/research/generators.md)
-- 117 documented ways to build them, from iOS and Android to Godot, web, cloud services, small boards, the NES, C64 and Amiga. Each lists its requirements, limits, sources and a platform test. Documented does not mean we have built it. [Validation](docs/validation.md) lists what has actually run.
+- 118 documented ways to build them, from iOS and Android to Godot, web, cloud services, small boards, the NES, C64 and Amiga. Each lists its requirements, limits, sources and a platform test. Documented does not mean we have built it. [Validation](docs/validation.md) lists what has actually run.
 - By default, three grounded, five twisted and two wild cards in every ten.
 - One roll in 12,000 is shiny. It means nothing and you will want one anyway.
 

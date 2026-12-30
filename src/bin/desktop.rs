@@ -4493,6 +4493,43 @@ mod tests {
     }
 
     #[test]
+    fn blood_desktop_shows_the_terminal_scope_and_qualification_limit() {
+        let ctx = egui::Context::default();
+        for (kind, family) in [("tool", "data"), ("game", "grid")] {
+            let mut app = Desktop::new(Session::new(137, Filter::default()).unwrap());
+            app.act(Action::Filters);
+            app.draft = Some(Filter {
+                kind: kind.into(),
+                family: family.into(),
+                language: "blood".into(),
+                platform: "linux".into(),
+                ..Default::default()
+            });
+            app.act(Action::Apply);
+            assert!(app.draft.is_none(), "{}", app.notice);
+            let card = &app.session.current;
+            assert_eq!(card.route.id, "blood-cli");
+            let mut output = ctx.run_ui(
+                egui::RawInput {
+                    screen_rect: Some(egui::Rect::from_min_size(
+                        egui::Pos2::ZERO,
+                        vec2(900., 2400.),
+                    )),
+                    ..Default::default()
+                },
+                |ui| {
+                    pitch(ui, card, false);
+                    details(ui, card, None);
+                },
+            );
+            output.textures_delta.clear();
+            for term in ["Blood", "terminal", "pre-alpha", "has not built"] {
+                assert!(output.shapes.iter().any(|s| matches!(&s.shape,egui::Shape::Text(t) if t.galley.text().contains(term))),"{term}");
+            }
+        }
+    }
+
+    #[test]
     fn discover_collection_and_filters_render_headlessly() {
         let session = Session::new(42, Filter::default()).unwrap();
         let mut app = Desktop::new(session);

@@ -65,7 +65,15 @@ const TOOLS: &[(&str, &str, &[&str])] = &[
     (
         "routes",
         "List available implementation routes.",
-        &["kind", "platform", "language", "stack", "capability", "era"],
+        &[
+            "kind",
+            "platform",
+            "language",
+            "stack",
+            "capability",
+            "era",
+            "family",
+        ],
     ),
     (
         "brief",

@@ -9,7 +9,7 @@ const HELP:&str="ideate roll | review | projects | routes | hunt | pitch | brief
 batch --path DIR --seed N --count 1000 --top 12    --era mixed|modern|retro --family grid
 curate --path DIR --model NAME:TAG --max-new 0 inspects saved reviews offline. A positive cap limits fresh text workshops.\ncurate --path DIR --take 3 [--model NAME:TAG] [--images N] [--locale TAG] works up every finalist and ranks them. Run it again to go on
 With local-ai: assist --idea CARD.json [--model NAME:TAG] [--port N] [--locale TAG] [--research docs] [--writer ID] or preview --idea CARD.json --output NEW.png [--scene TEXT | --notes RESULT.json]
---kind game|app|tool|service|firmware --topic puzzle|story|productivity|money|... --runs local|cloud --platform ios,android --language rust,swift
+--kind game|app|tool|service|firmware --topic puzzle|story|productivity|money|... --runs local|cloud --platform ios,android --language rust,swift\nExperimental Blood terminal route: routes --language blood; roll --language blood --kind tool --runs local
 --scope quick|complex --die d6|d20 --prefer FAMILY --favorites LIST --exclude LIST --tone grounded|twisted|wild --stack ID --capability TAG --start language|platform|stack|name|constraint
 --seed N --index N --count 1..100 --format text|markdown|json|jsonl
 audit [filters] --seed N --count 200 checks for repeats and broken sentences
@@ -264,12 +264,14 @@ pub fn dispatch(args: &[String]) -> Result<String, String> {
     }
     for &key in opts.keys() {
         let ok = match key {
-            "era" | "kind" | "platform" | "language" | "stack" | "capability" => matches!(
-                cmd,
-                "routes" | "roll" | "review" | "hunt" | "brief" | "pitch" | "batch" | "audit"
-            ),
-            "topic" | "runs" | "scope" | "die" | "favorites" | "exclude" | "prefer" | "family"
-            | "seed" | "tone" | "start" => {
+            "era" | "kind" | "platform" | "language" | "stack" | "capability" | "family" => {
+                matches!(
+                    cmd,
+                    "routes" | "roll" | "review" | "hunt" | "brief" | "pitch" | "batch" | "audit"
+                )
+            }
+            "topic" | "runs" | "scope" | "die" | "favorites" | "exclude" | "prefer" | "seed"
+            | "tone" | "start" => {
                 matches!(
                     cmd,
                     "roll" | "review" | "hunt" | "brief" | "pitch" | "batch" | "audit"
@@ -432,7 +434,7 @@ pub fn dispatch(args: &[String]) -> Result<String, String> {
     };
     filter.check()?;
     if cmd == "routes" {
-        let rows: Vec<_> = routes().iter().filter(|r| filter.matches(r)).collect();
+        let rows: Vec<_> = routes().iter().filter(|r| filter.lists(r)).collect();
         return match fmt {
             "json" => json(&rows),
             "jsonl" => Ok(rows
