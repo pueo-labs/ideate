@@ -8,6 +8,18 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::{collections::BTreeSet, io::Write, path::Path};
 
+pub(crate) fn check_locale(locale: &str) -> Result<(), String> {
+    if locale.is_empty()
+        || locale.len() > 64
+        || locale
+            .split('-')
+            .any(|s| s.is_empty() || s.len() > 8 || !s.bytes().all(|c| c.is_ascii_alphanumeric()))
+    {
+        return Err("Use a language tag such as en, es, zh-Hant or tlh".into());
+    }
+    Ok(())
+}
+
 #[derive(Clone, Debug, Default, Deserialize, PartialEq, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Notes {
@@ -339,7 +351,10 @@ const CLAIMS: [&str; 8] = [
 
 /// Everything wrong with the notes, in field order. Language rules only apply to English.
 pub fn review(card: &Card, notes: &Notes, locale: &str) -> Vec<Problem> {
-    let english = locale == "en" || locale.starts_with("en-");
+    let english = locale
+        .split('-')
+        .next()
+        .is_some_and(|tag| tag.eq_ignore_ascii_case("en"));
     let mut found = Vec::new();
     let mut add = |field: &'static str, reason: String| found.push(Problem { field, reason });
     let source = [
@@ -562,6 +577,7 @@ pub fn annotate(
     locale: &str,
 ) -> Result<(), String> {
     card.validate()?;
+    check_locale(locale)?;
     if author.is_empty() || author.len() > 80 || author.contains(char::is_control) {
         return Err("Name the --author in at most 80 characters".into());
     }
@@ -581,7 +597,7 @@ pub fn annotate(
         ));
     }
     let text = format!("Written by {author}\n\n{}", notes.text(card));
-    let mut data = json!({"parent":card.id,"model":author,"by":"agent","verified":false,"text":text,"notes":notes});
+    let mut data = json!({"parent":card.id,"model":author,"by":"agent","locale":locale,"verified":false,"text":text,"notes":notes});
     // With its card it can stand on the shelf next to what a local model made.
     if card.is_seed() {
         data["card"] = json!(card);
@@ -873,6 +889,20 @@ mod tests {
         let mut bad = good.clone();
         bad.risk = "Seamless.".into();
         let bad = serde_json::to_string(&bad).unwrap();
+        for tag in ["pt_BR", "en--US", "abcdefghij", ""] {
+            assert!(
+                annotate(&dir, &card, &text, "agent", tag)
+                    .unwrap_err()
+                    .contains("language tag")
+            );
+        }
+        for tag in ["EN", "EN-gb", "en-GB"] {
+            assert!(
+                annotate(&dir, &card, &bad, "agent", tag)
+                    .unwrap_err()
+                    .contains("risk:")
+            );
+        }
         let error = annotate(&dir, &card, &bad, "agent", "en").unwrap_err();
         assert!(error.contains("risk:") && !dir.exists());
         assert!(annotate(&dir, &card, "{}", "agent", "en").is_err());
@@ -880,6 +910,10 @@ mod tests {
         annotate(&dir, &card, &text, "agent", "en").unwrap();
         let file = dir.join(format!("{}.json", card.id));
         let saved = std::fs::read_to_string(&file).unwrap();
+        assert_eq!(
+            serde_json::from_str::<Value>(&saved).unwrap()["locale"],
+            "en"
+        );
         assert!(saved.contains("Gerald") && saved.contains("Written by agent"));
         assert!(annotate(&dir, &card, &text, "other", "en").is_err());
         assert_eq!(std::fs::read_to_string(&file).unwrap(), saved);

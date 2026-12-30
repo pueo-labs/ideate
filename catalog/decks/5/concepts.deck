@@ -1,0 +1,405 @@
+wetlands | plain | lily pads | Nymphaeaceae
+wetlands | plain | boardwalks | Boardwalk
+wetlands | plain | dragonflies | Dragonfly
+wetlands | plain | duck ponds | Duck pond
+wetlands | plain | cattails | Typha
+wetlands | plain | herons | Heron
+wetlands | plain | tadpoles | Tadpole
+wetlands | plain | mosquito nets | Mosquito net
+wetlands | odd | gators | American alligator
+wetlands | odd | beaver dams | Beaver dam
+wetlands | odd | bog bodies | Bog body
+wetlands | odd | floating islands of plants | Floating island
+wetlands | odd | frogs in glass skins | Glass frog
+wetlands | odd | sundews | Drosera
+wetlands | odd | fish that walk on mud | Mudskipper
+wetlands | odd | ponds that vanish each summer | Vernal pool
+
+canopy | plain | treehouses | Tree house
+canopy | plain | pine cones | Conifer cone
+canopy | plain | squirrels | Squirrel
+canopy | plain | fallen leaves | Leaf peeping
+canopy | plain | acorns | Acorn
+canopy | plain | woodpeckers | Woodpecker
+canopy | plain | bird feeders | Bird feeder
+canopy | plain | tree swings | Swing (seat)
+canopy | odd | trees that keep their distance | Crown shyness
+canopy | odd | strangler figs | Strangler fig
+canopy | odd | flying squirrels | Flying squirrel
+canopy | odd | leafcutter ants | Leafcutter ant
+canopy | odd | sloths | Sloth
+canopy | odd | birds that copy chainsaws | Lyrebird
+canopy | odd | plants that live on branches | Epiphyte
+canopy | odd | bats hanging upside down | Bat
+
+shore | plain | seashells | Seashell
+shore | plain | beach towels | Towel
+shore | plain | driftwood | Driftwood
+shore | plain | pebbles | Pebble
+shore | plain | beach umbrellas | Umbrella
+shore | plain | oysters | Oyster
+shore | plain | seagulls | Gull
+shore | plain | surfboards | Surfboard
+shore | odd | glass polished by waves | Sea glass
+shore | odd | sand dollars | Sand dollar
+shore | odd | sea stacks | Stack (geology)
+shore | odd | crabs with one enormous claw | Fiddler crab
+shore | odd | seaweed forests | Kelp forest
+shore | odd | turtles returning to nest | Natal homing
+shore | odd | footprints in wet sand | Footprint
+shore | odd | barnacles on boats | Barnacle
+
+burrows | plain | rabbit warrens | European rabbit
+burrows | plain | earthworms | Earthworm
+burrows | plain | molehills | Molehill
+burrows | plain | badgers | Badger
+burrows | plain | groundhogs | Groundhog
+burrows | plain | chipmunks | Chipmunk
+burrows | plain | fox dens | Red fox
+burrows | plain | sandboxes | Sandpit
+burrows | odd | owls that live underground | Burrowing owl
+burrows | odd | prairie dog towns | Prairie dog
+burrows | odd | star-nosed moles | Star-nosed mole
+burrows | odd | doors made of dirt | Ctenizidae
+burrows | odd | antlion pits | Antlion
+burrows | odd | cicadas on a long clock | Periodical cicadas
+burrows | odd | puffin colonies | Atlantic puffin
+burrows | odd | wombats | Wombat
+
+weather | plain | rainbows | Rainbow
+weather | plain | weather vanes | Weather vane
+weather | plain | hailstones | Hail
+weather | plain | morning dew | Dew
+weather | plain | heat waves | Heat wave
+weather | plain | cloud watching | Cloud
+weather | plain | snowdrifts | Snowdrift
+weather | plain | puddles | Puddle
+weather | odd | clouds that look like saucers | Lenticular cloud
+weather | odd | sun dogs | Sun dog
+weather | odd | waterspouts | Waterspout
+weather | odd | rain that never lands | Virga
+weather | odd | fire rainbows | Circumhorizontal arc
+weather | odd | dust devils | Dust devil
+weather | odd | lightning above the clouds | Sprite (lightning)
+weather | odd | the eye of a hurricane | Eye (cyclone)
+
+trails | plain | trail mix | Trail mix
+trails | plain | campfires | Campfire
+trails | plain | sleeping bags | Sleeping bag
+trails | plain | footbridges | Footbridge
+trails | plain | hiking boots | Hiking boot
+trails | plain | switchbacks | Hairpin turn
+trails | plain | picnic tables | Picnic table
+trails | plain | backpacks | Backpack
+trails | odd | iron paths across cliffs | Via ferrata
+trails | odd | summit guest books | Summit register
+trails | odd | caches hidden by strangers | Geocaching
+trails | odd | huts stocked by hikers | Bothy
+trails | odd | running down a mountainside | Fell running
+trails | odd | walking a whole country | Thru-hiking
+trails | odd | trees bent into signposts | Trail trees
+trails | odd | cairns | Cairn
+
+gardens | plain | watering cans | Watering can
+gardens | plain | hedges | Hedge
+gardens | plain | garden gnomes | Garden gnome
+gardens | plain | birdbaths | Bird bath
+gardens | plain | rose gardens | Rose garden
+gardens | plain | garden hoses | Garden hose
+gardens | plain | window boxes | Window box
+gardens | plain | lawn sprinklers | Irrigation sprinkler
+gardens | odd | hedges shaped like animals | Topiary
+gardens | odd | flowers that open at night | Moon garden
+gardens | odd | plants that fold when touched | Mimosa pudica
+gardens | odd | bonsai trees | Bonsai
+gardens | odd | gardens planted for scent | Sensory garden
+gardens | odd | gardens sealed in bottles | Bottle garden
+gardens | odd | flowers that smell like rot | Amorphophallus titanum
+gardens | odd | walls covered in living plants | Green wall
+
+icefields | plain | ice cubes | Ice cube
+icefields | plain | snowshoes | Snowshoe
+icefields | plain | icicles | Icicle
+icefields | plain | icebergs | Iceberg
+icefields | plain | sleds | Sled
+icefields | plain | ice fishing | Ice fishing
+icefields | plain | frost on windows | Frost
+icefields | plain | snow angels | Snow angel
+icefields | odd | ice that cracks like thunder | Cryoseism
+icefields | odd | snow that rolls itself | Snow roller
+icefields | odd | red snow | Watermelon snow
+icefields | odd | flowers made of ice | Frost flower (sea ice)
+icefields | odd | roads on frozen lakes | Ice road
+icefields | odd | rivers inside glaciers | Moulin (geomorphology)
+icefields | odd | round rafts of ice | Pancake ice
+icefields | odd | fences that catch snow | Snow fence
+building | plain | construction | Construction
+building | plain | bricklaying | Brickwork
+building | plain | concrete mixers | Concrete mixer
+building | plain | tower cranes | Crane (machine)
+building | plain | hard hats | Hard hat
+building | plain | blueprints | Blueprint
+building | plain | spirit levels | Spirit level
+building | plain | demolition | Demolition
+building | odd | a dam inside a river | Cofferdam
+building | odd | houses from a catalog | Kit house
+building | odd | earth packed into walls | Rammed earth
+building | odd | walls with no mortar | Dry stone
+building | odd | roofs raised by neighbors | Barn raising
+building | odd | a tree on the last beam | Topping out
+building | odd | houses made of ice | Igloo
+building | odd | buildings printed in layers | Construction 3D printing
+
+retail | plain | shopping carts | Shopping cart
+retail | plain | cash registers | Cash register
+retail | plain | window shopping | Window shopping
+retail | plain | loyalty cards | Loyalty program
+retail | plain | fitting rooms | Changing room
+retail | plain | discount coupons | Coupon
+retail | plain | gift wrapping | Gift wrapping
+retail | plain | free samples | Product sample
+retail | odd | shops that vanish overnight | Pop-up retail
+retail | odd | mystery shoppers | Mystery shopping
+retail | odd | bags of unknown bargains | Fukubukuro
+retail | odd | stores with no cashiers | Cashierless store
+retail | odd | shops that run on trust | Honesty box
+retail | odd | bottles worth money | Container-deposit legislation
+retail | odd | stores inside other stores | Store-within-a-store
+retail | odd | stores closed to shoppers | Dark store
+
+logistics | plain | forklifts | Forklift
+logistics | plain | wooden pallets | Pallet
+logistics | plain | loading docks | Loading dock
+logistics | plain | conveyor belts | Conveyor belt
+logistics | plain | stocktaking | Inventory control
+logistics | plain | freight trains | Rail freight transport
+logistics | plain | baggage carts | Baggage cart
+logistics | plain | refrigerated trucks | Refrigerator truck
+logistics | odd | warehouses without storage | Cross-docking
+logistics | odd | railcars sorted by gravity | Classification yard
+logistics | odd | trucks with two drivers | Hours of service
+logistics | odd | empty trips home | Dead mileage
+logistics | odd | shelves served by robots | Automated storage and retrieval system
+logistics | odd | boxes that remember heat | Time temperature indicator
+logistics | odd | cargo that needs an escort | Oversize load
+logistics | odd | flights with no passengers | Cargo airline
+
+factory | plain | assembly lines | Assembly line
+factory | plain | spare parts | Spare part
+factory | plain | metal casting | Metal casting
+factory | plain | laser cutting | Laser cutting
+factory | plain | quality checks | Quality control
+factory | plain | shrink wrap | Shrink wrap
+factory | plain | serial numbers | Serial number
+factory | plain | factory tours | Factory tour
+factory | odd | a cord that stops the line | Andon (manufacturing)
+factory | odd | plugs that refuse mistakes | Poka-yoke
+factory | odd | parts arriving just in time | Lean manufacturing
+factory | odd | a card that orders more | Kanban
+factory | odd | factories without lights | Lights out (manufacturing)
+factory | odd | metal that forgets a dent | Shape-memory alloy
+factory | odd | castings made with disappearing wax | Lost-wax casting
+factory | odd | machines that build their siblings | RepRap
+
+office | plain | meeting minutes | Minutes
+office | plain | time clocks | Time clock
+office | plain | suggestion boxes | Suggestion box
+office | plain | business cards | Business card
+office | plain | filing cabinets | Filing cabinet
+office | plain | whiteboards | Whiteboard
+office | plain | business hours | Business hours
+office | plain | carbon copies | Carbon paper
+office | odd | desks that belong to nobody | Hot desking
+office | odd | jobs split between two people | Job sharing
+office | odd | a meeting on your feet | Stand-up meeting
+office | odd | interviews behind a screen | Blind audition
+office | odd | a week of four workdays | Four-day workweek
+office | odd | a boss's automatic signature | Autopen
+office | odd | a company with no bosses | Flat organization
+office | odd | walls made of sticky notes | Post-it note
+
+railways | plain | ticket inspectors | Revenue protection inspector
+railways | plain | train platforms | Railway platform
+railways | plain | railroad crossings | Level crossing
+railways | plain | train whistles | Train whistle
+railways | plain | railway timetables | Public transport timetable
+railways | plain | steam engines | Steam locomotive
+railways | plain | railway switches | Railroad switch
+railways | plain | station clocks | Station clock
+railways | odd | trains that float on magnets | Maglev
+railways | odd | railways with teeth | Rack railway
+railways | odd | train turntables | Railway turntable
+railways | odd | trains pulled by other trains | Funicular
+railways | odd | engines that push from behind | Bank engine
+railways | odd | a token for the whole track | Token (railway signalling)
+railways | odd | trains that tilt on corners | Tilting train
+railways | odd | stops you have to ask for | Request stop
+
+maintenance | plain | oil changes | Motor oil
+maintenance | plain | chimney sweeps | Chimney sweep
+maintenance | plain | shoe repairs | Shoemaking
+maintenance | plain | window cleaners | Window cleaner
+maintenance | plain | snowplows | Snowplow
+maintenance | plain | tire rotation | Tire rotation
+maintenance | plain | car washes | Car wash
+maintenance | plain | tool libraries | Tool library
+maintenance | odd | repair cafes | Repair Café
+maintenance | odd | a crew for ten seconds | Pit stop
+maintenance | odd | divers who weld | Hyperbaric welding
+maintenance | odd | cleaning with sound | Ultrasonic cleaning
+maintenance | odd | listening for worn bearings | Condition monitoring
+maintenance | odd | parts borrowed from wrecks | Cannibalization (parts)
+maintenance | odd | a patch that peels off | Duct tape
+maintenance | odd | roads that heal themselves | Self-healing material
+
+utilities | plain | water towers | Water tower
+utilities | plain | streetlights | Street light
+utilities | plain | storm drains | Storm drain
+utilities | plain | electric meters | Electricity meter
+utilities | plain | fire hydrants | Fire hydrant
+utilities | plain | solar panels | Photovoltaic system
+utilities | plain | power lines | Overhead power line
+utilities | plain | public fountains | Drinking fountain
+utilities | odd | pigs inside pipelines | Pigging
+utilities | odd | batteries made of mountains | Pumped-storage hydroelectricity
+utilities | odd | heat shared by a city | District heating
+utilities | odd | gardens that drink runoff | Rain garden
+utilities | odd | trash collected by suction | Automated vacuum collection
+utilities | odd | electricity sold back from cars | Vehicle-to-grid
+utilities | odd | a town on its own grid | Microgrid
+utilities | odd | turning seawater into tap water | Desalination
+pursuits | plain | running | Running
+pursuits | plain | hiking | Hiking
+pursuits | plain | camping | Camping
+pursuits | plain | roller skating | Roller skating
+pursuits | plain | birdwatching | Birdwatching
+pursuits | plain | picnics | Picnic
+pursuits | plain | ice skating | Ice skating
+pursuits | plain | canoeing | Canoe
+pursuits | odd | walking on a slack line | Slacklining
+pursuits | odd | races with a compass | Orienteering
+pursuits | odd | chasing a plastic rabbit | Lure coursing
+pursuits | odd | collecting mountain summits | Peak bagging
+pursuits | odd | swimming in winter | Winter swimming
+pursuits | odd | treasure boxes with rubber stamps | Letterboxing (hobby)
+pursuits | odd | tracing pictures by satellite | GPS drawing
+pursuits | odd | balloons that travel with the wind | Hot air ballooning
+
+playground | plain | hopscotch | Hopscotch
+playground | plain | tag | Tag (game)
+playground | plain | seesaws | Seesaw
+playground | plain | jump ropes | Skipping rope
+playground | plain | sandcastles | Sand art and play
+playground | plain | soap bubbles | Soap bubble
+playground | plain | musical chairs | Musical chairs
+playground | plain | tug of war | Tug of war
+playground | odd | telephone games | Telephone game
+playground | odd | the floor is lava | The floor is lava
+playground | odd | clapping games | Clapping game
+playground | odd | elastic bands around ankles | Chinese jump rope
+playground | odd | strings passed between fingers | Cat's cradle
+playground | odd | blindfolded tag | Blind man's buff
+playground | odd | two ropes turning opposite ways | Double Dutch (jump rope)
+playground | odd | battling spinning tops | Spinning top
+
+dance | plain | line dancing | Line dance
+dance | plain | tap shoes | Tap dance
+dance | plain | ballet | Ballet
+dance | plain | square dancing | Square dance
+dance | plain | breakdancing | Breakdancing
+dance | plain | the waltz | Waltz
+dance | plain | dance contests | Competitive dance
+dance | plain | conga lines | Conga line
+dance | odd | dancing between bamboo poles | Tinikling
+dance | odd | dancers in a lion suit | Lion dance
+dance | odd | dance marathons | Dance marathon
+dance | odd | writing down a dance | Dance notation
+dance | odd | walking backwards in place | Moonwalk (dance)
+dance | odd | duels on the dance floor | Capoeira
+dance | odd | skirts that tell a story | Baile folklórico
+dance | odd | dancing in wooden shoes | Clog dancing
+
+painting | plain | watercolors | Watercolor painting
+painting | plain | self portraits | Self-portrait
+painting | plain | charcoal drawings | Charcoal (art)
+painting | plain | murals | Mural
+painting | plain | collage | Collage
+painting | plain | stencils | Stencil
+painting | plain | finger painting | Fingerpaint
+painting | plain | still life | Still life
+painting | odd | drawings made without looking | Blind contour drawing
+painting | odd | portraits in a single cut | Silhouette
+painting | odd | pictures made from dots | Pointillism
+painting | odd | faces hidden under paintings | Pentimento
+painting | odd | paintings that need a crooked view | Anamorphosis
+painting | odd | light painting | Light painting
+painting | odd | pictures made by strangers | Exquisite corpse
+painting | odd | art that melts | Ice sculpture
+
+poetry | plain | nursery rhymes | Nursery rhyme
+poetry | plain | love letters | Love letter
+poetry | plain | haiku | Haiku
+poetry | plain | limericks | Limerick (poetry)
+poetry | plain | poetry slams | Poetry slam
+poetry | plain | sonnets | Sonnet
+poetry | plain | story songs | Ballad
+poetry | plain | rhyming dictionaries | Rhyming dictionary
+poetry | odd | poems hidden in the first letters | Acrostic
+poetry | odd | poems made with a marker | Blackout poetry
+poetry | odd | poems shaped like objects | Concrete poetry
+poetry | odd | verses written in turns | Renga
+poetry | odd | poems that repeat six words | Sestina
+poetry | odd | poems made entirely of quotations | Cento (poetry)
+poetry | odd | rhyming duels | Flyting
+poetry | odd | verses in a travel diary | Haibun
+
+hospitality | plain | housewarming parties | Housewarming party
+hospitality | plain | guest books | Guestbook
+hospitality | plain | place cards | Place card
+hospitality | plain | dinner invitations | RSVP
+hospitality | plain | hotel housekeeping | Housekeeping
+hospitality | plain | room service | Room service
+hospitality | plain | buffets | Buffet
+hospitality | plain | guest rooms | Bedroom
+hospitality | odd | suppers with strangers | Supper club
+hospitality | odd | staying on a stranger's couch | Hospitality exchange service
+hospitality | odd | dinners in the dark | Dark dining
+hospitality | odd | paying what you want | Pay what you want
+hospitality | odd | restaurants on wheels | Dining car
+hospitality | odd | hotels made of ice | Ice hotel
+hospitality | odd | hotel beds in capsules | Capsule hotel
+hospitality | odd | coffees left for strangers | Caffè sospeso
+
+circus | plain | juggling | Juggling
+circus | plain | clowns | Clown
+circus | plain | trapeze acts | Flying trapeze
+circus | plain | tightrope walks | Tightrope walking
+circus | plain | unicycles | Unicycle
+circus | plain | balloon animals | Balloon modelling
+circus | plain | circus tents | Circus
+circus | plain | ringmasters | Ringmaster (circus)
+circus | odd | spinning plates | Plate spinning
+circus | odd | human cannonballs | Human cannonball
+circus | odd | aerial silks | Aerial silk
+circus | odd | ventriloquists | Ventriloquism
+circus | odd | escape artists | Escapology
+circus | odd | fleas in a circus | Flea circus
+circus | odd | a dozen clowns in one car | Clown car
+circus | odd | acrobats in a giant wheel | Cyr wheel
+
+collecting | plain | scrapbooks | Scrapbooking
+collecting | plain | coin collecting | Numismatics
+collecting | plain | autographs | Autograph
+collecting | plain | fridge magnets | Refrigerator magnet
+collecting | plain | souvenirs | Souvenir
+collecting | plain | comic book collections | Comic book collecting
+collecting | plain | stickers in albums | Sticker album
+collecting | plain | family heirlooms | Heirloom
+collecting | odd | flattened souvenir coins | Elongated coin
+collecting | odd | cabinets of curiosities | Cabinet of curiosities
+collecting | odd | collections of expired tickets | Ticket (admission)
+collecting | odd | pictures hidden in page edges | Fore-edge painting
+collecting | odd | tiny portraits in lockets | Locket
+collecting | odd | toys in capsules | Gashapon
+collecting | odd | pressed flowers | Oshibana
+collecting | odd | virtual pets | Virtual pet

@@ -24,7 +24,7 @@ pub use starters::Starters;
 mod weave;
 pub use mash::{Blocks, topics, topics_for};
 pub use mix::face;
-pub use seed::{Concept, label};
+pub use seed::{Concept, ingredients, label};
 
 const PRODUCTS: &str = include_str!("../catalog/products.json");
 static EXPERIENCES: LazyLock<BTreeMap<String, String>> =
@@ -221,7 +221,7 @@ fn mashed() -> Catalog {
 static MASHED: LazyLock<Catalog> = LazyLock::new(mashed);
 static MASHED_CONSOLES: LazyLock<Catalog> = LazyLock::new(|| with_consoles(mashed()));
 
-/// Editions 3 and 4 use the places and fits from edition 2.
+/// Editions 3 through 5 use the places and fits from edition 2.
 fn seeded(sources: &[(&str, &str)]) -> Catalog {
     let base = mashed();
     let mut hash = Sha256::new();
@@ -249,18 +249,28 @@ static THIRD: LazyLock<Catalog> = LazyLock::new(|| seeded(&seed::SOURCES[..1]));
 static THIRD_CONSOLES: LazyLock<Catalog> =
     LazyLock::new(|| with_consoles(seeded(&seed::SOURCES[..1])));
 static THIRD_GO: LazyLock<Catalog> = LazyLock::new(|| with_go(seeded(&seed::SOURCES[..1])));
+static FOURTH: LazyLock<Catalog> = LazyLock::new(|| seeded(&seed::SOURCES[..2]));
+static FOURTH_CONSOLES: LazyLock<Catalog> =
+    LazyLock::new(|| with_consoles(seeded(&seed::SOURCES[..2])));
+static FOURTH_GO: LazyLock<Catalog> = LazyLock::new(|| with_go(seeded(&seed::SOURCES[..2])));
+static FOURTH_BLOOD: LazyLock<Catalog> = LazyLock::new(|| with_blood(seeded(&seed::SOURCES[..2])));
 static SEEDED: LazyLock<Catalog> = LazyLock::new(|| seeded(seed::SOURCES));
 static SEEDED_CONSOLES: LazyLock<Catalog> = LazyLock::new(|| with_consoles(seeded(seed::SOURCES)));
 static SEEDED_GO: LazyLock<Catalog> = LazyLock::new(|| with_go(seeded(seed::SOURCES)));
 // Blood is explicit opt-in. Preserve every earlier route pool and catalog digest.
-static SEEDED_BLOOD: LazyLock<Catalog> = LazyLock::new(|| {
-    let mut catalog = seeded(seed::SOURCES);
+static SEEDED_BLOOD: LazyLock<Catalog> = LazyLock::new(|| with_blood(seeded(seed::SOURCES)));
+fn with_blood(mut catalog: Catalog) -> Catalog {
     let mut hash = Sha256::new();
     hash.update(&catalog.digest);
     hash.update(BLOOD_CLI.replace("\r\n", "\n").trim_end().as_bytes());
     catalog.digest = format!("{:x}", hash.finalize());
     catalog
-});
+}
+fn is_fourth(catalog: &Catalog) -> bool {
+    [&FOURTH, &FOURTH_GO, &FOURTH_CONSOLES, &FOURTH_BLOOD]
+        .iter()
+        .any(|c| is_edition(catalog, c))
+}
 
 fn is_third(catalog: &Catalog) -> bool {
     is_edition(catalog, &THIRD_GO)
@@ -272,6 +282,7 @@ fn is_seeded(catalog: &Catalog) -> bool {
         || is_edition(catalog, &SEEDED_GO)
         || is_edition(catalog, &SEEDED)
         || is_edition(catalog, &SEEDED_CONSOLES)
+        || is_fourth(catalog)
         || is_third(catalog)
 }
 fn is_mashed(catalog: &Catalog) -> bool {
@@ -318,9 +329,9 @@ static PREVIOUS: LazyLock<Catalog> = LazyLock::new(previous);
 static PREVIOUS_CONSOLES: LazyLock<Catalog> = LazyLock::new(|| with_consoles(previous()));
 fn edition(console: bool, digest: &str) -> Option<(&'static Catalog, &'static str)> {
     let editions = if console {
-        &[&SEEDED_CONSOLES, &THIRD_CONSOLES][..]
+        &[&SEEDED_CONSOLES, &FOURTH_CONSOLES, &THIRD_CONSOLES][..]
     } else {
-        &[&SEEDED, &SEEDED_GO, &THIRD, &THIRD_GO][..]
+        &[&SEEDED, &SEEDED_GO, &FOURTH, &FOURTH_GO, &THIRD, &THIRD_GO][..]
     };
     for &catalog in editions {
         if catalog.digest == digest {
@@ -370,6 +381,9 @@ fn edition(console: bool, digest: &str) -> Option<(&'static Catalog, &'static st
     if digest == ORIGINAL.digest {
         return Some((&*ORIGINAL, ORIGINAL_VERSION));
     }
+    if !console && FOURTH_BLOOD.digest == digest {
+        return Some((&FOURTH_BLOOD, ENGINE_VERSION));
+    }
     (!console && SEEDED_BLOOD.digest == digest).then_some((&*SEEDED_BLOOD, ENGINE_VERSION))
 }
 static ORIGINAL: LazyLock<Catalog> = LazyLock::new(|| {
@@ -382,6 +396,8 @@ static ORIGINAL: LazyLock<Catalog> = LazyLock::new(|| {
 #[derive(Clone, Default, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(default, deny_unknown_fields)]
 pub struct Filter {
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub pair: String,
     /// What it is for, such as `productivity` or `puzzle`.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub topic: String,
@@ -505,6 +521,7 @@ impl Filter {
             return Err("Choose d6 or d20".into());
         }
         for s in [
+            &self.pair,
             &self.topic,
             &self.prefer,
             &self.favorites,
@@ -536,7 +553,7 @@ impl Filter {
     }
     // Route discovery has no card yet. Check the requested family against the
     // current ideas here, keeping historical deck replay on its own catalog.
-    pub(crate) fn lists(&self, route: &Route) -> bool {
+    pub fn lists(&self, route: &Route) -> bool {
         self.matches(route)
             && (self.family.is_empty()
                 || SEEDED.ideas.iter().any(|idea| {
@@ -682,6 +699,8 @@ pub fn display_name(value: &str) -> String {
             .join(" + ");
     }
     match value {
+        "aws" => "AWS".into(),
+        "gcp" => "GCP".into(),
         "nes" => "NES".into(),
         "snes" => "SNES".into(),
         "genesis" => "Genesis / Mega Drive".into(),
@@ -1175,7 +1194,7 @@ impl Card {
         let spark = self.spark();
         let goal = self.concept_goal();
         format!(
-            "# {}{}\n\n{}\n\n{} · {} · {} · {}\n\n## Ingredients\n\n{}\n\n{spark}\n\n{goal}\n\n## Workshop\n\nSkip this if there is a write-up below.\n\n1. Research each concept. Find how it really works, what surprises people, and what they love or put up with.\n2. Pitch at least four different {what}s that need every ingredient. Try reversing cause and effect. Show how each ingredient contributes to one experience. One can supply the world, another the rules, another the stakes.\n3. Argue against each pitch. Check what already exists. Keep the one people would use, play or tell friends about, and fix its worst flaw.\n4. Write it up as one complete {what} with a title, who it is for, how it works from start to finish, what the full version holds, why it lasts and the biggest open question. Stop at the concept. Do not implement it.\n\nYou'll know the idea works when: {}\n\n## Before you build\n\n{} on {} using {}. This catalog match does not establish a successful build or device test.\n\nRequirements: {}\n\nLimits: {}\n\nPlatform test: {}\n\nSources to recheck:\n\n{}\n\nSeed {} / index {} / {}\n",
+            "# {}{}\n\n{}\n\n{} · {} · {} · {}\n\n## Ingredients\n\n{}\n\n{spark}\n\n{goal}\n\n## Workshop\n\nSkip this if there is a write-up below.\n\n1. Research each concept. Find how it really works, what surprises people, and what they love or put up with.\n2. Pitch at least four different {what}s that need every ingredient. Try a literal meeting, then borrow a distinctive behavior as a rule in another setting. Try reversing cause and effect. Show how each ingredient contributes to one experience. One can supply the world, another the rules, another the stakes.\n3. Argue against each pitch. Check what already exists. Keep the one people would use, play or tell friends about, and fix its worst flaw.\n4. Write it up as one complete {what} with a title, who it is for, how it works from start to finish, what the full version holds, why it lasts and the biggest open question. Stop at the concept. Do not implement it.\n\nYou'll know the idea works when: {}\n\n## Before you build\n\n{} on {} using {}. This catalog match does not establish a successful build or device test.\n\nRequirements: {}\n\nLimits: {}\n\nPlatform test: {}\n\nSources to recheck:\n\n{}\n\nSeed {} / index {} / {}\n",
             self.title,
             if self.shiny { " [Shiny]" } else { "" },
             self.premise,
@@ -1342,6 +1361,13 @@ impl Deck {
         Self::from_sources(filter, seed, [&THIRD, &THIRD_CONSOLES, &THIRD_GO])
     }
 
+    pub fn edition_four(filter: Filter, seed: u64) -> Result<Self, String> {
+        if filter.admits_blood_route() {
+            return Self::for_catalog(filter, seed, &FOURTH_BLOOD.digest);
+        }
+        Self::from_sources(filter, seed, [&FOURTH, &FOURTH_CONSOLES, &FOURTH_GO])
+    }
+
     fn from_sources(
         filter: Filter,
         seed: u64,
@@ -1361,7 +1387,19 @@ impl Deck {
         let console = filter.requests_consoles();
         let (catalog, engine) = edition(console, digest).ok_or("Unknown catalog revision")?;
         filter.check()?;
-        if is_edition(catalog, &SEEDED_BLOOD) && !filter.admits_blood_route() {
+        let blood = is_edition(catalog, &SEEDED_BLOOD) || is_edition(catalog, &FOURTH_BLOOD);
+        let pair = if filter.pair.is_empty() {
+            None
+        } else {
+            if !is_seeded(catalog) || is_third(catalog) || is_fourth(catalog) {
+                return Err("Pinned pairs require deck edition 5".into());
+            }
+            Some(seed::pair(&filter.pair)?)
+        };
+        let pinned_tone = pair.map(|p| {
+            ["grounded", "twisted", "wild"][p.iter().filter(|&&i| seed::CONCEPTS[i].odd).count()]
+        });
+        if blood && !filter.admits_blood_route() {
             return Err("Blood catalog requires an explicit compatible Blood route".into());
         }
         if !filter.start.is_empty() && !STARTS.contains(&filter.start.as_str()) {
@@ -1382,8 +1420,9 @@ impl Deck {
                 (console || r.id != "unity-console")
                     && (r.id != "go-fyne"
                         || is_edition(catalog, &SEEDED_GO)
+                        || is_edition(catalog, &FOURTH_GO)
                         || is_edition(catalog, &THIRD_GO))
-                    && (r.id != "blood-cli" || is_edition(catalog, &SEEDED_BLOOD))
+                    && (r.id != "blood-cli" || blood)
                     && filter.matches(r)
             })
             .filter(|r| {
@@ -1396,7 +1435,8 @@ impl Deck {
             })
         {
             for i in catalog.ideas.iter().filter(|i| {
-                allows(&filter.tone, &i.tone)
+                pinned_tone.is_none_or(|t| t == i.tone)
+                    && allows(&filter.tone, &i.tone)
                     && allows(&filter.family, &i.family)
                     && !values(&filter.exclude).any(|e| e == i.family)
                     && (mashed
@@ -1469,7 +1509,20 @@ impl Deck {
             )
         };
         let weave = is_woven(catalog).then(|| weave::Schedule::new(&order, key));
-        let seeds = is_seeded(catalog).then(|| seed::Schedule::new(&order, key, is_third(catalog)));
+        let seeds = is_seeded(catalog).then(|| {
+            seed::Schedule::new(
+                &order,
+                key,
+                if is_third(catalog) {
+                    seed::THIRD_LEN
+                } else if is_fourth(catalog) {
+                    seed::FOURTH_LEN
+                } else {
+                    seed::CONCEPTS.len()
+                },
+                pair,
+            )
+        });
         let mash = is_mashed(catalog).then(|| mash::Schedule::new(&order, &pool, &filter, key));
         Ok(Self {
             mash,

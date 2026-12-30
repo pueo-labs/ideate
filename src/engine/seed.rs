@@ -14,10 +14,15 @@ pub(super) const SOURCES: &[(&str, &str)] = &[
         include_str!("../../catalog/decks/3/concepts.deck"),
     ),
     ("more", include_str!("../../catalog/decks/4/concepts.deck")),
+    (
+        "collisions",
+        include_str!("../../catalog/decks/5/concepts.deck"),
+    ),
 ];
-const ANGLES: [&str; 2] = [
+const ANGLES: [&str; 3] = [
     include_str!("../../catalog/decks/3/angles.deck"),
     include_str!("../../catalog/decks/4/angles.deck"),
+    include_str!("../../catalog/decks/5/angles.deck"),
 ];
 /// Cards to plan before the schedule starts over.
 const HORIZON: usize = 1000;
@@ -57,6 +62,51 @@ const NEAR: &[(&str, &str)] = &[
     ("measure", "science"),
     ("geology", "nature"),
     ("geology", "science"),
+    ("wetlands", "nature"),
+    ("wetlands", "animals"),
+    ("wetlands", "shore"),
+    ("canopy", "nature"),
+    ("canopy", "animals"),
+    ("canopy", "gardens"),
+    ("shore", "nature"),
+    ("shore", "animals"),
+    ("shore", "seafaring"),
+    ("burrows", "nature"),
+    ("burrows", "animals"),
+    ("weather", "nature"),
+    ("weather", "icefields"),
+    ("trails", "nature"),
+    ("trails", "travel"),
+    ("gardens", "nature"),
+    ("gardens", "farming"),
+    ("icefields", "nature"),
+    ("icefields", "geology"),
+    ("building", "architecture"),
+    ("retail", "money"),
+    ("logistics", "delivery"),
+    ("factory", "machines"),
+    ("office", "work"),
+    ("railways", "travel"),
+    ("railways", "logistics"),
+    ("maintenance", "machines"),
+    ("utilities", "city"),
+    ("pursuits", "athletics"),
+    ("pursuits", "play"),
+    ("pursuits", "travel"),
+    ("pursuits", "trails"),
+    ("playground", "play"),
+    ("playground", "athletics"),
+    ("playground", "pursuits"),
+    ("dance", "music"),
+    ("dance", "backstage"),
+    ("painting", "craft"),
+    ("poetry", "language"),
+    ("poetry", "publishing"),
+    ("hospitality", "home"),
+    ("hospitality", "food"),
+    ("hospitality", "travel"),
+    ("circus", "backstage"),
+    ("collecting", "history"),
 ];
 
 /// Something worth thinking about, and where to read about it.
@@ -69,11 +119,33 @@ pub struct Concept {
     pub article: &'static str,
     /// A creative prompt, never a factual source or a requirement.
     pub angle: &'static str,
-    pub(super) id: String,
+    pub id: String,
 }
 
 // New editions append to the list. The first 304 indices always have their old meaning.
-const THIRD_LEN: usize = 304;
+pub(super) const THIRD_LEN: usize = 304;
+pub(super) const FOURTH_LEN: usize = 512;
+
+pub fn ingredients() -> &'static [Concept] {
+    &CONCEPTS
+}
+
+pub(super) fn pair(ids: &str) -> Result<[usize; 2], String> {
+    let lookup = |id: &str| {
+        CONCEPTS
+            .iter()
+            .position(|c| c.id == id)
+            .ok_or_else(|| format!("Unknown ingredient {id}. See ideate ingredients."))
+    };
+    let (first, second) = ids
+        .split_once(',')
+        .ok_or("Choose two ingredient IDs separated by a comma")?;
+    let pair = [lookup(first)?, lookup(second)?];
+    if !apart(&CONCEPTS[pair[0]], &CONCEPTS[pair[1]]) {
+        return Err("Choose ingredients from two unrelated worlds".into());
+    }
+    Ok(pair)
+}
 pub(super) static CONCEPTS: LazyLock<Vec<Concept>> = LazyLock::new(|| {
     let angles: std::collections::BTreeMap<_, _> = ANGLES
         .into_iter()
@@ -166,6 +238,7 @@ pub fn label(card: &Card) -> &'static str {
 pub(super) struct Schedule {
     key: u64,
     concepts: &'static [Concept],
+    pair: Option<[usize; 2]>,
     /// The places in dealt order, as an id and a tone.
     order: Vec<(&'static str, &'static str)>,
     head: OnceLock<Vec<[usize; 3]>>,
@@ -173,14 +246,16 @@ pub(super) struct Schedule {
 }
 
 impl Schedule {
-    pub(super) fn new(order: &[&'static Idea], key: u64, third: bool) -> Self {
+    pub(super) fn new(
+        order: &[&'static Idea],
+        key: u64,
+        len: usize,
+        pair: Option<[usize; 2]>,
+    ) -> Self {
         Self {
             key,
-            concepts: if third {
-                &CONCEPTS[..THIRD_LEN]
-            } else {
-                &CONCEPTS
-            },
+            concepts: &CONCEPTS[..len],
+            pair,
             order: order
                 .iter()
                 .map(|i| (i.id.as_str(), i.tone.as_str()))
@@ -247,21 +322,25 @@ impl Schedule {
     }
 
     pub(super) fn compose(&self, card: &mut Card, filter: &Filter, visit: u64, extra: bool) {
-        let hands = HORIZON.div_ceil(self.order.len());
-        let near = HEAD.div_ceil(self.order.len());
-        let place = self
-            .order
-            .iter()
-            .position(|(id, _)| *id == card.idea)
-            .expect("dealt place");
-        let hand = (visit % hands as u64) as usize;
-        // Most decks are only asked for their first cards.
-        let steps = if hand < near {
-            self.head.get_or_init(|| self.plan(near))
+        let (step, extra) = if let Some([a, b]) = self.pair {
+            ([a, b, a], false)
         } else {
-            self.steps.get_or_init(|| self.plan(hands))
+            let hands = HORIZON.div_ceil(self.order.len());
+            let near = HEAD.div_ceil(self.order.len());
+            let place = self
+                .order
+                .iter()
+                .position(|(id, _)| *id == card.idea)
+                .expect("dealt place");
+            let hand = (visit % hands as u64) as usize;
+            // Most decks are only asked for their first cards.
+            let steps = if hand < near {
+                self.head.get_or_init(|| self.plan(near))
+            } else {
+                self.steps.get_or_init(|| self.plan(hands))
+            };
+            (steps[hand * self.order.len() + place], extra)
         };
-        let step = steps[hand * self.order.len() + place];
         let [a, b, c] = step.map(|n| &CONCEPTS[n]);
         let mut first = a.name.to_owned();
         first[..1].make_ascii_uppercase();
@@ -339,6 +418,14 @@ mod tests {
             ANGLES.into_iter().flat_map(str::lines).count()
         );
         assert_eq!(ANGLES[0].lines().count(), THIRD_LEN);
+        assert_eq!(
+            ANGLES[0..2].iter().flat_map(|a| a.lines()).count(),
+            FOURTH_LEN
+        );
+        assert_eq!(
+            FAR.iter().flatten().filter(|&&valid| valid).count() / 2,
+            377_096
+        );
         let worlds: BTreeSet<_> = CONCEPTS.iter().map(|c| c.world).collect();
         assert!(
             NEAR.iter()

@@ -4,17 +4,17 @@
 
 Roll a pair of unlikely ingredients and a place to use them. Pick a format, platform or language, or leave them to chance. Ideate works offline with no account. The optional workshop turns the draw into a pitch you can question, reroll and take away.
 
-> **Peanut butter × ants** · Commodore 64 game in C
->
-> Guide two workers across a picnic mat. Each ant eats the trail you laid and packs the crumbs into a wall. The shortest path feeds the first scout and strands the second. Can you feed both with the last dab in the jar?
+> **Running × gators · NES game in C**
 
-That example started with a supplied pair and a local debate. A human worked out the puzzle on paper. For a different kind of challenge, try **dragons × pawn shops** as a Linux service. What would a lab have to pledge before it could hoard time on a shared GPU?
+That's the whole offline roll. Are you racing a gator, running a refuge or trying to get a relay team across a swamp? Keep it, pass or ask the team to pitch it.
+
+Try the same pair as a business service. Alligators dig holes that hold water through dry spells. What if race organizers could reserve a few aid stations for the last runners instead of exhausting supplies at the front? A useful pitch would show who moves the supplies, what they know and how the decision helps. [How we chose the ingredients](docs/research/ingredients.md)
 
 ![Glitch, Sterling, Morse and Riff in the workshop with the custom idea box and offline filters](docs/screenshots/workshop.png)
 
-**[Download v0.3.0](https://github.com/pueo-labs/ideate/releases/tag/v0.3.0)** · [Build the current source](#build-from-source) · [What’s next and why](ROADMAP.md)
+**[Download v0.4.0](https://github.com/pueo-labs/ideate/releases/tag/v0.4.0)** · [Build the current source](#build-from-source) · [What’s next and why](ROADMAP.md)
 
-This guide and the screenshots follow `main`. The expanded deck, six-round debate, pitch history and local service event previews arrived after v0.3.0. Ideate stops at the idea. An optional Markdown handoff gives another person or agent a starting point.
+New profiles start in Discover with AI off. The screenshot shows the optional Workshop. Ideate stops at the idea. An optional Markdown handoff gives another person or agent a starting point.
 
 ## Install the latest release
 
@@ -38,10 +38,14 @@ These commands run the release's [shell](install.sh) or [PowerShell](install.ps1
 
 Vote on the first card. Nothing needs setting up.
 
+- **Just surprise me** · Choose **All ideas**. Keep or pass on the ingredients alone.
+- **Set a direction** · Open **Advanced** and pick **Business app**, **SaaS** or **Retro game**. Choose a platform to narrow languages and stacks. For a specific pairing, expand **Choose two ingredients** and type `running,gators`. The pair applies to one card. The other filters stay.
+- **Develop a pitch** · Turn on local AI and open Workshop. Writers try different readings, challenge proposals and choose what survives. Review the pitch and optional illustration, then keep or pass. A workshop may reject every proposal.
+
 - **Thumbs up** (K) saves to your Collection. **Thumbs down** (D) passes. **Undo** (U) takes back the last ten decisions, even after a restart.
 - **Collection > How did it go?** Record whether an idea made you laugh and whether you tried a prototype elsewhere. Change either answer whenever you like or click it again to clear it. The separate two-day question still measures interest. Run `ideate feedback --format json` for local counts by tone across currently saved ideas. Missing answers count toward `saved` only. No titles or IDs appear in the report.
 - **Collection > All outcomes > Still want to try** shows cards you still wanted after two days and explicitly marked **Not tried**. Use `ideate collection --outcome to-try --format markdown` for the same shortlist. This command prints the cards themselves. [Other outcome filters](docs/discovery.md#find-an-idea-to-try) help you revisit a laugh, a stalled experiment or a working prototype.
-- **Offline Concept Lab** on the details page proposes different directions for the same ingredients. Press **6** in terminal review. Each proposal includes a first experiment and a test. This [opt-in pilot](docs/offline-lab.md) is available from source. No model is needed.
+- **Offline Concept Lab** on the details page proposes different directions for the same ingredients. Press **6** in terminal review. Each proposal includes a first experiment and a test. This [opt-in pilot](docs/offline-lab.md) is included in v0.4.0. No model is needed.
 - **Another angle** cycles through six questions with a d6 or twenty with a d20 about the same ingredients in Discover. It works offline and leaves your deck in place. Copy the brief or handoff to keep the question on screen. The original card stays unchanged in Collection.
 - **Reroll d6** or **Reroll d20** asks the local team for another pitch from the same ingredients, format, platform and language. The d6 favors a recognizable interpretation. The d20 pushes for a different audience or setting. Use **Refine > Undo the last change** to go back one step.
 - **Copy pitch** takes just the ingredients, constraints, name, pitch, audience and payoff as Markdown. Use **Details** for the walkthrough and full image, **Team notes** for the decision and alternatives, and **Open questions** for risks and the first experiment. Under **Refine**, type feedback or use **Dictate feedback** on Windows. Review it, then send it to the local writer or choose **Copy for agent** to continue in a separate chat. Paste the JSON under **Review an agent reply** in Refine, compare the changed fields and accept or discard the revision.
@@ -60,6 +64,12 @@ The same deck works from a terminal. In `ideate review`, press **1** for the pit
 
 ```sh
 ideate review
+ideate roll --count 5
+ideate ingredients
+ideate roll --pair running,gators --kind game --platform nes
+ideate roll --kind app --topic business
+ideate roll --kind service --topic business --runs cloud
+ideate brief --pair running,gators --platform nes --kind game --format json > card.json
 ideate roll --platform android --kind game --topic puzzle --count 5
 ideate roll --platform windows --topic productivity --runs local
 ideate brief --kind game --family grid --platform c64 --seed 42 --lab auto
@@ -73,6 +83,8 @@ ideate batch --path overnight --seed 42 --count 1000 --top 12
 ideate audit --platform nes
 ```
 
+Text rolls give one line per idea. Use `--format markdown` for the full workshop brief. JSON and JSONL retain receipts. `--pair` takes two catalog IDs from unrelated worlds and skips the third ingredient. Use it with `roll`, `brief` or `pitch`. Save the JSON brief to pass exactly that card to `assist` or `handoff`.
+
 For a read-only inventory of saved reviews, use [bounded review](docs/models.md#check-before-starting-a-workshop) with `--max-new 0` and an explicit model name. For a long run, repeat the same `batch` command to resume. See the [batch workflow](docs/models.md#batch-workflow) for saved finalists, optional local review and recovery after a failed workshop.
 
 **Experimental Blood route (opt-in):** `--language blood` or `--stack blood-cli` selects a documented pre-alpha data-family terminal tool/grid-family turn-based game route. Linux x64/arm64, macOS 15+ Apple Silicon and experimental Windows x64 require a pinned compiler and native checks; no application has been built or qualified by Ideate. It is not selected in ordinary rolls or archived decks. It does not install Blood or imply a GUI, mobile, console or production networking target. See the [catalog](catalog/README.md).
@@ -81,7 +93,7 @@ For a read-only inventory of saved reviews, use [bounded review](docs/models.md#
 
 ## What is in the deck
 
-- 512 concepts from 35 worlds yield 120,760 possible pairs. The deck ranges from backstage rituals to deep-sea creatures. Each has a handwritten angle ([original deck](catalog/decks/3/angles.deck), [expansion](catalog/decks/4/angles.deck)) that gives the offline deck something to ask about. Each links to an article to start reading from.
+- 896 concepts from 60 worlds yield 377,096 possible pairs. The deck ranges from backstage rituals to deep-sea creatures. Each has an authored prompt ([original deck](catalog/decks/3/angles.deck), [first expansion](catalog/decks/4/angles.deck), [new worlds](catalog/decks/5/angles.deck)) that gives the offline deck something to ask about. Each links to an article to start reading from.
 - Two concepts on a card always come from different worlds, and worlds that are too close never meet. Grounded cards use two ordinary concepts, twisted ones add something odd, and wild cards use two odd ones. [How cards are put together](catalog/README.md) · [The research behind it](docs/research/generators.md)
 - 118 documented ways to build them, from iOS and Android to Godot, web, cloud services, small boards, the NES, C64 and Amiga. Each lists its requirements, limits, sources and a platform test. Documented does not mean we have built it. [Validation](docs/validation.md) lists what has actually run.
 - By default, three grounded, five twisted and two wild cards in every ten.
@@ -95,7 +107,7 @@ Click a writer during a live pitch to follow their idea and latest comment. Choo
 
 For services, the team compares promising pitches with the current workaround. Select **Open questions** to see the expected gain, who bears the cost of a mistake and what to test. These are hypotheses for a pilot. [How the review works](docs/research/idea-lab.md)
 
-The writers try your saved model at startup unless you switched AI off. Ideate finds [Ollama](https://ollama.com) or llama.cpp on whatever port it is using, and model files you have already downloaded. It picks the best one that fits your graphics card and starts whatever it needs. If you have none, it suggests one that fits your graphics memory. If something is missing, it says what, and can copy a request for an AI assistant to sort it out with you.
+The writers start on launch when you left AI on. Ideate finds [Ollama](https://ollama.com) or llama.cpp on whatever port it is using, and model files you have already downloaded. It picks the best one that fits your graphics card and starts whatever it needs. If you have none, it suggests one that fits your graphics memory. If something is missing, it says what, and can copy a request for an AI assistant to sort it out with you.
 
 ![Claim Check on Linux and Rust. The service holds a priority ticket against a GPU booking and releases it when the slot is used or returned.](docs/screenshots/finished-idea.png)
 

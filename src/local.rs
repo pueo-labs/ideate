@@ -821,7 +821,7 @@ const SENSE_SERVICE: &str = "Start with an operator who already has the input an
 const ANGLES: [&str; 5] = [
     "Take every ingredient literally. Make the real objects or characters interact.",
     "Keep the first literal. Turn a distinctive behavior of the second into a rule or tool.",
-    "Translate both into a new domain. Preserve the precise cause and effect of each so the connection is recognizable.",
+    "Borrow a behavior from each. Ask what it does, who benefits and when it fails. Turn the answers into one decision in a different field.",
     "Make two desirable outcomes compete for the same scarce thing.",
     "Let a small action in one world change the rules of the other over time.",
 ];
@@ -2933,18 +2933,7 @@ pub const LANGUAGES: [(&str, &str, &str); 20] = [
 pub fn is_language(tag: &str) -> bool {
     check_locale(tag).is_ok()
 }
-fn check_locale(locale: &str) -> Result<(), String> {
-    if locale.is_empty()
-        || locale.len() > 64
-        || locale
-            .split('-')
-            .any(|s| s.is_empty() || s.len() > 8 || !s.bytes().all(|c| c.is_ascii_alphanumeric()))
-    {
-        return Err("Use a language tag such as en, es, zh-Hant or tlh".into());
-    }
-    Ok(())
-}
-
+use crate::fidelity::check_locale;
 /// Give the graphics memory back once a card is finished. Failing to is harmless.
 fn release(model: &str, port: u16) {
     if !model.starts_with("llamacpp:") {
@@ -3379,7 +3368,9 @@ pub fn paint(
         )
     };
     let frame = match card.kind.as_str() {
-        "game" if ["n64", "nds"].contains(&card.platform.as_str()) => format!(
+        "game" if card.platform == "nes" => "NES game mockup. A single 2D tile grid, crisp low-resolution pixel silhouettes, small sprites, a few flat colors per tile and a simple status strip. Freeze one controller decision with both choices visible.".into(),
+        "game" if card.platform=="nds" => "Nintendo DS game mockup with two distinct stacked screens. Put touch controls only on the lower screen.".into(),
+        "game" if card.platform=="n64" => format!(
             "Screenshot from a real late 1990s {} game, straight from the machine: few flat polygons, blurry low-resolution textures, thick fog in the distance and a chunky score in one corner.",
             crate::display_name(&card.platform)
         ),
@@ -3422,20 +3413,14 @@ pub fn paint(
     } else {
         (768, 512)
     };
-    let (look, scene) = (&notes.look, &notes.scene);
+    let look = &notes.look;
+    let scene = if notes.scene.trim().is_empty() {
+        &notes.moment
+    } else {
+        &notes.scene
+    };
     let prompt = if card.kind == "service" {
-        service_visual(
-            card,
-            &format!(
-                "{}. {}",
-                notes.name,
-                if scene.trim().is_empty() {
-                    &notes.moment
-                } else {
-                    scene
-                }
-            ),
-        )
+        service_visual(card, &format!("{}. {}", notes.name, scene))
     } else if card.kind == "game" && card.route.legacy() {
         let visible = scene
             .split_terminator(['.', '!', '?'])

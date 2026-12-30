@@ -2,11 +2,17 @@
 
 [Overview](../README.md) | [Skill](../skills/ideate/SKILL.md) | [Harness evidence](research/integrations.md)
 
+## Offline annotations
+
+`ideate annotate --idea card.json --notes notes.json --author fixture --locale pt-BR` saves the requested tag in the preview as `locale`. The default is `en`. This records the author's declaration. It cannot verify the language, culture or accuracy of a translation. Older notes without the field still open. The card's programming language stays untouched.
+
+Use up to 64 ASCII characters in hyphen-separated groups of one to eight letters or digits. This syntax check accepts uncommon tags such as `tlh` and `zh-Hant` without consulting a registry. All spellings of the English primary tag, including `EN-gb`, use the same English prose checks.
+
 ## Start with what you own
 
 No model is needed for generation, recommendations, variations, review, export or the offline shortlist. Prebuilt binaries include the optional adapters. In a source build, enable `--features desktop,local-ai`.
 
-**Open the desktop app.** If there is a model on your computer, that is normally all of it. Ideate:
+**Open AI in the desktop app and choose a local model.** Fresh profiles start offline. With AI enabled, Ideate follows these steps.
 
 1. Looks for a server at `OLLAMA_HOST`, then on ports opened by `ollama` or `llama-server`, then on 11434. Any port works.
 2. Looks for model files you already have, and a llama.cpp to run them with. [Where it looks](#model-files-you-already-have)

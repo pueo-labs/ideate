@@ -44,7 +44,7 @@ const LOOK_AHEAD: u64 = 40;
 /// More than the shelf holds, so there is always another card to work on.
 const AHEAD: usize = 700;
 /// Cards to look through for "More like this".
-const SEARCH: u64 = 400;
+const SEARCH: u64 = 1_000;
 
 /// How a card relates to the one before it, for the notice after "More like this".
 pub fn relation(before: &Card, after: &Card) -> &'static str {
@@ -181,6 +181,7 @@ fn portable(path: &Path) -> Result<Vec<Card>, String> {
 }
 
 pub(crate) fn read_data(path: &Path, limit: u64) -> Result<Vec<u8>, String> {
+    let io_error = |e: std::io::Error| format!("Cannot read {}: {e}", path.display());
     let meta = path.symlink_metadata().map_err(io_error)?;
     if !meta.is_file() || meta.len() > limit {
         return Err("Expected a bounded regular JSON file".into());

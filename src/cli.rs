@@ -5,7 +5,8 @@ use crate::{
 };
 use serde_json::json;
 use std::{collections::BTreeMap, path::Path};
-const HELP:&str="ideate roll | review | projects | routes | hunt | pitch | brief | collection | validate | init | mcp
+const HELP:&str="ideate roll | ingredients | review | projects | routes | hunt | pitch | brief | collection | validate | init | mcp
+roll --pair running,gators [filters] | ingredients lists available IDs. Use --format markdown for workshop notes.
 brief --lab auto|ID,ID [filters] | pitch --view lab | handoff --idea CARD.json --lab auto
 batch --path DIR --seed N --count 1000 --top 12    --era mixed|modern|retro --family grid
 curate --path DIR --model NAME:TAG --max-new 0 inspects saved reviews offline. A positive cap limits fresh text workshops.\ncurate --path DIR --take 3 [--model NAME:TAG] [--images N] [--locale TAG] works up every finalist and ranks them. Run it again to go on
@@ -18,7 +19,7 @@ pitch --idea CARD.json [--notes RESULT.json] [--view pitch|details|team|question
 team lists the characters and who is on your team. --pick a,b,c,d, --pick \"game night\" or --pick all changes it. assist and curate take --team too
 character --name NAME --from ID --path NEW.json starts one of your own. --check FILE [--output NEW.png] looks it over, --add FILE moves it in
 assist --asking \"YOUR IDEA\" workshops your own idea    talk --idea CARD.json --notes RESULT.json --say TEXT asks for a change
-annotate --idea CARD.json --notes NOTES.json --author NAME adds checked notes to a card
+annotate --idea CARD.json --notes NOTES.json --author NAME [--locale TAG] adds checked notes to a card
 feedback --format json | collection [--outcome all|to-try|interested|laughed|untried|stalled|worked] --format markdown | export --path NEW.json | import --path LIKES.json\nreview opens an interactive local session";
 /// The same JSON in plain ASCII. Windows PowerShell reads what a program prints with an old code
 /// page and turns "×" into "├ù", after which a saved card no longer matches its receipt. Text
@@ -278,6 +279,7 @@ pub fn dispatch(args: &[String]) -> Result<String, String> {
                     "roll" | "review" | "hunt" | "brief" | "pitch" | "batch" | "audit"
                 )
             }
+            "pair" => matches!(cmd, "roll" | "brief" | "pitch"),
             "count" => matches!(cmd, "roll" | "batch" | "audit"),
             "top" => cmd == "batch",
             "take" | "images" | "image-port" | "max-new" => cmd == "curate",
@@ -438,7 +440,33 @@ pub fn dispatch(args: &[String]) -> Result<String, String> {
         #[cfg(not(feature = "local-ai"))]
         return Err("Rebuild with --features local-ai".into());
     }
+    if cmd == "ingredients" {
+        let list = crate::ingredients();
+        return match fmt {
+            "json" | "jsonl" => {
+                let rows = list
+                    .iter()
+                    .map(|c| json!({"id":c.id,"name":c.name,"world":c.world,"odd":c.odd}))
+                    .collect::<Vec<_>>();
+                if fmt == "json" {
+                    json(&rows)
+                } else {
+                    Ok(rows
+                        .iter()
+                        .map(ToString::to_string)
+                        .collect::<Vec<_>>()
+                        .join("\n"))
+                }
+            }
+            _ => Ok(list
+                .iter()
+                .map(|c| format!("{} | {} | {}", c.id, c.world, c.name))
+                .collect::<Vec<_>>()
+                .join("\n")),
+        };
+    }
     let filter = Filter {
+        pair: get("pair").into(),
         family: get("family").into(),
         topic: get("topic").into(),
         runs: get("runs").into(),
@@ -621,8 +649,10 @@ pub fn dispatch(args: &[String]) -> Result<String, String> {
             return Err("A saved card already contains its constraints".into());
         }
         let path = Path::new(get("idea"));
-        let card: Card =
-            serde_json::from_slice(&crate::session::read_data(path, 1024 * 1024)?).map_err(err)?;
+        let card: Card = serde_json::from_slice(
+            &crate::session::read_data(path, 1024 * 1024).map_err(|e| format!("Idea file: {e}"))?,
+        )
+        .map_err(|e| format!("Invalid idea file {}: {e}", path.display()))?;
         card.validate()?;
         if opts.contains_key("lab") {
             return lab(&card);
@@ -739,6 +769,27 @@ pub fn dispatch(args: &[String]) -> Result<String, String> {
                 }) {
                     cards.push(c)
                 }
+            }
+            if matches!(fmt, "" | "text") {
+                return Ok(cards
+                    .iter()
+                    .map(|c| {
+                        let topic = if c.filter.topic.is_empty() {
+                            String::new()
+                        } else {
+                            format!("{} ", c.filter.topic.replace(',', " or "))
+                        };
+                        format!(
+                            "{} · {} {topic}{} in {}{}",
+                            c.title,
+                            crate::display_name(&c.platform),
+                            c.kind,
+                            crate::display_name(&c.language),
+                            if c.shiny { " [Shiny]" } else { "" }
+                        )
+                    })
+                    .collect::<Vec<_>>()
+                    .join("\n"));
             }
             render(&cards, fmt)
         }

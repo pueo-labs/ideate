@@ -1,6 +1,8 @@
 # Offline Concept Lab
 
-This pilot needs a build from main. It runs entirely inside Ideate. The usual roll, receipt and workshop notes stay unchanged.
+This pilot ships in 0.4.0. It runs entirely inside Ideate. The usual roll, receipt and workshop notes stay unchanged.
+
+Use `--pair running,gators` when dealing a new card to bind the pair to the receipt. Add `--lab auto` to explore that card. A custom `--lab ID,ID` instead borrows an existing target and leaves the original receipt alone.
 
 ## Try the same draw in different places
 
@@ -31,7 +33,7 @@ Both examples set authored_study in JSON and are excluded from the general mixer
 
 ## How proposals are made
 
-Each of the 512 original concepts has a handwritten angle plus an [editorial role and possible audience](../catalog/lab.deck). These are original project hypotheses, with no claim about actual customer demand. The engine borrows a goal from one ingredient and a constraint or response from the other, then swaps their jobs. When the roles overlap, it explains the extra constraint it introduced. Games also get a setting direction. A third ingredient stays on the original receipt and is set aside for this comparison.
+Each of the 896 concepts has an authored angle plus an [editorial role and possible audience](../catalog/lab.deck). These are original project hypotheses, with no claim about actual customer demand. The engine borrows a goal from one ingredient and a constraint or response from the other, then swaps their jobs. When the roles overlap, it explains the extra constraint it introduced. Games also get a setting direction. A third ingredient stays on the original receipt and is set aside for this comparison.
 
 The pilot covers grid and spatial games, utility apps, data tools, services and device firmware with documented GPIO or timers. It rejects unsupported families and explicit topics. It retains the card's target and route. Capability checks and proposed tests do not demonstrate that a target has run. A terminal, a phone and a C64 need different experiments. A timer-only board starts with simulated events until actual pins are verified.
 

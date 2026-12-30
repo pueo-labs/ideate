@@ -2,6 +2,16 @@
 
 [Overview](../README.md) | [Roadmap](../ROADMAP.md) | [Hosted runs](https://github.com/pueo-labs/ideate/actions/workflows/ci.yml)
 
+## 0.4.0 release checks
+
+On 30 December 2026 the Linux offline suite exposed a related-card regression. The expanded deck could outlast the 400-card search in More like this. Searching the 1,000-card schedule restored the shared ingredient across the 24 transitions in the regression test. The independent 420-card load test also passed. Six edition 4 JSON checksums remain pinned alongside the six new edition 5 checksums. Separate tests replay edition 4 receipts from regular, console, Go and Blood routes.
+
+On a fresh profile, the pre-release desktop started a local writer without an explicit choice. New profiles now open Discover with AI off. Only a saved affirmative preference resumes the local worker. Color imports use a bounded regular-file read and persist only revalidated color values. Annotation checks cover malformed locale tags, mixed-case English and refusal before saving. The missing-card test covers brief, pitch, handoff and validate.
+
+The lockfile now selects zbus 5.19.2 and zvariant 5.15.2 for [RUSTSEC-2026-0724](https://rustsec.org/advisories/RUSTSEC-2026-0724.html), [0740](https://rustsec.org/advisories/RUSTSEC-2026-0740.html) and [0741](https://rustsec.org/advisories/RUSTSEC-2026-0741.html). A repeat `cargo audit` reported zero known vulnerabilities. It still flagged maintenance status for fxhash, zbus_names, zvariant and zvariant_derive. Recheck at release time. This dependency review and the local input checks leave platform signing and independent installer trust open.
+
+See [CI on main](https://github.com/pueo-labs/ideate/actions/workflows/ci.yml?query=branch%3Amain) for the exact build status. See [the ingredient review](research/ingredients.md) for editorial examples and the limits of the sample.
+
 ## Offline shortlist audit
 
 On 2026-12-28, compared [the previous ranking](https://github.com/pueo-labs/ideate/commit/c8a063ade36a3a1cbb15ccc171036313073e9e6a) with the version 3 policy. Run `ideate batch --path NEW --count 1000 --top 50 --seed N` in a fresh directory for each row and version. The last two seeds exposed the activity mismatch and are regression cases, not independent evidence of preference.

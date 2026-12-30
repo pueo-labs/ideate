@@ -8,12 +8,13 @@ Product design and experiments. See [implemented behavior](architecture.md) for 
 
 | What you want | Where to start |
 | --- | --- |
+| Pick a pair | In Advanced, choose a preset first. Open Choose two ingredients. Type part of an ID and click a suggestion for each side. Apply filters. Voting releases the pair and keeps the target. Undo brings back the exact card. |
 | Browse for fun | Read the pitch, then vote. First-run setup closes on a vote or Done. |
 | Find a project you can build | Open Advanced. Choose a kind, what it's for, a platform and whether it runs locally. Pick a specific machine in Retro games. |
 | See more of a subject | Choose Settings > Rolls. Favorite moves a category forward. Exclude removes it from future rolls. Neither changes a card already on screen. |
 | Keep a collection | Save a backup under Collection > Backups. To merge one, drop its file or paste its path and select Import likes. A whole `collection.json` from another computer works too. |
 | Find out what lasts | Two days after you like something, Collection asks once whether you still want to build it. |
-| Take an idea further | The writers start by themselves when you have a local model, and write below the card. Documentation lookup is a separate online choice. |
+| Take an idea further | Turn on AI to have the writers develop a pitch. The app remembers your preference. Documentation lookup is a separate online choice. |
 
 ## Find an idea to try
 

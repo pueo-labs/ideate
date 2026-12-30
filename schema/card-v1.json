@@ -137,6 +137,7 @@
         "prefer": {"type": "string"},
         "favorites": {"type": "string"},
         "exclude": {"type": "string"},
+        "pair": {"type": "string"},
         "topic": {"type": "string"},
         "runs": {"enum": ["local", "cloud"]},
         "family": {

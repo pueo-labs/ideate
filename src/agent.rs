@@ -17,6 +17,7 @@ const TOOLS: &[(&str, &str, &[&str])] = &[
         "Generate a batch of ideas offline.",
         &[
             "seed",
+            "pair",
             "index",
             "kind",
             "count",
@@ -80,6 +81,7 @@ const TOOLS: &[(&str, &str, &[&str])] = &[
         "Draft a local brief. Set lab to auto for offline hypotheses or supply two comma-separated concept IDs for a custom pair.",
         &[
             "lab",
+            "pair",
             "seed",
             "index",
             "kind",

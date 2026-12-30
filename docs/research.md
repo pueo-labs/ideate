@@ -1,8 +1,10 @@
-# Research notes (2026-12-23)
+# Research notes
 
 Ideate pairs original pitches with implementation routes that have explicit constraints and test plans. Evidence varies from published capabilities to local experiments. See [validation](validation.md) for the distinction.
 
 ## Research library
+
+- [From a pair to a pitch](research/ingredients.md) covers the expanded deck, filter logic and two readings of running and gators.
 
 - [Would someone switch?](research/idea-lab.md) explains the operator review, what the team remembers and how to test its judgment.
 - [How to keep an idea intact](research/workshop-engineering.md) maps prompting, context, retries, harnesses and workflow graphs to the workshop.

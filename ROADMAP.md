@@ -4,9 +4,19 @@
 
 ## Where things stand
 
-On 26 December 2026 the latest published release was [v0.3.0](https://github.com/pueo-labs/ideate/releases/tag/v0.3.0). **Eleven issues remain open.** The table below separates working features from evidence we still need. The original issue descriptions sometimes describe an older build or a broader goal.
+The 30 December review covered 16 open issues against [main before this release](https://github.com/pueo-labs/ideate/commit/2e171a2). [Current releases](https://github.com/pueo-labs/ideate/releases) and [live issues](https://github.com/pueo-labs/ideate/issues) track subsequent changes.
 
-On `main` the offline deck has 512 concepts across 35 worlds, with 120,760 eligible pairs. Filters constrain the draw. A live local workshop can develop four proposals through six rounds, score earlier and later versions independently and show the debate in the desktop app or terminal. Service examples can be rendered locally without an image model. None of these changes requires AI for ordinary rolls.
+Version 0.4.0 starts new profiles offline. The deck has 896 concepts across 60 worlds, with 377,096 eligible pairs. A one-line roll leaves the interpretation open. The optional Concept Lab offers directions. A local workshop can debate four proposals across six rounds, show its history and illustrate the chosen pitch. A person decides what to keep.
+
+## Release waves
+
+| Wave | In 0.4.0 | Next evidence needed |
+| --- | --- | --- |
+| 1 · Creative range | [New worlds and pinned pairs](docs/research/ingredients.md), shorter rolls, saved outcomes, alternate route checks | Blind review of 50 draws across games, apps, tools and services. Count decisions that repeat and pitches readers want after two days. |
+| 2 · Targets and batches | Target tests, resumable bounded review, offline inspection, shortlist checks | Run the same finalists through an overnight outage and compare recovered results. Try real hardware before extending target claims. |
+| 3 · Desktop and language | Business and SaaS presets, compatible language and stack menus, a one-card pair picker, paired colors and annotation locale checks | Screen readers, keyboard and high DPI on installed builds, native-language readers, independent signing. |
+| 4 · Models and agents | Local debate, optional art, service previews and read-only MCP pairing | Compare matched raw, short and full workshops. Measure time to a matching card on a full shelf, resource use, image fidelity and cancellation on real hosts. |
+| 5 · Handoff | Reopen checked notes, export the selected pitch, compare a compatible route | Have three people choose a card and report what they could prototype from its handoff and what they had to guess. |
 
 ## What comes next and why
 
@@ -15,10 +25,15 @@ On `main` the offline deck has 512 concepts across 35 worlds, with 120,760 eligi
 3. **Prove the desktop experience before the next release.** Run fresh installs, upgrades, recovery, keyboard navigation, screen readers, high DPI, live theme changes and reduced motion on Windows, macOS and Linux. Compare the same pitch and history across GUI, CLI and TUI. CI tests packages and code. It cannot tell us whether a person can find the winning idea or hear a useful announcement.
 4. **Extend collaboration after the solo loop works.** Test a bounded handoff on each supported host before adding more launchers. Keep the user in charge of what leaves the machine. A shared session should compare real differences between proposals without changing the one-person, one-vote rule.
 
-## Open issue review
+## Issue review at release planning
 
 | Issue | What works today | What remains |
 | --- | --- | --- |
+| [#27 · File errors](https://github.com/pueo-labs/ideate/issues/27) | Missing card reads name the idea file and its path across four commands. | Regression test included. |
+| [#29 · Maker inventory](https://github.com/pueo-labs/ideate/issues/29) | Firmware routes constrain targets. | Future opt-in inventory mode needs part quantities, variants and unknown compatibility checks. |
+| [#31 · Offline lab](https://github.com/pueo-labs/ideate/issues/31) | One-line draw, optional directions, experiments, tests and per-ingredient roles. | Compare usefulness against raw cards and title blends. |
+| [#32 · Route fit](https://github.com/pueo-labs/ideate/issues/32) | [Family checks](https://github.com/pueo-labs/ideate/pull/34) apply to alternatives. Advanced narrows languages and stacks. | Compare trade-offs and explain evidence gaps against a held-out route matrix. |
+| [#33 · Blood web](https://github.com/pueo-labs/ideate/issues/33) | Only the opt-in terminal route is in the catalog. | Require a pinned compiler and a playable browser example with input, rendering and restart before adding a web route. |
 | [#2 · Handoff](https://github.com/pueo-labs/ideate/issues/2) | Reopen a revised brief with its saved references by receipt or seed. Export the selected discussion, a first experiment and catalog checks. Compare a compatible route when available. | Observe three independent handoffs. Can each recipient identify the first experiment, trace a claim and explain a target constraint? Record missing information. Implementation, remote repositories and deployment belong outside Ideate. |
 | [#3 · Catalog](https://github.com/pueo-labs/ideate/issues/3) | Versioned deck, filters, source links and 118 documented build routes, including opt-in unqualified Blood. [Route trials](docs/research/routes.md) cover a subset. | Verify remaining routes, age out stale claims and test when a recommendation should be excluded. |
 | [#5 · Desktop](https://github.com/pueo-labs/ideate/issues/5) | Native desktop, collection recovery, undo, terminal review and five desktop build targets. | Test installed binaries with real assistive technology, X11 and Wayland. Resolve signing and independent trust of release manifests. |

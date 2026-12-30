@@ -433,17 +433,16 @@ fn main() -> eframe::Result {
                 && app.settings.as_ref().is_some_and(|path| {
                     !path.exists() && !path.with_file_name("collection.json").exists()
                 });
-            #[cfg(feature = "local-ai")]
-            {
-                // Whoever has a model gets writers without looking for a switch.
-                app.local.wanted = true;
-            }
             if let Err(error) = app.restore_appearance(&cc.egui_ctx) {
                 app.notice = format!("Could not restore appearance. {error}");
             }
             #[cfg(feature = "local-ai")]
             if app.local.wanted && app.batch.is_none() {
                 app.local.begin(&cc.egui_ctx);
+            }
+            #[cfg(feature = "local-ai")]
+            if !app.local.wanted {
+                app.kitchen.open = false;
             }
             Ok(Box::new(app))
         }),
@@ -538,6 +537,8 @@ struct Appearance {
     mode: String,
     #[serde(default)]
     palette: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    local_colors: Option<serde_json::Value>,
     #[serde(default)]
     reduced_motion: bool,
     #[serde(default)]
@@ -579,12 +580,7 @@ fn contrast(a: Color32, b: Color32) -> f32 {
 }
 
 fn read_palette(path: std::path::PathBuf) -> Result<Palette, String> {
-    let file = std::fs::File::open(path).map_err(|e| e.to_string())?;
-    let mut data = Vec::new();
-    file.take(4097)
-        .read_to_end(&mut data)
-        .map_err(|e| e.to_string())?;
-    parse_palette(&data)
+    parse_palette(&read_bounded(&path, 4096)?)
 }
 
 fn parse_palette(data: &[u8]) -> Result<Palette, String> {
@@ -653,7 +649,7 @@ impl Palette {
 
     fn effective_mode(self, preference: ThemePreference) -> ThemePreference {
         match self {
-            Self::Neutral => preference,
+            Self::Neutral | Self::Custom { .. } => preference,
             Self::Paper | Self::Madder => ThemePreference::Light,
             _ => ThemePreference::Dark,
         }
@@ -1218,6 +1214,74 @@ fn filters(ui: &mut Ui, draft: &mut Filter) -> bool {
         .show(ui, |ui| {
             ui.heading("Advanced filters");
             ui.label("Choose a starting point or leave it open for a surprise.");
+            ui.horizontal_wrapped(|ui| {
+                for (label, kind, runs, hint) in [
+                    ("Business app", "app", "", "Apps for business tasks"),
+                    (
+                        "SaaS",
+                        "service",
+                        "cloud",
+                        "A hosted service for businesses",
+                    ),
+                    ("Retro game", "game", "", "Games for classic hardware"),
+                ] {
+                    if ui.button(label).on_hover_text(hint).clicked() {
+                        *draft = Filter {
+                            kind: kind.into(),
+                            topic: if kind == "game" {
+                                String::new()
+                            } else {
+                                "business".into()
+                            },
+                            runs: runs.into(),
+                            era: if kind == "game" {
+                                "retro".into()
+                            } else {
+                                String::new()
+                            },
+                            ..Default::default()
+                        };
+                    }
+                }
+            });
+            ui.collapsing("Choose two ingredients", |ui| {
+                ui.weak("For the next card only. Type two IDs or pick suggestions.");
+                ui.horizontal_wrapped(|ui| {
+                    ui.add(
+                        egui::TextEdit::singleline(&mut draft.pair)
+                            .hint_text("running,gators")
+                            .char_limit(128)
+                            .desired_width(235.),
+                    );
+                    if ui.button("Clear pair").clicked() {
+                        draft.pair.clear();
+                    }
+                });
+                let (prefix, part) = draft
+                    .pair
+                    .rsplit_once(',')
+                    .map_or((String::new(), draft.pair.clone()), |(a, b)| {
+                        (format!("{a},"), b.to_owned())
+                    });
+                let query = part.to_ascii_lowercase().replace(' ', "-");
+                ui.horizontal_wrapped(|ui| {
+                    for c in ideate::ingredients()
+                        .iter()
+                        .filter(|c| {
+                            c.id.contains(&query) && prefix.strip_suffix(',') != Some(c.id.as_str())
+                        })
+                        .take(5)
+                    {
+                        if ui.button(c.name).on_hover_text(c.world).clicked() {
+                            draft.pair = format!(
+                                "{prefix}{}{}",
+                                c.id,
+                                if prefix.is_empty() { "," } else { "" }
+                            );
+                        }
+                    }
+                });
+            });
             let catalog = routes();
             picker(
                 ui,
@@ -1281,21 +1345,49 @@ fn filters(ui: &mut Ui, draft: &mut Filter) -> bool {
                 ],
                 false,
             );
+            let language_filter = Filter {
+                language: String::new(),
+                ..draft.clone()
+            };
             picker(
                 ui,
                 "Languages (any)",
                 &mut draft.language,
                 catalog
                     .iter()
+                    .filter(|r| {
+                        language_filter.lists(r)
+                            || (r.id == "blood-cli"
+                                && Filter {
+                                    language: "blood".into(),
+                                    ..language_filter.clone()
+                                }
+                                .lists(r))
+                    })
                     .flat_map(|r| &r.languages)
                     .map(String::as_str),
                 true,
             );
+            let stack_filter = Filter {
+                stack: String::new(),
+                ..draft.clone()
+            };
             picker(
                 ui,
                 "Stacks (any)",
                 &mut draft.stack,
-                catalog.iter().map(|r| r.id.as_str()),
+                catalog
+                    .iter()
+                    .filter(|r| {
+                        stack_filter.lists(r)
+                            || (r.id == "blood-cli"
+                                && Filter {
+                                    stack: r.id.clone(),
+                                    ..stack_filter.clone()
+                                }
+                                .lists(r))
+                    })
+                    .map(|r| r.id.as_str()),
                 true,
             );
             picker(
@@ -1309,9 +1401,16 @@ fn filters(ui: &mut Ui, draft: &mut Filter) -> bool {
                 true,
             );
             let candidates = catalog.iter().filter(|route| draft.matches(route)).count();
-            ui.weak(format!(
-                "{candidates} matching stacks before pitch and tone checks"
-            ));
+            if candidates == 0 {
+                ui.colored_label(
+                    ui.visuals().warn_fg_color,
+                    "No match. Clear a language, stack or platform with Any.",
+                );
+            } else {
+                ui.weak(format!(
+                    "{candidates} matching stacks before pitch and tone checks"
+                ));
+            }
             ui.horizontal_wrapped(|ui| {
                 let apply = primary(ui, "Apply filters");
                 if ui.button("Reset").clicked() {
@@ -1733,6 +1832,13 @@ impl Desktop {
                 .find(|(mode, _)| *mode == self.mode)
                 .map_or("System", |(_, name)| *name)
                 .into(),
+            local_colors: self.custom.map(|p| {
+                let colors = |dark| {
+                    p.colors(dark)
+                        .map(|c| format!("#{:02x}{:02x}{:02x}", c.r(), c.g(), c.b()))
+                };
+                serde_json::json!({"light":colors(false),"dark":colors(true)})
+            }),
             palette: PALETTES
                 .iter()
                 .find(|(palette, _)| *palette == self.palette)
@@ -1766,6 +1872,14 @@ impl Desktop {
             .into_iter()
             .find(|(_, name)| *name == state.mode)
             .map_or(ThemePreference::System, |(mode, _)| mode);
+        if self.custom.is_none()
+            && let Some(saved) = state.local_colors
+        {
+            match parse_palette(saved.to_string().as_bytes()) {
+                Ok(p) => self.custom = Some(p),
+                Err(e) => self.notice = format!("Could not restore local colors. {e}"),
+            }
+        }
         self.palette = if state.palette == "Local palette" {
             self.custom.unwrap_or_default()
         } else {
@@ -1793,7 +1907,7 @@ impl Desktop {
         self.influence = state.influence;
         #[cfg(feature = "local-ai")]
         {
-            self.local.wanted = !state.ai_off;
+            self.local.wanted = state.ai && !state.ai_off;
             self.local.model = state.model;
             self.local.ahead = !state.on_break;
             self.local.art = !state.no_art;
@@ -1864,7 +1978,8 @@ impl Desktop {
                 Action::Keep => (self.decide(true, filter), "Saved to Collection"),
                 Action::Delete => (self.decide(false, filter), "Passed"),
                 Action::More => {
-                    let filter = self.personalized(self.session.filter.clone());
+                    let mut filter = self.personalized(self.session.filter.clone());
+                    filter.pair.clear();
                     let before = self.session.current.clone();
                     let result = self.session.more_filtered(filter);
                     (result, ideate::relation(&before, &self.session.current))
@@ -1888,7 +2003,9 @@ impl Desktop {
                     if result.is_ok() {
                         self.draft = None;
                         self.aim = None;
-                        if !self.kitchen.open {
+                        if !self.session.filter.pair.is_empty() {
+                            self.kitchen.open = false;
+                        } else if !self.kitchen.open {
                             self.open_ready();
                         }
                     }
@@ -1952,9 +2069,12 @@ impl Desktop {
 
     /// The filters somebody chose, whatever card happens to be on screen.
     fn target(&self) -> Filter {
-        self.aim
+        let mut target = self
+            .aim
             .clone()
-            .unwrap_or_else(|| self.session.filter.clone())
+            .unwrap_or_else(|| self.session.filter.clone());
+        target.pair.clear();
+        target
     }
     /// Decide on the card and go to one that is already finished, if there is one.
     #[cfg(feature = "local-ai")]
@@ -2255,12 +2375,23 @@ impl Desktop {
         });
         ui.weak(format!("System follows your device · {system}"));
         ui.add_space(8.);
+        if let Some(palette) = self.custom {
+            ui.horizontal_wrapped(|ui| {
+                ui.strong("Local palette");
+                for (mode, name) in MODES {
+                    if ui
+                        .selectable_label(self.palette == palette && self.mode == mode, name)
+                        .clicked()
+                    {
+                        self.palette = palette;
+                        self.mode = mode;
+                        ui.ctx().set_theme(mode);
+                    }
+                }
+            });
+        }
         ui.strong("Fixed themes");
-        for (palette, name) in PALETTES
-            .into_iter()
-            .skip(1)
-            .chain(self.custom.map(|p| (p, "Local palette")))
-        {
+        for (palette, name) in PALETTES.into_iter().skip(1) {
             let mode = palette.effective_mode(ThemePreference::System);
             let colors = palette.colors(mode == ThemePreference::Dark);
             ui.horizontal(|ui| {
@@ -3551,6 +3682,10 @@ mod tests {
         assert!(!path.exists());
         #[cfg(feature = "local-ai")]
         {
+            assert!(!app.local.wanted);
+            std::fs::write(&path, "{}").unwrap();
+            app.restore_appearance(&ctx).unwrap();
+            assert!(!app.local.wanted);
             app.local.wanted = true;
             std::fs::write(&path, r#"{"ai_off":true}"#).unwrap();
             app.restore_appearance(&ctx).unwrap();
@@ -3610,9 +3745,44 @@ mod tests {
     }
 
     #[test]
+    fn chosen_ingredients_apply_to_one_card_and_survive_undo() {
+        let mut app = Desktop::new(Session::new(19, Filter::default()).unwrap());
+        app.draft = Some(Filter {
+            kind: "game".into(),
+            platform: "nes".into(),
+            pair: "running,gators".into(),
+            ..Default::default()
+        });
+        app.act(Action::Apply);
+        assert_eq!(app.session.current.idea, "running+gators");
+        assert!(!app.kitchen.open);
+        app.act(Action::Keep);
+        assert!(app.session.current.filter.pair.is_empty());
+        assert_eq!(app.session.current.platform, "nes");
+        app.act(Action::Undo);
+        assert_eq!(app.session.current.idea, "running+gators");
+    }
+
+    #[test]
     fn appearance_checks_include_contrast() {
         let valid=br##"{"light":["#f3f5f3","#ffffff","#1a2422","#186455"],"dark":["#141716","#1e2422","#f0f5f1","#96d8c2"]}"##;
-        assert!(parse_palette(valid).is_ok());
+        let palette = parse_palette(valid).unwrap();
+        let dir = prefs_folder();
+        let path = dir.join("appearance.json");
+        let ctx = egui::Context::default();
+        let mut app = Desktop::new(Session::new(19, Filter::default()).unwrap());
+        app.custom = Some(palette);
+        app.palette = palette;
+        app.settings = Some(path.clone());
+        for (mode, _) in MODES {
+            app.mode = mode;
+            app.appearance().store(&path).unwrap();
+            app.custom = None;
+            app.palette = Palette::Neutral;
+            app.restore_appearance(&ctx).unwrap();
+            assert!(app.palette == palette && app.mode == mode);
+        }
+        std::fs::remove_dir_all(dir).unwrap();
         assert!(parse_palette(&[0; 4097]).is_err());
         let plain = std::str::from_utf8(valid).unwrap();
         for bad in ["#ffffff", "#11z222", "not a color", "#+aaaaa"] {

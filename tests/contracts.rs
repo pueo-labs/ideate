@@ -1032,33 +1032,52 @@ fn published_schema_lists_every_card_and_filter_field() {
 #[test]
 fn stable_receipts_on_every_host() {
     use sha2::{Digest, Sha256};
-    for (args, expected) in [
+    for (args, archived, expected) in [
         (
             "--seed 731 --index 400",
             "7caad62c29989fe8588e9839b7a0572f383054a96ddb6043afdb755b5fc497b9",
+            "57eba406eabb59b4213ee4e8613effd5ea3be596b6c6eb73c81b7ab35355890a",
         ),
         (
             "--seed 18 --platform nes --index 1",
             "02fdac5f2a88c4e607412457365af82475da1bf0c01ca63f5c8e9b59958206f0",
+            "527696e813735e6f252b462a74e5875fe19318b229f74fee6cbe967cc15b0b46",
         ),
         (
             "--seed 30 --platform ios,android --scope complex --prefer arcade --die d20",
             "3bcfaf9b4dd59de259d4f5a1703a61625368411e1ae3b3fb342b9ab5e01df673",
+            "c98c623d0868e72a4559513026fb3494599e4809f3b3e23a4c1fec66f5db0fc9",
         ),
         (
             "--seed 1 --platform amiga --index 87",
             "46d4f2f99652d5b8709dc28a5196731a0cae0c3d6796a3602c7738120ffbfd8f",
+            "550bcbbd1407fbc552ea9f5a1ef59208bde17f158cc220e2750519ff241aec32",
         ),
         (
             "--seed 19 --language fortran",
             "72c4c38af0f120625ded1d23d8e941f23540ace4448acdb784e42cf3cc9f594f",
+            "6adacde3608852c5375cb9bdc9910a521a1f9d8b7381a474f958032628bccf9f",
         ),
         (
             "--seed 91 --platform switch",
             "64ddd587004c63bb535b1b534258e6a81cd2abe3f998bfefdc8935fd50cf889b",
+            "47bc9fac18bcb53a37bbc7af5cef5ceabfef5be6e6ebeed5e300a8c74b45203b",
         ),
     ] {
         let card = cli(&format!("brief --format json {args}")).unwrap();
+        let dealt: Card = serde_json::from_str(&card).unwrap();
+        let seed = u64::from_str_radix(&dealt.seed, 16).unwrap();
+        let previous = Deck::edition_four(dealt.filter, seed)
+            .unwrap()
+            .at(dealt.index);
+        assert_eq!(
+            format!(
+                "{:x}",
+                Sha256::digest(serde_json::to_vec(&previous).unwrap())
+            ),
+            archived,
+            "edition four {args}"
+        );
         assert_eq!(
             format!("{:x}", Sha256::digest(card.as_bytes())),
             expected,
@@ -1307,4 +1326,100 @@ fn offline_lab_keeps_the_deal_and_replays_custom_studies() {
             .is_err()
     );
     assert!(cli("brief --lab auto --topic productivity --kind app --seed 1").is_err());
+}
+
+#[test]
+fn compact_roll_is_the_same_pair_the_workshop_receives() {
+    let opts = "--seed 42 --kind game --platform nes --pair running,gators";
+    assert_eq!(
+        cli(&format!("roll {opts}")).unwrap(),
+        "Running × gators · NES game in C"
+    );
+    let receipt: Card =
+        serde_json::from_str(&cli(&format!("brief {opts} --format json")).unwrap()).unwrap();
+    receipt.validate().unwrap();
+    assert_eq!(receipt.idea, "running+gators");
+    assert!(receipt.variation.is_empty());
+    assert_eq!(receipt.route.id, "nes-cc65");
+    assert!(receipt.markdown().contains("literal meeting"));
+    assert!(receipt.lab("auto").is_ok());
+    for bad in ["--language rust", "--tone wild"] {
+        assert!(cli(&format!("roll {opts} {bad}")).is_err());
+    }
+    for bad in [
+        "gators",
+        "gators,gators",
+        "running,unknown",
+        "running,gators,construction",
+        "gators,herons",
+    ] {
+        assert!(cli(&format!("roll --pair {bad}")).is_err());
+    }
+    for opt in [
+        "--kind app --topic business",
+        "--kind service --topic business --runs cloud",
+    ] {
+        let output = cli(&format!(
+            "roll --seed 8 --pair construction,gators {opt} --format json"
+        ))
+        .unwrap();
+        let cards: Vec<Card> = serde_json::from_str(&output).unwrap();
+        assert_eq!(cards[0].idea, "construction+gators");
+        cards[0].validate().unwrap();
+    }
+    let list: Value = serde_json::from_str(&cli("ingredients --format json").unwrap()).unwrap();
+    assert_eq!(list.as_array().unwrap().len(), 896);
+    assert!(cli("ingredients").unwrap().contains("gators | wetlands"));
+}
+
+#[test]
+fn fourth_edition_keeps_its_original_receipts() {
+    for (filter, id, title) in [
+        (
+            Filter::default(),
+            "9f580ab49d4cfdf4-92",
+            "Parkour × auctions",
+        ),
+        (
+            Filter {
+                language: "blood".into(),
+                ..Default::default()
+            },
+            "405ebcb318a5829f-92",
+            "Balconies × budgets decided by neighbors",
+        ),
+        (
+            Filter {
+                stack: "go-fyne".into(),
+                ..Default::default()
+            },
+            "af29eb0d24721961-92",
+            "Taxi drivers × bicycles",
+        ),
+        (
+            Filter {
+                platform: "switch".into(),
+                ..Default::default()
+            },
+            "2f1cd04153276d0f-92",
+            "Neighborhood watch × night shifts",
+        ),
+    ] {
+        let card = Deck::edition_four(filter, 9103).unwrap().at(92);
+        assert_eq!(card.id, id);
+        assert_eq!(card.title, title);
+        card.validate().unwrap();
+    }
+}
+
+#[test]
+fn missing_idea_names_the_input_file() {
+    for cmd in ["brief", "handoff", "validate", "pitch"] {
+        let error = cli(&format!("{cmd} --idea missing-idea.json")).unwrap_err();
+        assert!(
+            error.contains("Idea file")
+                && error.contains("missing-idea.json")
+                && !error.contains("Collection storage")
+        );
+    }
 }
