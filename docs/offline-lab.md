@@ -1,6 +1,6 @@
 # Offline Concept Lab
 
-This pilot ships in 0.4.0. It runs entirely inside Ideate. The usual roll, receipt and workshop notes stay unchanged.
+This optional pilot has shipped since 0.4.0. It runs entirely inside Ideate. The usual roll, receipt and workshop notes stay unchanged.
 
 Use `--pair running,gators` when dealing a new card to bind the pair to the receipt. Add `--lab auto` to explore that card. A custom `--lab ID,ID` instead borrows an existing target and leaves the original receipt alone.
 

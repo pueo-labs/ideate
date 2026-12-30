@@ -23,7 +23,7 @@ jobs:
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     env:
-      RUSTUP_TOOLCHAIN: 1.99.1
+      RUSTUP_TOOLCHAIN: 1.101.0
       CARGO_PROFILE_TEST_DEBUG: 0
       CARGO_PROFILE_RELEASE_STRIP: symbols
     steps:
@@ -32,7 +32,7 @@ jobs:
           persist-credentials: false
       - if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libwayland-dev libgl1-mesa-dev libx11-dev libxi-dev xvfb
-      - run: rustup toolchain install 1.99.1 --profile minimal --component clippy,rustfmt
+      - run: rustup toolchain install 1.101.0 --profile minimal --component clippy,rustfmt
       - run: cargo fmt --all -- --check
       - run: cargo clippy --locked --all-targets --all-features -- -D warnings
       - run: cargo clippy --locked --all-targets --no-default-features --features desktop -- -D warnings
@@ -82,6 +82,18 @@ jobs:
           export IDEATE_BIN="$RUNNER_TEMP/installed" IDEATE_RELEASE_DIR="$PWD/dist"
           sh install.sh
           "$IDEATE_BIN/ideate" roll --seed 42 --count 10 --format json >/dev/null
+      - name: Verify installed version and offline replay
+        shell: bash
+        run: |
+          set -euo pipefail
+          exe="$RUNNER_TEMP/installed/ideate"
+          if [ "$RUNNER_OS" = Windows ]; then exe="$exe.exe"; fi
+          cargo metadata --locked --no-deps --format-version 1 > package.json
+          "$exe" version --format json | jq -e --slurpfile package package.json '.version == $package[0].packages[0].version'
+          export IDEATE_HOME="$RUNNER_TEMP/ideate-profile"
+          "$exe" brief --pair running,gators --platform nes --kind game --seed 42 --format json > card.json
+          "$exe" validate --idea card.json > /dev/null
+          jq -e '.idea == "running+gators" and .language == "c" and .platform == "nes"' card.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: github.event_name != 'pull_request'
         with:
@@ -96,6 +108,6 @@ jobs:
         with:
           persist-credentials: false
       - run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libwayland-dev libgl1-mesa-dev
-      - run: rustup toolchain install 1.99.1 --profile minimal --component llvm-tools-preview
-      - run: cargo +1.99.1 install cargo-llvm-cov --version 0.9.4 --locked
-      - run: cargo +1.99.1 llvm-cov --locked --all-features --summary-only --fail-under-lines 80
+      - run: rustup toolchain install 1.101.0 --profile minimal --component llvm-tools-preview
+      - run: cargo +1.101.0 install cargo-llvm-cov --version 0.9.4 --locked
+      - run: cargo +1.101.0 llvm-cov --locked --all-features --summary-only --fail-under-lines 80

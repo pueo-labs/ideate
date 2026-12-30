@@ -14,8 +14,8 @@ The library and both binaries share one generator and local state model. All app
 | [cli.rs](../src/cli.rs) | Parsing, formats, export, optional local project setup |
 | [tui.rs](../src/tui.rs) and [desktop.rs](../src/bin/desktop.rs) | Keyboard and native rendering over the same session |
 | [agent.rs](../src/agent.rs) | Read-only MCP over stdin/stdout with bounded JSON frames |
-| [seed.rs](../src/engine/seed.rs) | The current deck. Pairs concepts from distant worlds and uses everything before any repeats |
-| [mash.rs](../src/engine/mash.rs) | The previous deck. Still decides which kinds of project suit a filter |
+| [seed.rs](../src/engine/seed.rs) | The current deck. Pairs concepts from distant worlds, tracks recent uses and favors less frequent world combinations |
+| [mash.rs](../src/engine/mash.rs) | Edition 2. Still decides which kinds of project suit a filter |
 | [weave.rs](../src/engine/weave.rs) | An older deck, kept so saved cards still open |
 | [connect.rs](../src/connect.rs) | Finds or starts a local model server and picks a model |
 | [audit.rs](../src/audit.rs) | Measures repeats and broken sentences over long sessions |
@@ -32,7 +32,7 @@ The library and both binaries share one generator and local state model. All app
 
 ## Replay contract
 
-Use the [actual card schema](../schema/card-v1.json). The [original idea draft](../schema/idea-v0.json) describes a different proposed envelope and is retained for design history. Do not send a card to a draft-v0 validator. The engine version and catalog digest identify this preview. Earlier supported editions can reopen saved cards. A bare seed can produce a different draw when the catalog changes.
+Use the [actual card schema](../schema/card-v1.json). The [original idea draft](../schema/idea-v0.json) describes a different proposed envelope and is retained for design history. Do not send a card to a draft-v0 validator. The engine version and catalog digest identify the saved deal. Earlier supported editions can reopen saved cards. A bare seed can produce a different draw when the catalog changes.
 
 The engine hashes the ordered embedded JSON files after normalizing line endings and trimming trailing whitespace. It derives a 64-bit stream key from the seed, serialized filter, catalog digest and engine version. Receipts store the input seed as 16 lowercase hexadecimal digits. CLI input is decimal. Filter ordering matters. SplitMix64 uses wrapping arithmetic with rejection sampling for bounded draws. This is for replay and has no security purpose.
 

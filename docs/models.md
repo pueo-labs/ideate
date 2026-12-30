@@ -88,7 +88,7 @@ ideate curate --path overnight --take 3
 
 ### Check before starting a workshop
 
-On a source build, run `ideate version --format json` and check that `capabilities.bounded_curate` is true. This describes the binary only. It says nothing about installed models or account limits.
+Run `ideate version --format json` and check that `capabilities.bounded_curate` is true. This describes the binary only. It says nothing about installed models or account limits.
 
 ```sh
 ideate curate --path overnight --model NAME:TAG --take 1 --max-new 0
@@ -100,7 +100,7 @@ To authorize up to two fresh local workshops, repeat with `--max-new 2`. A faile
 
 `--take` controls how many results appear in the ranking. It must fit the batch even during inspection. Bounded mode requires an explicit model and excludes image generation. One workshop can involve many local inference calls. This cap does not bound tokens, time, electricity or spending through a separately configured proxy. Use only a trusted local server. Without the cap the original workflow still reviews all finalists.
 
-Each finished idea is saved as soon as it is written. On a source build, keep the same `--model` and `--locale` when you resume. Before starting new reviews, `curate` checks saved results for the right parent ID, text, model name and language. A missing locale is treated as English. A changed automatic model selection stops the run. To compare different models, create a separate batch directory with the same seed and filters. The check compares model names only. It cannot tell whether someone replaced the weights behind the same name.
+Each finished idea is saved as soon as it is written. Keep the same `--model` and `--locale` when you resume. Before starting new reviews, `curate` checks saved results for the right parent ID, text, model name and language. A missing locale is treated as English. A changed automatic model selection stops the run. To compare different models, create a separate batch directory with the same seed and filters. The check compares model names only. It cannot tell whether someone replaced the weights behind the same name.
 
 A missing or cut-off JSON review is retried. If a review is unreadable or has the wrong parent, inspect it and move it aside before retrying. A failed workshop is left out and tried again on the next run. Three consecutive workshop failures stop the pass even when some results were already saved. A successful new workshop resets the count. Completed reviews and the last published ranking remain available.
 
@@ -143,7 +143,7 @@ With `--asking`, the result has the card it was placed on under `card`. Save tha
 
 Online checks default to off. If selected, they run for each idea.
 
-For a quick source check in the current source build, select **Check docs and references online** under AI settings or add `--research docs` to `ideate assist`. This option defaults to off. The Rust adapter validates the card, requests up to two stack pages, a curated comparison and, for Apple platforms, the Xcode compatibility table. It passes short extracts to the local model. For current cards it also reads the opening of the Wikipedia article for each concept, so Wikipedia sees which articles were asked for. Sites see the page requests and your network address. They do not receive the pitch, local notes or model output. No search service, remote model or automatic redirect is involved. If no stack or platform evidence is readable, refinement stops and offers an offline retry. The links list pages fetched. They do not certify the model's interpretation.
+For an optional online check, select **Check docs and references online** under AI settings or add `--research docs` to `ideate assist`. This option defaults to off. The Rust adapter validates the card, requests up to two stack pages, a curated comparison and, for Apple platforms, the Xcode compatibility table. It passes short extracts to the local model. For current cards it also reads the opening of the Wikipedia article for each concept, so Wikipedia sees which articles were asked for. Sites see the page requests and your network address. They do not receive the pitch, local notes or model output. No search service, remote model or automatic redirect is involved. If no stack or platform evidence is readable, refinement stops and offers an offline retry. The links list pages fetched. They do not certify the model's interpretation.
 
 For broader current research, give the [agent skill](../skills/ideate/SKILL.md) a card and authorize browsing if needed. Have the harness check the official release, migration guide and target-specific limits. Set `IDEATE_RESEARCH` to a directory of plain UTF-8 Markdown notes before starting Ideate. Name each file `<card-id>.md` using the exact JSON id. Include a date, source links beginning with `https://`, applicable versions, constraints and unresolved questions. Keep the file within 8 KiB. Only include material you intend to share with the configured local model.
 
@@ -164,7 +164,7 @@ Apps, tools and services are drawn as their main screen, games as a screenshot, 
 
 There is no ready-made program for Intel Macs or for Linux on ARM. There, and anywhere else you prefer it, a server with the [Stable Diffusion WebUI API](https://github.com/AUTOMATIC1111/stable-diffusion-webui/wiki/API) works too. Port 7860 is checked by default, and another one goes under AI settings. Use trusted weights and check licenses. Never run an untrusted extension or expose an unauthenticated service publicly.
 
-Add `--images 2` to the curate command to draw the top two. Run it again to draw what is missing. In the source build a saved preview must be a regular file up to 12 MiB that decodes at 768 by 512 through the PNG trailer. If the command flags a damaged file, move it aside and retry. Your text picks are saved first. The default is zero. Use `--image-port` for that server. If image work fails after text selection, keep the picks and retry individual missing PNGs with `ideate preview --idea CARD.json --output NEW.png --port 7860`. The adapter expects a 768 by 512 PNG. No overwrite.
+Add `--images 2` to the curate command to draw the top two. Run it again to draw what is missing. A saved preview must be a regular file up to 12 MiB that decodes at 768 by 512 through the PNG trailer. If the command flags a damaged file, move it aside and retry. Your text picks are saved first. The default is zero. Use `--image-port` for that server. If image work fails after text selection, keep the picks and retry individual missing PNGs with `ideate preview --idea CARD.json --output NEW.png --port 7860`. The adapter expects a 768 by 512 PNG. No overwrite.
 
 ### Service previews from finished notes
 

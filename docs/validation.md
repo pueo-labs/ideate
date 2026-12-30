@@ -2,6 +2,14 @@
 
 [Overview](../README.md) | [Roadmap](../ROADMAP.md) | [Hosted runs](https://github.com/pueo-labs/ideate/actions/workflows/ci.yml)
 
+## 1.0.0 verification
+
+[Release notes](releases.md) · [CI workflow](../.github/workflows/ci.yml) · [Hosted runs on main](https://github.com/pueo-labs/ideate/actions/workflows/ci.yml?query=branch%3Amain)
+
+The package version changes independently of the deck. A contract test checks the README release link and both installer download paths against Cargo. On every desktop target, the installer check compares the installed binary’s version with package metadata, deals running and gators for NES, checks C and validates the saved JSON receipt. These checks require no model. The 1.95 core-only check on Linux passed with `cargo +1.95.0 check --locked --lib --no-default-features`. Full desktop builds use the CI toolchain below.
+
+On Linux x64, the Rust 1.101.0 all-feature run passed 255 tests. The opt-in live model comparison and three platform or toolchain tests were skipped. Both Clippy configurations passed. In the desktop-only configuration Cargo reports three unused dependencies. The local AI attachment reader uses calamine, lopdf and unword when both features are enabled. The dependency audit reported zero known vulnerabilities and the four maintenance warnings listed below.
+
 ## 0.4.0 release checks
 
 On 30 December 2026 the Linux offline suite exposed a related-card regression. The expanded deck could outlast the 400-card search in More like this. Searching the 1,000-card schedule restored the shared ingredient across the 24 transitions in the regression test. A first sample covered just 498 world combinations in 1,000 draws with seed 731. Favoring less frequent world pairs among comparably old ingredients passed the unchanged diversity and freshness thresholds across 12 lanes of 1,000 draws. The independent 420-card load test also passed. Six edition 4 JSON checksums remain pinned alongside the six new edition 5 checksums. Separate tests replay edition 4 receipts from regular, console, Go and Blood routes.
@@ -136,11 +144,13 @@ Local adapters validate source cards before inference, restrict locale syntax, a
 
 ## Reproduce
 
-Install a Rust toolchain, Git and the platform linker. Windows uses the MSVC build tools, macOS uses Xcode command line tools and Linux needs the graphics and desktop libraries for the chosen backend. See the [CI build environment](../.github/workflows/ci.yml). Rust 1.99.1 is the reference toolchain for this preview. Package metadata declares 1.95, which has not been independently qualified.
+Install a Rust toolchain, Git and the platform linker. Windows uses the MSVC build tools, macOS uses Xcode command line tools and Linux needs the graphics and desktop libraries for the chosen backend. See the [CI build environment](../.github/workflows/ci.yml). Rust 1.101.0 is the CI toolchain. The package minimum is 1.95. Full desktop builds at that minimum have not been qualified.
 
 ```sh
+export RUSTUP_TOOLCHAIN=1.101.0
 cargo fmt --all -- --check
 cargo clippy --locked --all-features --all-targets -- -D warnings
+cargo clippy --locked --all-targets --no-default-features --features desktop -- -D warnings
 cargo test --locked --no-default-features
 cargo test --locked --all-features
 cargo llvm-cov --locked --all-features --summary-only --fail-under-lines 80
@@ -151,7 +161,7 @@ Coverage requires cargo-llvm-cov and the matching llvm-tools-preview component. 
 
 Windows CI sets `IDEATE_TEST_NATIVE_CLIPBOARD=1` to click Copy brief in Discover and Collection and compare the system clipboard with the full expected Markdown. This overwrites the runner clipboard. Local tests use a private buffer by default. macOS and Linux clipboard behavior still needs a native session check.
 
-Version 0.2.0 opens cards from every earlier version. The app version and the deck's engine number are separate: this release deals from deck edition 3 with engine 0.1.5.
+Version 0.2.0 dealt from deck edition 3. Versions 0.4.0 and 1.0.0 use edition 5. All three use engine 0.1.5. [Replay details](../catalog/README.md#replay-and-review)
 
 Version 0.1.1 preserves the 0.1.0 shuffle and reads its original catalog for old receipts and batches. Revised cards get new IDs. Tests cover an archived game seed 34 receipt, tampering, exported labels and 100 revised concepts. See the [editorial audit](research/quality.md).
 

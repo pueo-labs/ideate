@@ -1423,3 +1423,16 @@ fn missing_idea_names_the_input_file() {
         );
     }
 }
+
+#[test]
+fn release_links_track_the_package_version() {
+    let version = env!("CARGO_PKG_VERSION");
+    let download = format!("https://github.com/pueo-labs/ideate/releases/download/v{version}");
+    for installer in [
+        include_str!("../install.sh"),
+        include_str!("../install.ps1"),
+    ] {
+        assert!(installer.contains(&download), "Expected {download}");
+    }
+    assert!(include_str!("../README.md").contains(&format!("releases/tag/v{version})")));
+}

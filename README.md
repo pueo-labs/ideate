@@ -10,11 +10,11 @@ That's the whole offline roll. Are you racing a gator, running a refuge or tryin
 
 Try the same pair as a business service. Alligators dig holes that hold water through dry spells. What if race organizers could reserve a few aid stations for the last runners instead of exhausting supplies at the front? A useful pitch would show who moves the supplies, what they know and how the decision helps. [How we chose the ingredients](docs/research/ingredients.md)
 
-![Glitch, Sterling, Morse and Riff in the workshop with the custom idea box and offline filters](docs/screenshots/workshop.png)
+**[Download v1.0.0](https://github.com/pueo-labs/ideate/releases/tag/v1.0.0)** · [Build the current source](#build-from-source) · [What’s next and why](ROADMAP.md)
 
-**[Download v0.4.0](https://github.com/pueo-labs/ideate/releases/tag/v0.4.0)** · [Build the current source](#build-from-source) · [What’s next and why](ROADMAP.md)
+New profiles start in **Discover** with AI off. Keep the original card, try an offline direction or turn on the Workshop. You choose what to save or share.
 
-New profiles start in Discover with AI off. The screenshot shows the optional Workshop. Ideate stops at the idea. An optional Markdown handoff gives another person or agent a starting point.
+**Upgrading from 0.4.0?** Close the app and run the installer again. Both versions use deck edition 5 and the same receipt format. Keep your existing profile. [Release and compatibility notes](docs/releases.md)
 
 ## Install the latest release
 
@@ -34,18 +34,27 @@ These commands run the release's [shell](install.sh) or [PowerShell](install.ps1
 
 [What is new in the latest release](https://github.com/pueo-labs/ideate/releases/latest)
 
-## Use it
+## Your first idea
 
-Vote on the first card. Nothing needs setting up.
+Open `ideate-desktop` or run `ideate review` in a terminal. To see the same two ingredients in three settings, try these offline rolls.
+
+```sh
+ideate roll --pair running,gators --kind game --platform nes
+ideate roll --pair running,gators --kind app --topic business
+ideate roll --pair running,gators --kind service --topic business --runs cloud
+```
+
+Leave off `--pair` for new ingredients. Run `ideate roll --count 5` to leave the setting open too.
+
+### Desktop controls
 
 - **Just surprise me** · Choose **All ideas**. Keep or pass on the ingredients alone.
 - **Set a direction** · Open **Advanced** and pick **Business app**, **SaaS** or **Retro game**. Choose a platform to narrow languages and stacks. For a specific pairing, expand **Choose two ingredients** and type `running,gators`. The pair applies to one card. The other filters stay.
 - **Develop a pitch** · Turn on local AI and open Workshop. Writers try different readings, challenge proposals and choose what survives. Review the pitch and optional illustration, then keep or pass. A workshop may reject every proposal.
-
 - **Thumbs up** (K) saves to your Collection. **Thumbs down** (D) passes. **Undo** (U) takes back the last ten decisions, even after a restart.
 - **Collection > How did it go?** Record whether an idea made you laugh and whether you tried a prototype elsewhere. Change either answer whenever you like or click it again to clear it. The separate two-day question still measures interest. Run `ideate feedback --format json` for local counts by tone across currently saved ideas. Missing answers count toward `saved` only. No titles or IDs appear in the report.
 - **Collection > All outcomes > Still want to try** shows cards you still wanted after two days and explicitly marked **Not tried**. Use `ideate collection --outcome to-try --format markdown` for the same shortlist. This command prints the cards themselves. [Other outcome filters](docs/discovery.md#find-an-idea-to-try) help you revisit a laugh, a stalled experiment or a working prototype.
-- **Offline Concept Lab** on the details page proposes different directions for the same ingredients. Press **6** in terminal review. Each proposal includes a first experiment and a test. This [opt-in pilot](docs/offline-lab.md) is included in v0.4.0. No model is needed.
+- **Offline Concept Lab** on the details page proposes different directions for the same ingredients. Press **6** in terminal review. Each proposal includes a first experiment and a test. [Explore a card without a model](docs/offline-lab.md).
 - **Another angle** cycles through six questions with a d6 or twenty with a d20 about the same ingredients in Discover. It works offline and leaves your deck in place. Copy the brief or handoff to keep the question on screen. The original card stays unchanged in Collection.
 - **Reroll d6** or **Reroll d20** asks the local team for another pitch from the same ingredients, format, platform and language. The d6 favors a recognizable interpretation. The d20 pushes for a different audience or setting. Use **Refine > Undo the last change** to go back one step.
 - **Copy pitch** takes just the ingredients, constraints, name, pitch, audience and payoff as Markdown. Use **Details** for the walkthrough and full image, **Team notes** for the decision and alternatives, and **Open questions** for risks and the first experiment. Under **Refine**, type feedback or use **Dictate feedback** on Windows. Review it, then send it to the local writer or choose **Copy for agent** to continue in a separate chat. Paste the JSON under **Review an agent reply** in Refine, compare the changed fields and accept or discard the revision.
@@ -57,6 +66,8 @@ Vote on the first card. Nothing needs setting up.
 Everything stays on your computer, in Documents/Ideate for new profiles. Set `IDEATE_HOME` to move it. [How the controls work](docs/discovery.md) · [Themes](docs/themes.md)
 
 For a finished service, the desktop can show a sample event, the rule it triggered and the result without an image model. [Export the same preview from the CLI](docs/models.md#service-previews-from-finished-notes).
+
+### Terminal controls
 
 The same deck works from a terminal. In `ideate review`, press **1** for the pitch, **2** for details, **3** for team notes, **4** for questions, **5** for saved rounds when available and **A** for another angle on a raw combination. Use Page Up and Page Down on small screens.
 
@@ -103,6 +114,8 @@ The interface and decks are in English. Finished ideas can be written in 20 lang
 
 ## Let them cook
 
+![Glitch, Sterling, Morse and Riff in the workshop with the custom idea box and offline filters](docs/screenshots/workshop.png)
+
 Click a writer during a live pitch to follow their idea and latest comment. Choose **Resume live** to return to the discussion. Click the pot to see all proposals during a workshop or start a wave when the team is idle. The visible starter can catch a writer's attention even with AI turned off.
 
 For services, the team compares promising pitches with the current workaround. Select **Open questions** to see the expected gain, who bears the cost of a mistake and what to test. These are hypotheses for a pilot. [How the review works](docs/research/idea-lab.md)
@@ -141,7 +154,7 @@ Local generation uses the model on your computer. Optional online research, down
 
 ## No graphics card? Use your agent
 
-Ideate never needs a paid plan. If you already have one with Claude Code, Codex, Antigravity, Grok or something similar, your agent can be the think tank instead of a local model.
+The offline deck needs no paid plan. If you already use a coding agent, you can ask it to play the team. Host support varies. [Check the integration evidence](docs/harness-adapters.md) before relying on automatic saving or web research.
 
 1. Install Ideate and add its skill. In Claude Code and Codex it is a plugin:
 
@@ -151,7 +164,7 @@ Ideate never needs a paid plan. If you already have one with Claude Code, Codex,
    ```
 
 2. In the app, open the gear, choose **Agent**, click **Copy workshop instructions** and paste what it copies. Any other agent that can run commands can read the skill from the link in there.
-3. It deals a card, pitches as your team, checks the web if it can, and leaves the finished idea on your shelf. The app shows it within a few seconds.
+3. Ask the agent to deal a card and pitch as your team. If it supports writing checked notes, the finished idea appears on your shelf. Review any request to use the web or an external model.
 
 The pasted request uses some of your plan. The request tells the agent to make one idea at a time, buy nothing and never switch to pay-per-use. Ideate cannot enforce that, so check the limits in your plan. [What has been tried with which agent](docs/harness-adapters.md)
 
@@ -182,7 +195,7 @@ It pushes nothing and installs nothing. The [portable skill](skills/ideate/SKILL
 
 ## Build from source
 
-Use Rust 1.95 or later and your system's native build tools.
+Use Rust 1.101.0 to match CI and install your system’s native build tools. The package declares Rust 1.95 as its minimum.
 
 ```sh
 cargo run --locked --features desktop --bin ideate-desktop
