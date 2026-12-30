@@ -14,6 +14,8 @@ const WOVEN_VERSION: &str = "0.1.3";
 const MASH_VERSION: &str = "0.1.4";
 const ENGINE_VERSION: &str = "0.1.5";
 mod deal;
+mod lab;
+pub use lab::Lab;
 mod mash;
 mod mix;
 mod seed;

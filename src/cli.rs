@@ -6,6 +6,7 @@ use crate::{
 use serde_json::json;
 use std::{collections::BTreeMap, path::Path};
 const HELP:&str="ideate roll | review | projects | routes | hunt | pitch | brief | collection | validate | init | mcp
+brief --lab auto|ID,ID [filters] | pitch --view lab | handoff --idea CARD.json --lab auto
 batch --path DIR --seed N --count 1000 --top 12    --era mixed|modern|retro --family grid
 curate --path DIR --model NAME:TAG --max-new 0 inspects saved reviews offline. A positive cap limits fresh text workshops.\ncurate --path DIR --take 3 [--model NAME:TAG] [--images N] [--locale TAG] works up every finalist and ranks them. Run it again to go on
 With local-ai: assist --idea CARD.json [--model NAME:TAG] [--port N] [--locale TAG] [--research docs] [--writer ID] or preview --idea CARD.json --output NEW.png [--scene TEXT | --notes RESULT.json]
@@ -300,6 +301,7 @@ pub fn dispatch(args: &[String]) -> Result<String, String> {
             "name" | "from" | "check" | "add" => cmd == "character",
             "say" => cmd == "talk",
             "research" => cmd == "assist" && opts[key] == "docs",
+            "lab" => matches!(cmd, "brief" | "handoff"),
             "view" => cmd == "pitch",
             "outcome" => cmd == "collection",
             "notes" => matches!(
@@ -330,6 +332,28 @@ pub fn dispatch(args: &[String]) -> Result<String, String> {
         })
     };
     let fmt = get("format");
+    let lab = |card: &Card| -> Result<String, String> {
+        if opts.contains_key("notes") {
+            return Err(
+                "Open the raw card without --notes to explore offline alternatives.".into(),
+            );
+        }
+        let report = card.lab(get("lab"))?;
+        if cmd == "handoff" {
+            if matches!(fmt, "json" | "jsonl") {
+                return Err("Use brief --lab for structured output.".into());
+            }
+            return Ok(format!(
+                "# Offline idea handoff\n\nThese are hypotheses. Compare the directions and their tests before choosing one. No implementation is authorized.\n\n{}",
+                report.text()
+            ));
+        }
+        if matches!(fmt, "json" | "jsonl") {
+            json(&report)
+        } else {
+            Ok(report.text())
+        }
+    };
     if !matches!(fmt, "" | "json" | "jsonl" | "text" | "markdown")
         && !(cmd == "pitch" && fmt == "tui")
     {
@@ -588,6 +612,7 @@ pub fn dispatch(args: &[String]) -> Result<String, String> {
                     | "writer"
                     | "team"
                     | "notes"
+                    | "lab"
                     | "view"
                     | "author"
                     | "say"
@@ -599,6 +624,9 @@ pub fn dispatch(args: &[String]) -> Result<String, String> {
         let card: Card =
             serde_json::from_slice(&crate::session::read_data(path, 1024 * 1024)?).map_err(err)?;
         card.validate()?;
+        if opts.contains_key("lab") {
+            return lab(&card);
+        }
         if cmd == "annotate" {
             if get("notes").is_empty() {
                 return Err("Supply --notes NOTES.json and --author NAME".into());
@@ -716,6 +744,9 @@ pub fn dispatch(args: &[String]) -> Result<String, String> {
         }
         "pitch" | "brief" => {
             let card = deck.at(index);
+            if opts.contains_key("lab") {
+                return lab(&card);
+            }
             let saved = result_for(&card, get("notes"))?;
             if cmd == "pitch" {
                 pitch(&card, saved, get("view"), fmt)

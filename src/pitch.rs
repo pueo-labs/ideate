@@ -158,6 +158,7 @@ pub fn section(card: &Card, saved: Option<&Value>, view: &str) -> Result<String,
         }
     };
     match view {
+        "lab" => return card.lab("auto").map(|lab| lab.text()),
         "details" => return Ok(crate::fidelity::brief(card, saved)),
         "questions" => {
             add("Risk", &notes["risk"]);
@@ -180,7 +181,7 @@ pub fn section(card: &Card, saved: Option<&Value>, view: &str) -> Result<String,
             }
         }
         "rounds" => lines.extend(rounds(card, saved).into_iter().map(revision)),
-        _ => return Err("Choose pitch, details, team, questions or rounds.".into()),
+        _ => return Err("Choose pitch, details, team, questions, rounds or lab.".into()),
     }
     if lines.is_empty() {
         lines.push("No notes yet for this view.".into());

@@ -77,8 +77,9 @@ const TOOLS: &[(&str, &str, &[&str])] = &[
     ),
     (
         "brief",
-        "Draft a local brief from a reproducible idea.",
+        "Draft a local brief. Set lab to auto for offline hypotheses or supply two comma-separated concept IDs for a custom pair.",
         &[
+            "lab",
             "seed",
             "index",
             "kind",
@@ -326,6 +327,38 @@ mod tests {
             .lines()
             .map(|s| serde_json::from_str(s).unwrap())
             .collect()
+    }
+
+    #[test]
+    fn lab_replays_in_read_only_brief() {
+        for pair in ["auto", "surfing,vampires", "peanut-butter,ants"] {
+            let request = json!({"name":"ideate_brief","arguments":{"seed":332,"kind":"game","family":"grid","platform":"c64","lab":pair}});
+            let reply = call(&request).unwrap();
+            let output = crate::dispatch(
+                &[
+                    "brief",
+                    "--kind",
+                    "game",
+                    "--family",
+                    "grid",
+                    "--platform",
+                    "c64",
+                    "--seed",
+                    "332",
+                    "--lab",
+                    pair,
+                    "--format",
+                    "json",
+                ]
+                .map(String::from),
+            )
+            .unwrap();
+            assert_eq!(
+                reply["structuredContent"]["data"],
+                serde_json::from_str::<Value>(&output).unwrap()
+            );
+        }
+        assert!(arguments(&json!({"name":"ideate_roll","arguments":{"lab":"auto"}})).is_err());
     }
 
     #[test]

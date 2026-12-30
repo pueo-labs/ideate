@@ -69,7 +69,7 @@ pub struct Concept {
     pub article: &'static str,
     /// A creative prompt, never a factual source or a requirement.
     pub angle: &'static str,
-    id: String,
+    pub(super) id: String,
 }
 
 // New editions append to the list. The first 304 indices always have their old meaning.
