@@ -1212,8 +1212,8 @@ fn quick_filters() -> [(&'static str, &'static str, Filter); 5] {
 fn filters(ui: &mut Ui, draft: &mut Filter) -> bool {
     panel(ui)
         .show(ui, |ui| {
+            ui.spacing_mut().item_spacing.y = 4.;
             ui.heading("Advanced filters");
-            ui.label("Choose a starting point or leave it open for a surprise.");
             ui.horizontal_wrapped(|ui| {
                 for (label, kind, runs, hint) in [
                     ("Business app", "app", "", "Apps for business tasks"),
@@ -2841,7 +2841,11 @@ impl Desktop {
             return;
         }
         if self.welcome {
-            self.first_run(ui);
+            if ui.ctx().content_rect().height() < 700. || ui.available_width() < 550. {
+                ui.collapsing("Personalize your ideas", |ui| self.first_run(ui));
+            } else {
+                self.first_run(ui);
+            }
         }
         let card = if let Some(batch) = &self.batch {
             ui.horizontal_wrapped(|ui| {

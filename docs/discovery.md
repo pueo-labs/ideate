@@ -9,7 +9,7 @@ Product design and experiments. See [implemented behavior](architecture.md) for 
 | What you want | Where to start |
 | --- | --- |
 | Pick a pair | In Advanced, choose a preset first. Open Choose two ingredients. Type part of an ID and click a suggestion for each side. Apply filters. Voting releases the pair and keeps the target. Undo brings back the exact card. |
-| Browse for fun | Read the pitch, then vote. First-run setup closes on a vote or Done. |
+| Browse for fun | Read the pitch, then vote. First-run setup closes on a vote or Done. On a small screen expand Personalize your ideas to see it. |
 | Find a project you can build | Open Advanced. Choose a kind, what it's for, a platform and whether it runs locally. Pick a specific machine in Retro games. |
 | See more of a subject | Choose Settings > Rolls. Favorite moves a category forward. Exclude removes it from future rolls. Neither changes a card already on screen. |
 | Keep a collection | Save a backup under Collection > Backups. To merge one, drop its file or paste its path and select Import likes. A whole `collection.json` from another computer works too. |
