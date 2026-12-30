@@ -5,7 +5,9 @@ use sha2::{Digest, Sha256};
 use std::{collections::BTreeMap, sync::LazyLock};
 
 const PACK: &str = include_str!("../../catalog/lab.deck");
-const VERSION: &str = "lab-1";
+mod activities;
+
+const VERSION: &str = "lab-2";
 static ROLES: LazyLock<BTreeMap<&str, (&str, &str)>> = LazyLock::new(|| {
     PACK.lines()
         .map(|line| {
@@ -123,119 +125,108 @@ impl Lab {
     }
 }
 
-// Each operator has a lead action and a different supporting consequence.
-// Both sides act on the same board, request queue or GPIO trace.
+// A workflow mixes one decision with a separate safeguard. The operator
+// can replay each failure on a fresh copy without corrupting the input.
 struct Rule {
     name: &'static str,
-    goal: &'static str,
-    board: &'static str,
+    principle: &'static str,
+    task: &'static str,
+    sample: &'static str,
     job: &'static str,
     guard: &'static str,
     check: &'static str,
-    input: &'static str,
-    output: &'static str,
 }
 fn rule(role: &str) -> &'static Rule {
     match role {
         "trail" => &Rule {
             name: "Breadcrumbs",
-            goal: "Connect both depots with one unbroken trail. Retracing a square erases its ink.",
-            board: "Each move leaves an arrow. Crossing an arrow again forces the next step in its direction.",
+            principle: "the order of past steps affects the next choice",
+            task: "path tracer",
+            sample: "Trace one case through stops A, B, A and another through A, B, C.",
             job: "Trace each case through its handoffs and flag the first place it doubles back.",
-            guard: "Keep the previous stop so a reviewer can reverse a wrong turn.",
-            check: "A case visiting A, B, A must flag the second A. Let A, B, C pass.",
-            input: "record the order of three taps and play it back for the next player to copy",
-            output: "replay the previous successful pattern as a hint after a miss",
+            guard: "Flag a repeated stop and keep the previous one for undo.",
+            check: "Flag only the second A in the looping case.",
         },
         "signal" => &Rule {
             name: "Call and Response",
-            goal: "Light the two beacons on the same turn. One answers a step late, so plan the final approach backwards.",
-            board: "A pulse lights the next safe square one move in advance. Taking it earns another step.",
+            principle: "a cue matters only if someone responds to it",
+            task: "missing reply tracker",
+            sample: "Send two requests and reply twice to the first.",
             job: "Catch requests that were sent but never acknowledged and draft one reminder per owner.",
             guard: "Wait for a matching acknowledgement before clearing the pending flag.",
-            check: "A duplicate reply must clear only its own request. One missing reply must leave one reminder.",
-            input: "answer a short or long flash with a matching press",
-            output: "flash a distinct receipt after each accepted press",
+            check: "Clear only the first request and leave one reminder for the second.",
         },
         "reserve" => &Rule {
             name: "Last Scoop",
-            goal: "Carry three charges to the depot. Spend one to cross a gap or take the long way around and pick up a spare.",
-            board: "A bridge has two planks. Each crossing takes one away. The last crossing is one-way.",
+            principle: "using the last unit now removes a later option",
+            task: "capacity planner",
+            sample: "Offer one free slot to two requests, then cancel the winner.",
             job: "Set a daily allowance of review slots. Preview who loses a slot when a rush request jumps the queue.",
-            guard: "Hold the last slot for an exception and show who would have to wait.",
-            check: "Two requests claim the last opening. Only one can win. Cancel it and the other must advance.",
-            input: "bank up to three short taps and spend them with one long press",
-            output: "show the remaining attempts as a countdown of flashes",
+            guard: "Never assign the last slot twice. Free it on cancellation for the next request.",
+            check: "The waiting request must advance exactly once when the slot reopens.",
         },
         "relay" => &Rule {
             name: "Change of Hands",
-            goal: "Move one parcel across town. Each courier can move only in its own district. Meet at the boundary to swap.",
-            board: "Only one courier can move at a time. Pass control at a marked square to open a second route.",
+            principle: "one participant takes over where another stopped",
+            task: "shift handover log",
+            sample: "Interrupt an ownership transfer and replay it twice.",
             job: "Find cases stranded between shifts and propose a successor for each.",
             guard: "Keep the previous owner responsible until a successor accepts.",
-            check: "Interrupt a transfer and retry it twice. The case must have just one owner.",
-            input: "take turns extending the previous player's tap sequence by one",
-            output: "signal the next player's turn with two quick flashes",
+            check: "Keep one owner after both retries.",
         },
         "gate" => &Rule {
             name: "Guest List",
-            goal: "Get both couriers inside with one pass. The first can hold a side door open or press ahead to fetch another pass.",
-            board: "The north shortcut opens only while a courier stands on the switch.",
+            principle: "one condition must be met before the next action",
+            task: "permission checkpoint",
+            sample: "Withdraw one approval between preview and commit.",
             job: "Separate approved cases from those waiting for permission to proceed.",
             guard: "Block unapproved changes but leave a visible preview.",
-            check: "Revoke permission after approval. The affected case alone must return to review.",
-            input: "hold through the opening flash and release on the second to unlock a round",
-            output: "keep the success lamp dark until the player confirms with a hold",
+            check: "Only the revoked case should return to review.",
         },
         "window" => &Rule {
             name: "Last Crossing",
-            goal: "Catch two ferries before the last bell. Waiting lines up the next boat but costs a move.",
-            board: "The center lane closes every third turn. A marker shows the next closure.",
+            principle: "the same action works at one time and fails at another",
+            task: "deadline simulator",
+            sample: "Delay a shift by ten minutes with five and twenty minutes of slack on two tasks.",
             job: "Group requests by deadline. Preview what will slip if the next shift starts late.",
             guard: "Flag an expired time slot before confirming a change.",
-            check: "Add ten minutes of delay. The five-minute margin must fail and the twenty-minute margin must survive.",
-            input: "tap inside a shrinking gap between two flashes",
-            output: "show early, on-time and late attempts with one, two or three blinks",
+            check: "Only the shorter margin should fail.",
         },
         "disguise" => &Rule {
             name: "Borrowed Badges",
-            goal: "Spot the false courier by comparing footprints. Spend a move inspecting a clue or stake the delivery on a guess.",
-            board: "Two exits look identical. A courier beside one can reveal its destination for a turn.",
+            principle: "the visible identity can differ from the underlying one",
+            task: "alias exporter",
+            sample: "Export two records for one person, including one malformed row.",
             job: "Prepare a review copy with stable aliases in place of real names.",
             guard: "Use local aliases in shared reports and error messages.",
             check: "Two records for one person must use one alias. Search the export and its errors for the original name.",
-            input: "recognize the original rhythm among two patterns with different pauses",
-            output: "hide the last beat and reveal it only after the player guesses",
         },
         "match" => &Rule {
             name: "Odd Couples",
-            goal: "Pair each parcel with its matching depot. Trade parcels when couriers meet so neither has to cross town twice.",
-            board: "Matching floor marks form a two-way shortcut. Using one pair disables it for the round.",
+            principle: "a match depends on which difference matters",
+            task: "duplicate finder",
+            sample: "Submit two records with one shared label but different dates.",
             job: "Pair incoming records with likely counterparts and let a reviewer split a mistaken match.",
             guard: "Leave ambiguous matches in a separate queue.",
-            check: "Submit two records with the same label but different dates. Neither can silently replace the other.",
-            input: "pair short presses with long ones to clear a three-beat challenge",
-            output: "blink once for a match and twice for an unmatched beat",
+            check: "Keep both dated records available until the operator confirms a match.",
         },
         "transform" => &Rule {
             name: "Switchyard",
-            goal: "Turn two scrap loads into a working cart at the workshop. Decide which courier brings parts and which clears the exit.",
-            board: "A switch rotates a corner of the board. It can build a shortcut and strand the other courier.",
+            principle: "a change of form should preserve something recognizable",
+            task: "label translator",
+            sample: "Give two sources the same code with different meanings.",
             job: "Translate conflicting labels from two lists into a common vocabulary with a reversible map.",
             guard: "Retain the original labels so a bad conversion can be undone.",
-            check: "Give two sources the same code with different meanings. Both original meanings must be recoverable.",
-            input: "turn a slow tap sequence into a double-speed challenge",
-            output: "play the answer at half speed so the player can see the spacing between beats",
+            check: "Both meanings must survive a round trip to the original format.",
         },
         "proof" => &Rule {
             name: "Paper Trail",
-            goal: "Visit two witnesses and return with matching stamps. A detour to check the ledger can rule out a false lead.",
-            board: "Each checkpoint stamps the last square visited. An exit marked with that stamp opens a shortcut.",
+            principle: "a claim can be checked against an independent trace",
+            task: "evidence audit",
+            sample: "Remove a supporting record and duplicate another.",
             job: "Catch cases marked complete without a supporting record and draft an exception list.",
             guard: "Link each decision to its original evidence.",
-            check: "Remove one supporting record and duplicate another. The missing case alone must reopen.",
-            input: "catch the one missing beat in a four-pulse sequence",
-            output: "replay the first mismatched beat before the next attempt",
+            check: "Reopen only the case with missing evidence.",
         },
         _ => unreachable!("validated lab deck"),
     }
@@ -246,29 +237,34 @@ fn playground(card: &Card) -> Result<&'static str, String> {
     let has = |tag: &str| caps.iter().any(|s| s == tag);
     match (card.kind.as_str(), card.family.as_str()) {
         ("game", "grid") if card.platform == "c64" => Ok(
-            "Lay out one 8 by 8 character map with two tokens. Use four joystick directions and fire to wait. Count tile bytes separately from code and screen memory.",
+            "Use an 8 by 8 character map and a joystick cursor. Fire selects a cell. Count tile bytes separately from code and screen memory.",
         ),
         ("game", "grid") if has("cli") || has("tui") => Ok(
             "Print an 8 by 8 character board. Replay the same typed moves and compare the final text grids.",
         ),
         ("game", "grid") => Ok(
-            "Mark two routes on an 8 by 8 tile board. Use one move or a wait per turn and keep the turn count visible.",
+            "Mark selectable cells on an 8 by 8 board. Keep the turn count visible and allow a wait.",
         ),
         ("game", "spatial") => Ok(
-            "Block out a two-level pier with ramps. Walk both levels and check that the overhead route changes the approach from below.",
+            "Block out two levels. Stack two selectable locations vertically and check that changing height changes which one you can reach.",
         ),
-        ("app", "utility") if card.platform == "ios" || card.platform == "android" => Ok(
-            "Sketch a one-handed queue on a phone. Swipe a copy of one ticket, undo, then reopen the queue.",
-        ),
+        ("app", "utility")
+            if card
+                .platform
+                .split(',')
+                .all(|p| matches!(p, "ios" | "android" | "ipados")) =>
+        {
+            Ok("On each touch target, preview a change with one finger and undo it.")
+        }
         ("app", "utility") => Ok(
-            "Sketch a local queue beside a before-and-after preview. Use three tickets and repeat one edit with the keyboard on every target.",
+            "Compare before and after in two panes. Repeat one edit with the keyboard on every target.",
         ),
-        ("tool", "data") => Ok(
-            "Pipe three fictional work orders through a dry run. Emit a proposed change list and row errors separately. Never edit the input.",
-        ),
-        ("service", "service") => Ok(
-            "Replay three synthetic work orders through a local handler. Interrupt after the first acknowledgement and redeliver the batch. Count each decision once.",
-        ),
+        ("tool", "data") => {
+            Ok("Pipe synthetic records through a dry run. Verify the input stays byte-identical.")
+        }
+        ("service", "service") => {
+            Ok("Use a local handler. Interrupt after one acknowledgement and redeliver the batch.")
+        }
         ("firmware", "device") if has("gpio") => Ok(
             "Simulate a button and lamp with timestamped edges first. Inject a contact bounce, then a reset. Check board pins and peripherals separately.",
         ),
@@ -282,76 +278,74 @@ fn playground(card: &Card) -> Result<&'static str, String> {
     }
 }
 
-fn compose(card: &Card, a: Ingredient, b: Ingredient, experiment: &str) -> Direction {
+fn compose(card: &Card, a: Ingredient, b: Ingredient, target: &str) -> Direction {
     let (lead, partner) = (rule(a.role), rule(b.role));
-    let (mode, pitch, test, connection) = match card.kind.as_str() {
-        "game" => {
-            let place = if card.family == "spatial" {
-                "a two-level harbor with ramps above the docks"
-            } else {
-                "a harbor drawn on a square grid"
-            };
-            (
-                "Mechanic",
-                format!(
-                    "Guide two bicycle couriers through {place} on a job for {}. {} {} Finish in twelve moves or rewind the last junction. Later districts move the junctions.",
-                    a.audience, lead.goal, partner.board
-                ),
-                format!(
-                    "Play the same district with and without the {} rule. Can you find a junction where the winning move changes? Drop the rule if it never matters.",
-                    b.role
-                ),
-                format!(
-                    "Borrow the goal from {} (“{}”). Use {} (“{}”) to change which path pays off.",
-                    a.name, a.action, b.name, b.action
-                ),
-            )
-        }
+    let name = format!("{} / {}", lead.name, partner.name);
+    let (base, second, mode, change, recovery) = match card.kind.as_str() {
+        "game" => (
+            activities::game(a.role),
+            activities::game(b.role),
+            "Mechanic",
+            "Next board",
+            "Rewind one turn to try a different choice.",
+        ),
         "firmware" => (
+            activities::device(a.role),
+            activities::device(b.role),
             "Analogy",
-            format!(
-                "A two-player pocket rhythm toy. The first player sets the tempo for a round inspired by {}. The other must {}. Use the indicator to {}. A miss replays the round. Three clean rounds swap the lead.",
-                a.name, lead.input, partner.output
-            ),
-            format!(
-                "Replay a winning pattern and one with a missing press. Only the complete one should advance. Can the player spot the difference from the {} cue alone?",
-                b.role
-            ),
-            format!(
-                "Turn {} (“{}”) into the player's challenge. Borrow the feedback pattern from {} (“{}”).",
-                a.name, a.action, b.name, b.action
-            ),
+            "Reporting phase",
+            "Reset to a clean round without replaying the last input.",
         ),
         _ => {
             let host = match card.kind.as_str() {
-                "tool" => "A dry-run import checker",
-                "service" => "An event reconciliation service",
-                _ => "A daily review desk",
+                "tool" => "command",
+                "service" => "service",
+                _ => "app",
             };
-            (
-                "Utility",
-                format!(
-                    "{host} for {}. {} {} Correct a disputed entry and replay just that decision.",
-                    a.audience, partner.job, lead.guard
+            let recovery = match card.kind.as_str() {
+                "tool" => {
+                    "Print the proposed changes separately from rejected rows. Fix one row and rerun against the original."
+                }
+                "service" => {
+                    "Process incoming events once per ID. Replay a failed event without repeating successful changes."
+                }
+                _ => "Preview the difference, undo one change and reopen the saved view.",
+            };
+            return Direction {
+                name,
+                mode: "Utility",
+                pitch: format!(
+                    "{} {host} for {}. {} {} {recovery}",
+                    display_name(partner.task),
+                    a.audience,
+                    partner.job,
+                    lead.guard
                 ),
-                format!(
-                    "{} Then try the second failure case. {}",
-                    partner.check, lead.check
+                connection: format!(
+                    "The safeguard comes from {} (“{}”), where {}. The main decision comes from {} (“{}”), where {}.",
+                    a.name, a.action, lead.principle, b.name, b.action, partner.principle
                 ),
-                format!(
-                    "The idea of {} suggests the audience and what to protect (“{}”). Borrow the {} rule from {} (“{}”) to decide what needs attention.",
-                    a.name, a.action, b.role, b.name, b.action
+                experiment: format!(
+                    "{target} {} On a fresh copy, try the safeguard. {}",
+                    partner.sample, lead.sample
                 ),
-            )
+                test: format!("{} Safeguard · {}", partner.check, lead.check),
+            };
         }
     };
     Direction {
-        name: format!("{} / {}", lead.name, partner.name),
+        name,
         mode,
-        pitch,
-        connection,
-        experiment: experiment.into(),
-        test,
+        pitch: format!("{} {change} · {} {recovery}", base.goal, second.constraint),
+        connection: format!(
+            "Take a rule from {} (“{}”), where {}. Add a twist from {} (“{}”), where {}.",
+            a.name, a.action, lead.principle, b.name, b.action, partner.principle
+        ),
+        experiment: format!(
+            "{target} {} Then add the constraint. {}",
+            base.setup, second.variation
+        ),
+        test: format!("{} Second pass · {}", base.expected, second.changed),
     }
 }
 
@@ -714,5 +708,150 @@ mod tests {
             }
         }
         assert!(overlapping > 0);
+    }
+    #[test]
+    fn changing_the_rule_changes_the_experiment_even_without_a_title() {
+        // One known example of each role. Keep all chosen routes fixed.
+        let inputs = [
+            "maps",
+            "bees",
+            "dragons",
+            "postcards",
+            "passwords",
+            "tides",
+            "art-forgery",
+            "auctions",
+            "seeds",
+            "alibis",
+        ];
+        for (kind, family, target) in [
+            ("game", "grid", "c64"),
+            ("game", "spatial", "windows"),
+            ("app", "utility", "ios"),
+            ("tool", "data", "linux"),
+            ("service", "service", "linux"),
+            ("firmware", "device", "esp32-c3"),
+        ] {
+            let card = Deck::new(
+                Filter {
+                    kind: kind.into(),
+                    family: family.into(),
+                    platform: target.into(),
+                    ..Default::default()
+                },
+                517,
+            )
+            .unwrap()
+            .at(0);
+            let mut experiments = std::collections::BTreeSet::new();
+            let mut checks = std::collections::BTreeSet::new();
+            for a in inputs {
+                for b in inputs {
+                    if a == b {
+                        continue;
+                    }
+                    let lab = card.lab(&format!("{a},{b}")).unwrap();
+                    let d = &lab.directions[0];
+                    assert!(experiments.insert(d.experiment.clone()), "{kind} {a} {b}");
+                    assert!(checks.insert(d.test.clone()), "{kind} {a} {b}");
+                    assert_ne!(d.pitch, lab.directions[1].pitch);
+                    assert_eq!(lab.receipt, card.id);
+                    assert_eq!(lab.limits, card.route.limits);
+                    if kind == "game" {
+                        assert_eq!(lab.directions[2].mode, "Setting");
+                    }
+                }
+            }
+            // A new noun in the same role is not a different decision.
+            let same = card.lab("maps,bees").unwrap();
+            let swapped = card.lab("maps,fireflies").unwrap();
+            assert_ne!(same.ingredients[1].name, swapped.ingredients[1].name);
+            assert_eq!(
+                same.directions[0].experiment,
+                swapped.directions[0].experiment
+            );
+            assert_eq!(same.directions[0].test, swapped.directions[0].test);
+            card.validate().unwrap();
+        }
+    }
+
+    #[test]
+    fn trials_include_a_failure_and_a_way_back() {
+        for (kind, family, platform, pair, setup, outcome, repair) in [
+            (
+                "game",
+                "grid",
+                "c64",
+                "bees,tides",
+                "two-turn delay",
+                "Reverse the order",
+                "Rewind",
+            ),
+            (
+                "game",
+                "spatial",
+                "windows",
+                "auctions,postcards",
+                "blue-only shard",
+                "strands red",
+                "Undo",
+            ),
+            (
+                "firmware",
+                "device",
+                "esp32-c3",
+                "tides,maps",
+                "tick five",
+                "fall outside",
+                "Reset",
+            ),
+            (
+                "app",
+                "utility",
+                "ios",
+                "bees,dragons",
+                "two requests",
+                "waiting request",
+                "undo",
+            ),
+            (
+                "service",
+                "service",
+                "linux",
+                "dragons,postcards",
+                "ownership transfer",
+                "one owner",
+                "Replay",
+            ),
+            (
+                "tool",
+                "data",
+                "linux",
+                "alibis,seeds",
+                "two sources",
+                "round trip",
+                "rerun",
+            ),
+        ] {
+            let card = Deck::new(
+                Filter {
+                    kind: kind.into(),
+                    family: family.into(),
+                    platform: platform.into(),
+                    ..Default::default()
+                },
+                129,
+            )
+            .unwrap()
+            .at(0);
+            let lab = card.lab(pair).unwrap();
+            let d = &lab.directions[0];
+            assert!(d.experiment.contains(setup), "{pair}: {}", d.experiment);
+            assert!(d.test.contains(outcome), "{pair}: {}", d.test);
+            assert!(
+                d.pitch.contains(repair) || d.test.contains(repair),
+                "{pair}"
+            );
+        }
     }
 }
