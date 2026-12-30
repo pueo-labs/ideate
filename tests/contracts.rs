@@ -574,6 +574,64 @@ fn catalog_integrity() {
     assert!(routes().len() >= 90)
 }
 #[test]
+fn blood_cli_is_an_explicit_experimental_route() {
+    assert_eq!(
+        data("routes --language blood --format json")[0]["id"],
+        "blood-cli"
+    );
+    assert!(
+        data("routes --format json")
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|route| route["id"] != "blood-cli")
+    );
+    for stack in ["blood-cli", "rust-std-cli"] {
+        let routes = |family: &str| {
+            data(&format!(
+                "routes --stack {stack} --family {family} --format json"
+            ))
+        };
+        assert_eq!(routes("data")[0]["id"], stack);
+        assert_eq!(routes("arcade"), serde_json::json!([]));
+    }
+    let command =
+        "roll --language blood --kind tool --runs local --seed 42 --count 3 --format jsonl";
+    let output = cli(command).unwrap();
+    assert_eq!(output, cli(command).unwrap());
+    let cards: Vec<Card> = output
+        .lines()
+        .map(|line| serde_json::from_str(line).unwrap())
+        .collect();
+    assert!(!cards.is_empty());
+    for card in cards {
+        assert_eq!(card.language, "blood");
+        assert_eq!(card.route.id, "blood-cli");
+        assert!(card.route.capabilities.iter().any(|c| c == "experimental"));
+        card.validate().unwrap();
+    }
+    assert_eq!(
+        data("routes --language blood --platform ios --format json"),
+        serde_json::json!([])
+    );
+    assert!(cli("roll --language blood --platform ios --format json").is_err());
+    assert_eq!(
+        data("routes --language blood --kind game --family arcade --format json"),
+        serde_json::json!([])
+    );
+    assert!(cli("roll --language blood --kind game --family arcade --format json").is_err());
+    assert_eq!(
+        data(
+            "routes --stack unity-console,blood-cli --kind game --family grid --platform linux --format json"
+        ),
+        serde_json::json!([])
+    );
+    assert!(
+        cli("roll --stack unity-console,blood-cli --kind game --family grid --platform linux --format json").is_err()
+    );
+}
+
+#[test]
 fn ten_thousand_filtered_rolls() {
     // Every seed still runs. Independent ranges share the work.
     std::thread::scope(|scope| {

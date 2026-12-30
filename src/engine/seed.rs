@@ -144,6 +144,8 @@ fn purpose(topic: &str) -> &str {
 pub fn label(card: &Card) -> &'static str {
     let on = |names: &[&str]| card.platform.split(',').all(|p| names.contains(&p));
     match card.kind.as_str() {
+        "game" if card.route.id == "blood-cli" => "turn-based terminal game",
+        "tool" if card.route.id == "blood-cli" => "terminal data tool",
         "game" if card.route.legacy() => "retro game",
         "game" if on(&["ios", "android", "ipados"]) => "mobile game",
         "game" if on(&["web"]) => "browser game",

@@ -29,6 +29,7 @@ static EXPERIENCES: LazyLock<BTreeMap<String, String>> =
     LazyLock::new(|| serde_json::from_str(PRODUCTS).expect("product outlines"));
 const RETRO: &str = include_str!("../catalog/retro.json");
 const GO_DESKTOP: &str = include_str!("../catalog/go-desktop.json");
+const BLOOD_CLI: &str = include_str!("../catalog/blood-cli.json");
 const CONSOLES: &str = include_str!("../catalog/consoles.json");
 const PACKS: [&str; 7] = [
     include_str!("../catalog/mobile.json"),
@@ -62,6 +63,7 @@ pub fn routes() -> &'static [Route] {
         v.extend(serde_json::from_str::<Vec<Route>>(CONSOLES).expect("embedded console catalog"));
         v.extend(serde_json::from_str::<Vec<Route>>(RETRO).expect("retro homebrew routes"));
         v.extend(serde_json::from_str::<Vec<Route>>(GO_DESKTOP).expect("desktop Go route"));
+        v.extend(serde_json::from_str::<Vec<Route>>(BLOOD_CLI).expect("experimental Blood route"));
         v.sort_by(|a, b| a.id.cmp(&b.id));
         v
     });
@@ -248,6 +250,15 @@ static THIRD_GO: LazyLock<Catalog> = LazyLock::new(|| with_go(seeded(&seed::SOUR
 static SEEDED: LazyLock<Catalog> = LazyLock::new(|| seeded(seed::SOURCES));
 static SEEDED_CONSOLES: LazyLock<Catalog> = LazyLock::new(|| with_consoles(seeded(seed::SOURCES)));
 static SEEDED_GO: LazyLock<Catalog> = LazyLock::new(|| with_go(seeded(seed::SOURCES)));
+// Blood is explicit opt-in. Preserve every earlier route pool and catalog digest.
+static SEEDED_BLOOD: LazyLock<Catalog> = LazyLock::new(|| {
+    let mut catalog = seeded(seed::SOURCES);
+    let mut hash = Sha256::new();
+    hash.update(&catalog.digest);
+    hash.update(BLOOD_CLI.replace("\r\n", "\n").trim_end().as_bytes());
+    catalog.digest = format!("{:x}", hash.finalize());
+    catalog
+});
 
 fn is_third(catalog: &Catalog) -> bool {
     is_edition(catalog, &THIRD_GO)
@@ -255,7 +266,8 @@ fn is_third(catalog: &Catalog) -> bool {
         || is_edition(catalog, &THIRD_CONSOLES)
 }
 fn is_seeded(catalog: &Catalog) -> bool {
-    is_edition(catalog, &SEEDED_GO)
+    is_edition(catalog, &SEEDED_BLOOD)
+        || is_edition(catalog, &SEEDED_GO)
         || is_edition(catalog, &SEEDED)
         || is_edition(catalog, &SEEDED_CONSOLES)
         || is_third(catalog)
@@ -353,7 +365,10 @@ fn edition(console: bool, digest: &str) -> Option<(&'static Catalog, &'static st
     if old.digest == digest {
         return Some((old, PREVIOUS_VERSION));
     }
-    (digest == ORIGINAL.digest).then_some((&*ORIGINAL, ORIGINAL_VERSION))
+    if digest == ORIGINAL.digest {
+        return Some((&*ORIGINAL, ORIGINAL_VERSION));
+    }
+    (!console && SEEDED_BLOOD.digest == digest).then_some((&*SEEDED_BLOOD, ENGINE_VERSION))
 }
 static ORIGINAL: LazyLock<Catalog> = LazyLock::new(|| {
     Catalog::load(
@@ -397,6 +412,12 @@ fn values(s: &str) -> impl Iterator<Item = &str> {
 fn allows(list: &str, target: &str) -> bool {
     list.is_empty() || values(list).any(|v| v == target)
 }
+
+// A terminal Blood route can present only these documented kind/family pairs.
+const BLOOD_PLACES: [(&str, &str); 2] = [("tool", "data"), ("game", "grid")];
+fn blood_place(kind: &str, family: &str) -> bool {
+    BLOOD_PLACES.iter().any(|&(k, f)| k == kind && f == family)
+}
 impl Route {
     pub fn legacy(&self) -> bool {
         self.capabilities.iter().any(|v| v == "legacy")
@@ -426,6 +447,25 @@ impl Route {
     }
 }
 impl Filter {
+    fn requests_blood(&self) -> bool {
+        values(&self.language).any(|language| language == "blood")
+            || values(&self.stack).any(|stack| stack == "blood-cli")
+    }
+
+    fn allows_blood_place(&self) -> bool {
+        BLOOD_PLACES
+            .iter()
+            .any(|(kind, family)| allows(&self.kind, kind) && allows(&self.family, family))
+    }
+
+    fn admits_blood_route(&self) -> bool {
+        self.requests_blood()
+            && !self.requests_consoles()
+            && routes()
+                .iter()
+                .any(|route| route.id == "blood-cli" && self.matches(route))
+    }
+
     fn requests_consoles(&self) -> bool {
         values(&self.capability).any(|c| matches!(c, "console" | "controller"))
             || values(&self.platform).any(|p| matches!(p, "switch" | "playstation" | "xbox"))
@@ -492,8 +532,24 @@ impl Filter {
         }
         Ok(())
     }
+    // Route discovery has no card yet. Check the requested family against the
+    // current ideas here, keeping historical deck replay on its own catalog.
+    pub(crate) fn lists(&self, route: &Route) -> bool {
+        self.matches(route)
+            && (self.family.is_empty()
+                || SEEDED.ideas.iter().any(|idea| {
+                    allows(&self.family, &idea.family)
+                        && idea.fits(route)
+                        && idea.kinds().iter().any(|k| {
+                            allows(&self.kind, k) && route.kinds.iter().any(|name| name == k)
+                        })
+                }))
+    }
+
     pub fn matches(&self, r: &Route) -> bool {
-        (matches!(self.era.as_str(), "" | "mixed") || r.legacy() == (self.era == "retro"))
+        (r.id != "blood-cli"
+            || (self.requests_blood() && self.allows_blood_place() && !self.requests_consoles()))
+            && (matches!(self.era.as_str(), "" | "mixed") || r.legacy() == (self.era == "retro"))
             && allows(&self.stack, &r.id)
             && (self.runs.is_empty()
                 || (self.runs == "cloud") == r.capabilities.iter().any(|c| c == "managed"))
@@ -535,6 +591,14 @@ impl Idea {
                     ));
         }
         if has(&["shared-core"]) {
+            return false;
+        }
+        if r.id == "blood-cli"
+            && !self
+                .kinds()
+                .iter()
+                .any(|kind| blood_place(kind, &self.family))
+        {
             return false;
         }
         match self.family.as_str() {
@@ -732,6 +796,9 @@ impl Card {
                 && !route.legacy()
                 && route.kinds.contains(&self.kind)
                 && self.filter.matches(route)
+                && (route.id != "blood-cli"
+                    || (self.catalog == SEEDED_BLOOD.digest
+                        && blood_place(&self.kind, &self.family)))
                 && values(&self.platform).all(|p| route.targets.iter().any(|t| t == p))
                 && !odd.iter().any(|tag| special(route, tag));
             let language = route
@@ -999,8 +1066,20 @@ impl Card {
         } else {
             format!(" for {}", self.filter.topic.replace(',', " or "))
         };
-        let kind = if self.kind == "tool" { "tool" } else { form };
+        let terminal = self.route.id == "blood-cli";
+        let kind = if self.kind == "tool" && !terminal {
+            "tool"
+        } else {
+            form
+        };
         let mut constraint = String::new();
+        if terminal {
+            constraint.push_str(if self.kind == "game" {
+                " Draw a text grid and show how one typed move changes the next turn."
+            } else {
+                " Show a local input record, the command and its text output, including an invalid record."
+            });
+        }
         if self.kind == "game" && self.route.legacy() {
             constraint.push_str(" Show the move using stock controls and visible feedback. Represent speech or complex actions with simple choices. ");
             constraint.push_str(&self.route.limits.join(" "));
@@ -1196,6 +1275,9 @@ pub struct Deck {
 }
 impl Deck {
     pub fn new(filter: Filter, seed: u64) -> Result<Self, String> {
+        if filter.admits_blood_route() {
+            return Self::for_catalog(filter, seed, &SEEDED_BLOOD.digest);
+        }
         Self::from_sources(filter, seed, [&SEEDED, &SEEDED_CONSOLES, &SEEDED_GO])
     }
 
@@ -1224,6 +1306,9 @@ impl Deck {
         let console = filter.requests_consoles();
         let (catalog, engine) = edition(console, digest).ok_or("Unknown catalog revision")?;
         filter.check()?;
+        if is_edition(catalog, &SEEDED_BLOOD) && !filter.admits_blood_route() {
+            return Err("Blood catalog requires an explicit compatible Blood route".into());
+        }
         if !filter.start.is_empty() && !STARTS.contains(&filter.start.as_str()) {
             return Err("Start with name, language, platform, stack or constraint".into());
         }
@@ -1243,6 +1328,7 @@ impl Deck {
                     && (r.id != "go-fyne"
                         || is_edition(catalog, &SEEDED_GO)
                         || is_edition(catalog, &THIRD_GO))
+                    && (r.id != "blood-cli" || is_edition(catalog, &SEEDED_BLOOD))
                     && filter.matches(r)
             })
             .filter(|r| {
@@ -1666,6 +1752,214 @@ impl Deck {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn blood_route_is_explicit_and_receipt_bound() {
+        let route = routes().iter().find(|r| r.id == "blood-cli").unwrap();
+        assert!(!Filter::default().matches(route));
+        assert!(
+            Filter {
+                language: "blood".into(),
+                ..Default::default()
+            }
+            .matches(route)
+        );
+        for (kind, family) in [("tool", "data"), ("game", "grid")] {
+            let filter = Filter {
+                language: "blood".into(),
+                kind: kind.into(),
+                family: family.into(),
+                platform: "windows,macos,linux".into(),
+                runs: "local".into(),
+                ..Default::default()
+            };
+            let deck = Deck::new(filter.clone(), 42).unwrap();
+            assert_eq!(deck.catalog.digest, SEEDED_BLOOD.digest);
+            assert_ne!(deck.catalog.digest, SEEDED.digest);
+            assert!(Deck::for_catalog(filter.clone(), 42, &SEEDED.digest).is_err());
+            assert!(Deck::edition_three(filter.clone(), 42).is_err());
+            for index in 0..12 {
+                let card = deck.at(index);
+                assert_eq!(card.language, "blood");
+                assert_eq!(card.route.id, "blood-cli");
+                assert!(
+                    card.premise.contains("terminal") && card.concept_goal().contains("terminal")
+                );
+                card.validate().unwrap();
+                assert_eq!(card, Deck::new(filter.clone(), 42).unwrap().at(index));
+            }
+        }
+        let stack = Filter {
+            stack: "blood-cli".into(),
+            ..Default::default()
+        };
+        assert_eq!(Deck::new(stack, 7).unwrap().at(0).language, "blood");
+        for filter in [
+            Filter {
+                platform: "ios".into(),
+                ..Default::default()
+            },
+            Filter {
+                kind: "app".into(),
+                ..Default::default()
+            },
+            Filter {
+                runs: "cloud".into(),
+                ..Default::default()
+            },
+            Filter {
+                era: "retro".into(),
+                ..Default::default()
+            },
+            Filter {
+                capability: "native-gui".into(),
+                ..Default::default()
+            },
+        ] {
+            assert!(
+                Deck::new(
+                    Filter {
+                        language: "blood".into(),
+                        ..filter
+                    },
+                    42
+                )
+                .is_err()
+            );
+        }
+
+        // An archived multi-language filter could already include an unknown
+        // language alongside a working one. Replay it on its original edition.
+        let mixed = Filter {
+            language: "blood,go".into(),
+            kind: "tool".into(),
+            ..Default::default()
+        };
+        let old = Deck::for_catalog(mixed.clone(), 42, &SEEDED.digest).unwrap();
+        let archived_card = old.at(0);
+        assert_eq!(archived_card.language, "go");
+        archived_card.validate().unwrap();
+        assert!(
+            archived_card
+                .ways()
+                .iter()
+                .all(|(r, _)| r.id != "blood-cli")
+        );
+        let new = Deck::new(mixed, 42).unwrap();
+        assert_eq!(new.catalog.digest, SEEDED_BLOOD.digest);
+        assert!(new.pool.iter().any(|(_, r)| r.id == "blood-cli"));
+        assert!(Deck::for_catalog(Filter::default(), 42, &SEEDED_BLOOD.digest).is_err());
+        let default = Deck::new(Filter::default(), 42).unwrap();
+        assert_eq!(default.catalog.digest, SEEDED.digest);
+        assert!(default.pool.iter().all(|(_, r)| r.id != "blood-cli"));
+    }
+
+    #[test]
+    fn blood_does_not_offer_terminal_replacements_for_nonterminal_game_families() {
+        let blood = routes().iter().find(|r| r.id == "blood-cli").unwrap();
+        for family in ["arcade", "spatial", "narrative"] {
+            let filter = Filter {
+                language: "blood".into(),
+                kind: "game".into(),
+                family: family.into(),
+                platform: "linux".into(),
+                ..Default::default()
+            };
+            assert!(!filter.matches(blood));
+            assert!(Deck::new(filter, 42).is_err());
+        }
+        let mixed_arcade = Filter {
+            language: "blood,rust".into(),
+            kind: "game".into(),
+            family: "arcade".into(),
+            platform: "linux".into(),
+            ..Default::default()
+        };
+        let old = Deck::for_catalog(mixed_arcade.clone(), 42, &SEEDED.digest).unwrap();
+        let current = Deck::new(mixed_arcade, 42).unwrap();
+        assert_eq!(current.catalog.digest, SEEDED.digest);
+        assert_eq!(old.at(0), current.at(0));
+        assert!(
+            current
+                .at(0)
+                .ways()
+                .iter()
+                .all(|(r, _)| r.id != "blood-cli")
+        );
+
+        let mixed = Filter {
+            language: "blood,rust".into(),
+            kind: "game".into(),
+            family: "grid,arcade".into(),
+            platform: "linux".into(),
+            ..Default::default()
+        };
+        let deck = Deck::new(mixed, 42).unwrap();
+        assert_eq!(deck.catalog.digest, SEEDED_BLOOD.digest);
+        assert!(deck.pool.iter().any(|(_, r)| r.id == "blood-cli"));
+        let card = (0..256)
+            .map(|index| deck.at(index))
+            .find(|card| card.family == "arcade")
+            .expect("mixed grid/arcade deck must include an arcade card");
+        card.validate().unwrap();
+        assert_ne!(card.route.id, "blood-cli");
+        assert!(card.ways().iter().all(|(r, _)| r.id != "blood-cli"));
+        let saved = serde_json::json!({"build": {"route": "blood-cli"}});
+        assert_eq!(card.built(Some(&saved)), card);
+        let grid = (0..256)
+            .map(|index| deck.at(index))
+            .find(|card| card.family == "grid" && card.route.id != "blood-cli")
+            .expect("mixed language deck must include a grid card on its alternative route");
+        grid.validate().unwrap();
+        assert!(grid.ways().iter().any(|(r, _)| r.id == "blood-cli"));
+    }
+
+    #[test]
+    fn blood_does_not_share_the_console_catalog() {
+        let blood = routes().iter().find(|r| r.id == "blood-cli").unwrap();
+        let console = routes().iter().find(|r| r.id == "unity-console").unwrap();
+        for language in ["", "blood,csharp"] {
+            let mixed = Filter {
+                stack: "unity-console,blood-cli".into(),
+                language: language.into(),
+                kind: "game".into(),
+                family: "grid".into(),
+                platform: "linux".into(),
+                ..Default::default()
+            };
+            assert!(!mixed.matches(blood));
+            assert!(!mixed.matches(console));
+            assert!(Deck::new(mixed.clone(), 42).is_err());
+            let mixed = Filter {
+                platform: String::new(),
+                ..mixed
+            };
+            assert!(!mixed.matches(blood));
+            assert!(mixed.matches(console));
+            let deck = Deck::new(mixed, 42).unwrap();
+            assert_eq!(deck.catalog.digest, SEEDED_CONSOLES.digest);
+            assert!(deck.pool.iter().all(|(_, route)| route.id != "blood-cli"));
+            deck.at(0).validate().unwrap();
+        }
+        let pure_console = Filter {
+            stack: "unity-console".into(),
+            language: "csharp".into(),
+            kind: "game".into(),
+            family: "grid".into(),
+            ..Default::default()
+        };
+        assert!(pure_console.matches(console));
+        let deck = Deck::new(pure_console, 42).unwrap();
+        assert_eq!(deck.catalog.digest, SEEDED_CONSOLES.digest);
+        assert!(
+            deck.pool
+                .iter()
+                .all(|(_, route)| route.id == "unity-console")
+        );
+        let card = deck.at(0);
+        assert_eq!(card.route.id, "unity-console");
+        card.validate().unwrap();
+    }
+
     #[test]
     fn archived_receipts_keep_their_shuffle_but_reject_edits() {
         let filter = Filter {
