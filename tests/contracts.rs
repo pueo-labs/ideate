@@ -1236,3 +1236,75 @@ fn alternatives_keep_all_targets_languages_and_hardware() {
             .contains("No documented")
     );
 }
+
+#[test]
+fn offline_lab_keeps_the_deal_and_replays_custom_studies() {
+    let sandbox = Sandbox::new("concept-lab");
+    let opts = "--kind game --family grid --platform c64 --seed 12281";
+    let raw = cli(&format!("brief {opts} --format json")).unwrap();
+    let card: Card = serde_json::from_str(&raw).unwrap();
+    fs::write(sandbox.0.join("card.json"), &raw).unwrap();
+    let cmd = |command: &str, pair: &str| {
+        let output = Command::new(env!("CARGO_BIN_EXE_ideate"))
+            .current_dir(&sandbox.0)
+            .args([command, "--idea", "card.json", "--lab", pair])
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{:?}", output.stderr);
+        String::from_utf8(output.stdout).unwrap()
+    };
+    let mut ids = BTreeSet::new();
+    for pair in [
+        "auto",
+        "peanut-butter,ants",
+        "surfing,vampires",
+        "bees,fireflies",
+    ] {
+        let lab = card.lab(pair).unwrap();
+        assert!(ids.insert(lab.digest.clone()));
+        let result = data(&format!("brief {opts} --lab {pair} --format json"));
+        assert_eq!(result, serde_json::to_value(&lab).unwrap());
+        assert_eq!(cmd("brief", pair).trim(), lab.text());
+        assert!(cmd("handoff", pair).contains(&lab.text()));
+        assert_eq!(
+            lab.authored_study,
+            matches!(pair, "peanut-butter,ants" | "surfing,vampires")
+        );
+        assert_eq!(lab.directions.len(), 3);
+    }
+    assert!(
+        card.lab("peanut-butter,ants")
+            .unwrap()
+            .text()
+            .contains("strand the queen")
+    );
+    let night = card.lab("vampires,surfing").unwrap().text();
+    for term in ["beach shack", "DJ booth", "bat", "surf taxi"] {
+        assert!(night.contains(term));
+    }
+    assert!(!night.contains("hunger"));
+    for bad in [
+        "ants",
+        "ants,ants",
+        "ants,ant-colonies",
+        "unknown,ants",
+        "ants,surfing,bees",
+    ] {
+        assert!(card.lab(bad).is_err());
+    }
+    assert_eq!(
+        cli(&format!("pitch {opts} --view lab")).unwrap(),
+        card.lab("auto").unwrap().text()
+    );
+    assert_eq!(cli(&format!("brief {opts} --format json")).unwrap(), raw);
+    assert_eq!(
+        fs::read_to_string(sandbox.0.join("card.json")).unwrap(),
+        raw
+    );
+    assert!(cli("brief --lab auto --family narrative --platform windows --seed 1").is_err());
+    assert!(
+        cli("brief --lab surfing,vampires --platform web --language blood --kind game --seed 1")
+            .is_err()
+    );
+    assert!(cli("brief --lab auto --topic productivity --kind app --seed 1").is_err());
+}

@@ -41,6 +41,7 @@ Vote on the first card. Nothing needs setting up.
 - **Thumbs up** (K) saves to your Collection. **Thumbs down** (D) passes. **Undo** (U) takes back the last ten decisions, even after a restart.
 - **Collection > How did it go?** Record whether an idea made you laugh and whether you tried a prototype elsewhere. Change either answer whenever you like or click it again to clear it. The separate two-day question still measures interest. Run `ideate feedback --format json` for local counts by tone across currently saved ideas. Missing answers count toward `saved` only. No titles or IDs appear in the report.
 - **Collection > All outcomes > Still want to try** shows cards you still wanted after two days and explicitly marked **Not tried**. Use `ideate collection --outcome to-try --format markdown` for the same shortlist. This command prints the cards themselves. [Other outcome filters](docs/discovery.md#find-an-idea-to-try) help you revisit a laugh, a stalled experiment or a working prototype.
+- **Offline Concept Lab** on the details page proposes different directions for the same ingredients. Press **6** in terminal review. Each proposal includes a first experiment and a test. This [opt-in pilot](docs/offline-lab.md) is available from source. No model is needed.
 - **Another angle** cycles through six questions with a d6 or twenty with a d20 about the same ingredients in Discover. It works offline and leaves your deck in place. Copy the brief or handoff to keep the question on screen. The original card stays unchanged in Collection.
 - **Reroll d6** or **Reroll d20** asks the local team for another pitch from the same ingredients, format, platform and language. The d6 favors a recognizable interpretation. The d20 pushes for a different audience or setting. Use **Refine > Undo the last change** to go back one step.
 - **Copy pitch** takes just the ingredients, constraints, name, pitch, audience and payoff as Markdown. Use **Details** for the walkthrough and full image, **Team notes** for the decision and alternatives, and **Open questions** for risks and the first experiment. Under **Refine**, type feedback or use **Dictate feedback** on Windows. Review it, then send it to the local writer or choose **Copy for agent** to continue in a separate chat. Paste the JSON under **Review an agent reply** in Refine, compare the changed fields and accept or discard the revision.
@@ -61,6 +62,8 @@ The same deck works from a terminal. In `ideate review`, press **1** for the pit
 ideate review
 ideate roll --platform android --kind game --topic puzzle --count 5
 ideate roll --platform windows --topic productivity --runs local
+ideate brief --kind game --family grid --platform c64 --seed 42 --lab auto
+ideate brief --kind game --family spatial --platform windows --seed 42 --lab surfing,vampires
 ideate roll --kind app --topic productivity --language go --platform windows,macos,linux
 ideate roll --start language --language fortran --tone wild
 ideate routes --language blood --format json

@@ -867,6 +867,56 @@ fn announce(ui: &Ui, said: &egui::Response) {
     });
 }
 
+fn concept_lab(ui: &mut Ui, card: &Card) {
+    let key = ui.make_persistent_id(("lab-study", &card.id));
+    let options = [
+        ("Dealt pair", "auto"),
+        ("Picnic study", "peanut-butter,ants"),
+        ("Night surf study", "surfing,vampires"),
+    ];
+    let mut index = ui.data(|d| d.get_temp::<usize>(key)).unwrap_or_default();
+    if card.kind == "game"
+        && matches!(card.family.as_str(), "grid" | "spatial")
+        && card.filter.topic.is_empty()
+    {
+        ui.horizontal_wrapped(|ui| {
+            for (i, (label, _)) in options.iter().enumerate() {
+                ui.selectable_value(&mut index, i, *label);
+            }
+        });
+        ui.data_mut(|d| d.insert_temp(key, index));
+    }
+    let lab = match card.lab(options[index].1) {
+        Ok(report) => report,
+        Err(message) => {
+            ui.label(message);
+            return;
+        }
+    };
+    ui.weak(format!("Offline hypotheses · {}", lab.target));
+    if lab.authored_study {
+        ui.strong(format!(
+            "Authored study · {} × {}",
+            lab.ingredients[0].name, lab.ingredients[1].name
+        ));
+    }
+    for direction in &lab.directions {
+        ui.group(|ui| {
+            ui.strong(format!("{} · {}", direction.name, direction.mode));
+            ui.label(&direction.pitch);
+            ui.weak(&direction.connection);
+            ui.label(format!("Try it · {}", direction.experiment));
+            ui.label(format!("Test · {}", direction.test));
+        });
+    }
+    if let Some(reason) = &lab.omitted {
+        ui.weak(reason);
+    }
+    if !lab.directions.is_empty() && ui.button("Copy offline directions").clicked() {
+        ui.ctx().copy_text(lab.text());
+    }
+}
+
 fn details(ui: &mut Ui, card: &Card, saved: Option<&serde_json::Value>) {
     let (built, warning) = card.resolve_build(saved);
     let card = &built;
@@ -2897,6 +2947,9 @@ impl Desktop {
                 }
             }
             ui.add_space(14.);
+            if matches!(page,Page::All|Page::Details) && !card.concepts().is_empty() && show_more(ui, ("lab", &card.id), "Offline Concept Lab") {
+                concept_lab(ui,card);
+            }
             if matches!(page,Page::All|Page::Details) && show_more(ui, ("build", &card.id), "Build details and sources") {
                 details(ui, card, self.preview.value.as_ref());
             }
@@ -4493,6 +4546,45 @@ mod tests {
         assert!(slot.is_none());
         let here = std::env::temp_dir();
         assert!(ideate::projects::start(&here, &card, None, None).is_err());
+    }
+
+    #[test]
+    fn lab_renders_the_shared_directions_on_desktop() {
+        let card = ideate::Deck::new(
+            Filter {
+                kind: "game".into(),
+                family: "grid".into(),
+                platform: "c64".into(),
+                ..Default::default()
+            },
+            12281,
+        )
+        .unwrap()
+        .at(0);
+        let ctx = egui::Context::default();
+        for (index, selection) in ["auto", "peanut-butter,ants", "surfing,vampires"]
+            .iter()
+            .enumerate()
+        {
+            let mut output = ctx.run_ui(
+                egui::RawInput {
+                    screen_rect: Some(egui::Rect::from_min_size(
+                        egui::Pos2::ZERO,
+                        vec2(840., 2300.),
+                    )),
+                    ..Default::default()
+                },
+                |ui| {
+                    let key = ui.make_persistent_id(("lab-study", &card.id));
+                    ui.data_mut(|d| d.insert_temp(key, index));
+                    concept_lab(ui, &card);
+                },
+            );
+            output.textures_delta.clear();
+            for d in card.lab(selection).unwrap().directions {
+                assert!(output.shapes.iter().any(|s|matches!(&s.shape,egui::Shape::Text(t) if t.galley.text().contains(&d.name))),"{}",d.name);
+            }
+        }
     }
 
     #[test]

@@ -10,7 +10,7 @@ use std::io::{self, IsTerminal, Write};
 
 use crate::{Card, Session};
 
-const PAGES: [&str; 5] = ["pitch", "details", "team", "questions", "rounds"];
+const PAGES: [&str; 6] = ["pitch", "details", "team", "questions", "rounds", "lab"];
 
 #[derive(Default)]
 struct View {
@@ -90,14 +90,14 @@ impl View {
         if self.read_only
             && !matches!(
                 code,
-                Char('q' | '1'..='5' | 'a' | '[' | ']') | PageDown | PageUp | Home
+                Char('q' | '1'..='6' | 'a' | '[' | ']') | PageDown | PageUp | Home
             )
         {
             return true;
         }
         let result = match code {
             Char('q') => return false,
-            Char(n @ '1'..='5') => {
+            Char(n @ '1'..='6') => {
                 self.page = (n as u8 - b'1') as usize;
                 self.revision = 0;
                 self.scroll = 0;
@@ -296,19 +296,19 @@ impl View {
         if !self.editing {
             if debates > 0 {
                 let tabs = if w >= 50 {
-                    "1 Pitch  2 Details  3 Team  4 Questions  5 Rounds"
+                    "1 Pitch  2 Details  3 Team  4 Questions  5 Rounds  6 Lab"
                 } else {
-                    "1-4 Views  5 Rounds"
+                    "1-4 Views  5 Rounds  6 Lab"
                 };
                 wrap(&mut footer, tabs, w);
             } else if w >= 62 && h >= 13 {
                 wrap(
                     &mut footer,
-                    "1 Pitch  2 Details  3 Team  4 Questions  A Angle (raw)",
+                    "1 Pitch  2 Details  3 Team  4 Questions  6 Lab  A Angle (raw)",
                     w,
                 );
             } else if h >= 12 {
-                wrap(&mut footer, "1-4 Views  A Angle", w);
+                wrap(&mut footer, "1-4 Views  6 Lab  A Angle", w);
             }
         }
         footer.truncate(h.saturating_sub(lines.len() + 2));
@@ -410,7 +410,7 @@ pub(crate) fn pitch(
     let page = PAGES
         .iter()
         .position(|&name| name == view)
-        .ok_or("Choose pitch, details, team, questions or rounds.")?;
+        .ok_or("Choose pitch, details, team, questions, rounds or lab.")?;
     let mut session = Session::new(0, Default::default())?;
     session.current = card.clone();
     launch(
@@ -558,6 +558,34 @@ mod tests {
             press(&mut v, &mut s, key);
         }
         assert!(!v.editing);
+    }
+
+    #[test]
+    fn lab_view_keeps_the_raw_card() {
+        let mut s = Session::new(
+            123,
+            crate::Filter {
+                family: "grid".into(),
+                kind: "game".into(),
+                platform: "c64".into(),
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        let original = s.current.clone();
+        let mut view = View {
+            read_only: true,
+            ..Default::default()
+        };
+        press(&mut view, &mut s, Char('6'));
+        let screen = view.frame(&s, 100, 32).join(" ");
+        assert!(
+            screen.contains(&original.lab("auto").unwrap().directions[0].name),
+            "{screen}"
+        );
+        press(&mut view, &mut s, Char('1'));
+        assert_eq!(view.page, 0);
+        assert_eq!(original, s.current);
     }
 
     #[test]
