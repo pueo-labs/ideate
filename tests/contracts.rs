@@ -1036,7 +1036,7 @@ fn stable_receipts_on_every_host() {
         (
             "--seed 731 --index 400",
             "7caad62c29989fe8588e9839b7a0572f383054a96ddb6043afdb755b5fc497b9",
-            "57eba406eabb59b4213ee4e8613effd5ea3be596b6c6eb73c81b7ab35355890a",
+            "01e91da53b5fd7c4d94a0b3cea03275d731a0631964da09f11d9701b2fb75d10",
         ),
         (
             "--seed 18 --platform nes --index 1",
@@ -1051,7 +1051,7 @@ fn stable_receipts_on_every_host() {
         (
             "--seed 1 --platform amiga --index 87",
             "46d4f2f99652d5b8709dc28a5196731a0cae0c3d6796a3602c7738120ffbfd8f",
-            "550bcbbd1407fbc552ea9f5a1ef59208bde17f158cc220e2750519ff241aec32",
+            "e5434dc368c4fb69e91c63ceefc0366a4dec7a0daf3905c488f8cde8614317fc",
         ),
         (
             "--seed 19 --language fortran",

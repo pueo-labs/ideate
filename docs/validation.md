@@ -4,7 +4,7 @@
 
 ## 0.4.0 release checks
 
-On 30 December 2026 the Linux offline suite exposed a related-card regression. The expanded deck could outlast the 400-card search in More like this. Searching the 1,000-card schedule restored the shared ingredient across the 24 transitions in the regression test. The independent 420-card load test also passed. Six edition 4 JSON checksums remain pinned alongside the six new edition 5 checksums. Separate tests replay edition 4 receipts from regular, console, Go and Blood routes.
+On 30 December 2026 the Linux offline suite exposed a related-card regression. The expanded deck could outlast the 400-card search in More like this. Searching the 1,000-card schedule restored the shared ingredient across the 24 transitions in the regression test. A first sample covered just 498 world combinations in 1,000 draws with seed 731. Favoring less frequent world pairs among comparably old ingredients passed the unchanged diversity and freshness thresholds across 12 lanes of 1,000 draws. The independent 420-card load test also passed. Six edition 4 JSON checksums remain pinned alongside the six new edition 5 checksums. Separate tests replay edition 4 receipts from regular, console, Go and Blood routes.
 
 On a fresh profile, the pre-release desktop started a local writer without an explicit choice. New profiles now open Discover with AI off. Only a saved affirmative preference resumes the local worker. Color imports use a bounded regular-file read and persist only revalidated color values. Annotation checks cover malformed locale tags, mixed-case English and refusal before saving. The missing-card test covers brief, pitch, handoff and validate.
 

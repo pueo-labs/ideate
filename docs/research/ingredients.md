@@ -45,4 +45,4 @@ Show one decision from the winning example. A game view should let someone point
 
 ## Repeatable checks
 
-The edition test enumerates eligible unordered pairs. Replay tests check four previous route packs. The long-session suite checks 1,000 draws per lane. For a manual sample use `ideate roll --seed 77 --count 100`. This sample included “Barcodes × juggling” and “Power lines × lullabies”, but also “Travel by ocean current × canoeing”. Different worlds can still be close in meaning. Test for this with readers before adding more exclusion rules. Preserve the original schedule with each release.
+The edition test enumerates eligible unordered pairs. Replay tests check four previous route packs. The long-session suite checks 1,000 draws per lane. For a manual sample use `ideate roll --seed 77 --count 100`. This sample included “Promises × juggling” and “Gators × room service”, but also “Little free libraries × stores with no cashiers”. Different worlds can still be close in meaning. Test for this with readers before adding more exclusion rules. Preserve the original schedule with each release.

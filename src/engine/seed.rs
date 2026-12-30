@@ -272,9 +272,15 @@ impl Schedule {
         let homes = &*HOMES;
         let far = &*FAR;
         let mut rng = Rng(self.key ^ 0x7365_6564_3333);
-        let mut last = vec![0; list.len()];
+        let mut last = vec![0_usize; list.len()];
         let mut visited = vec![0; list.len()];
         let mut met = BTreeSet::new();
+        // Edition 5 can rotate through entire worlds in lockstep. Among
+        // comparably old ingredients, prefer a less familiar pair of worlds.
+        // Keep the exact ranking for saved editions and never penalize a
+        // concept that has not appeared yet relative to a used one.
+        let spread = list.len() > FOURTH_LEN;
+        let mut meetings = vec![Vec::<usize>::new(); list.len()];
         let mut ties = Vec::new();
         (1..=hands * self.order.len())
             .map(|now| {
@@ -289,7 +295,7 @@ impl Schedule {
                 }
                 let mut step = [0; 3];
                 for n in 0..3 {
-                    let mut best = (true, usize::MAX, usize::MAX);
+                    let mut best = (true, usize::MAX, usize::MAX, usize::MAX, usize::MAX);
                     ties.clear();
                     for c in 0..list.len() {
                         if (n < 2 && list[c].odd != odd[n]) || !step[..n].iter().all(|&t| far[t][c])
@@ -298,7 +304,16 @@ impl Schedule {
                         }
                         let (low, high) = (step[0].min(c), step[0].max(c));
                         let again = n == 1 && met.contains(&(low, high));
-                        let rank = (again, last[c], visited[homes[c]]);
+                        let (age, frequency) = if spread && n == 1 {
+                            let frequency = meetings[homes[step[0]]]
+                                .get(homes[c])
+                                .copied()
+                                .unwrap_or_default();
+                            (last[c].div_ceil(32), frequency)
+                        } else {
+                            (last[c], 0)
+                        };
+                        let rank = (again, age, frequency, last[c], visited[homes[c]]);
                         if rank < best || ties.is_empty() {
                             best = rank;
                             ties.clear();
@@ -313,6 +328,15 @@ impl Schedule {
                     if n < 2 {
                         last[pick] = now;
                         visited[homes[pick]] = now;
+                    }
+                }
+                if spread {
+                    let [a, b] = [homes[step[0]], homes[step[1]]];
+                    for (from, to) in [(a, b), (b, a)] {
+                        if meetings[from].is_empty() {
+                            meetings[from].resize(list.len(), 0);
+                        }
+                        meetings[from][to] += 1;
                     }
                 }
                 met.insert((step[0].min(step[1]), step[0].max(step[1])));

@@ -42,7 +42,7 @@ Take **Pickpockets × old photographs, a mobile app.**
 
 1. The filters decide what can be built. A watch rules out a dance game, and Windows with productivity leaves planners, trackers and launchers. Each family gets only as many places in the deal as it has things that fit.
 2. The place in the deal has a tone. Grounded takes two ordinary concepts, twisted takes one ordinary and one odd, and wild takes two odd ones.
-3. The first concept is whichever has gone longest without being used. The second is the longest unused one from a world far enough away that has not met the first yet.
+3. The first concept is whichever has gone longest without being used. The second must come from a distant world. Edition 5 favors unused pairs, groups last-use positions into 32-draw intervals and favors less frequent world combinations within each interval. Unused ingredients have their own group.
 4. The die may add a third concept, about one card in six on a d6.
 
 No model is involved, and the card adds no premise of its own. Working out what the concepts have to do with each other is the part worth doing yourself, or with the workshop.
