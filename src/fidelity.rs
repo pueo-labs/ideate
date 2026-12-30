@@ -634,8 +634,12 @@ pub(crate) fn saved_references(s: &Value) -> (&str, String) {
 
 /// Finished ideas come first and the card they grew out of follows. A card nobody worked on is only itself.
 pub fn brief(card: &Card, saved: Option<&Value>) -> String {
-    let card = &card.built(saved);
+    let (built, warning) = card.resolve_build(saved);
+    let card = &built;
     let mut own = card.markdown();
+    if let Some(message) = &warning {
+        own.push_str(&format!("\n\n**{message}**\n"));
+    }
     let Some(saved) = saved else { return own };
     let (text, links) = saved_references(saved);
     if !links.is_empty() {
@@ -677,7 +681,8 @@ pub fn brief(card: &Card, saved: Option<&Value>) -> String {
     if !asked.is_empty() {
         out.push_str(&format!("## What was asked for\n\n{asked}\n\n"));
     }
-    if let Some(why) = saved["build"]["why"].as_str()
+    if warning.is_none()
+        && let Some(why) = saved["build"]["why"].as_str()
         && !why.is_empty()
     {
         own = own.replacen(

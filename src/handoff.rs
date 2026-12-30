@@ -4,7 +4,7 @@ use serde_json::Value;
 
 /// The whole note. `folder` is for a project folder, where the idea is already in a file.
 pub fn handoff(card: &Card, saved: Option<&Value>, folder: bool) -> String {
-    let built = card.built(saved);
+    let (built, warning) = card.resolve_build(saved);
     let note = |key: &str| {
         let text = saved.and_then(|s| s["notes"][key].as_str());
         text.unwrap_or_default().trim().to_owned()
@@ -29,6 +29,9 @@ pub fn handoff(card: &Card, saved: Option<&Value>, folder: bool) -> String {
             out.push_str(&format!("\n## {title}\n\n{}\n", body.trim()));
         }
     };
+    if folder && let Some(warning) = warning {
+        section("Saved route check", &warning);
+    }
     if folder {
         section(
             "Where things are",
@@ -333,7 +336,7 @@ mod tests {
         .unwrap()
         .at(3);
         assert_eq!(card.route.id, "rust-std-cli");
-        assert!(card.ways().iter().any(|(r, _)| r.id == "rust-cpal"));
+        assert!(!card.ways().iter().any(|(r, _)| r.id == "rust-cpal"));
         let text = checks(&card, None, &card, true);
         assert!(!text.contains("rust-cpal") && !text.contains("Shared capabilities: offline."));
     }

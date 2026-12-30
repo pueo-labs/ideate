@@ -4602,6 +4602,8 @@ mod tests {
     fn local_protocol() {
         let filter = crate::Filter {
             kind: "app".into(),
+            // Exercise a genuine stack switch. Windows audio has only one route.
+            family: "utility".into(),
             platform: "windows".into(),
             ..Default::default()
         };

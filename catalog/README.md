@@ -24,6 +24,8 @@ Reviewed December 23, 2026. Built into the binary with no runtime lookup.
 
 Use `ideate routes --platform ios,android --kind game --language rust --format json` to see documented routes. Catalog rows can describe components. The [engine](../src/engine.rs) checks pitch compatibility before any roll and excludes shared cores that lack a full host. Languages and stacks are alternatives. Platform and capability lists require every entry. Treat target names as specific catalog identifiers. A web browser target does not imply an installable iOS export.
 
+For a specific card, alternatives come from the same deck edition and must fit the same underlying idea, family, kind and every dealt target. For example, a spatial game needs a documented 3D route. A visual novel engine or a turn-based terminal cannot replace it just because all three run on Windows. A handoff compares only alternatives with a shared project capability. If a saved choice no longer fits or is unknown, the brief and desktop details explain why the original route is shown. The saved card, notes and references stay intact.
+
 **Evidence level is documented.** The requirements and limits describe work a builder must do. [Some have been built](../docs/research/routes.md). Only that list and the [validation records](../docs/validation.md) establish an executed check. Extending a catalog requires rebuilding. The card digest pins the full ordered snapshot. Unknown combinations fail instead of borrowing features from a different route.
 
 ## Contribution review

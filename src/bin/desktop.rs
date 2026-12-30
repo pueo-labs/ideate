@@ -868,7 +868,8 @@ fn announce(ui: &Ui, said: &egui::Response) {
 }
 
 fn details(ui: &mut Ui, card: &Card, saved: Option<&serde_json::Value>) {
-    let card = &card.built(saved);
+    let (built, warning) = card.resolve_build(saved);
+    let card = &built;
     let short = card.is_seed();
     if short && saved.is_none() {
         ui.label(card.concept_goal());
@@ -890,7 +891,9 @@ fn details(ui: &mut Ui, card: &Card, saved: Option<&serde_json::Value>) {
         ui.strong(heading);
         ui.label(text);
     }
-    if let Some(why) = saved.and_then(|s| s["build"]["why"].as_str())
+    if let Some(message) = warning {
+        ui.strong(message);
+    } else if let Some(why) = saved.and_then(|s| s["build"]["why"].as_str())
         && !why.is_empty()
     {
         ui.strong(format!("Why {}", display_name(&card.language)));
@@ -4490,6 +4493,34 @@ mod tests {
         assert!(slot.is_none());
         let here = std::env::temp_dir();
         assert!(ideate::projects::start(&here, &card, None, None).is_err());
+    }
+
+    #[test]
+    fn incompatible_saved_route_does_not_explain_the_original_stack() {
+        let card = ideate::Deck::new(
+            Filter {
+                kind: "game".into(),
+                family: "spatial".into(),
+                platform: "windows".into(),
+                ..Default::default()
+            },
+            8061,
+        )
+        .unwrap()
+        .at(0);
+        let notes = serde_json::json!({"parent":card.id,"build":{"route":"renpy","why":"Rejected rationale"}});
+        let mut output = egui::Context::default().run_ui(egui::RawInput::default(), |ui| {
+            details(ui, &card, Some(&notes));
+        });
+        output.textures_delta.clear();
+        let visible = |term: &str| {
+            output
+                .shapes
+                .iter()
+                .any(|s| matches!(&s.shape, egui::Shape::Text(t) if t.galley.text().contains(term)))
+        };
+        assert!(visible("Saved route renpy") && visible("original raylib"));
+        assert!(!visible("Rejected rationale"));
     }
 
     #[test]

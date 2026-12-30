@@ -574,6 +574,55 @@ fn catalog_integrity() {
     assert!(routes().len() >= 90)
 }
 #[test]
+fn saved_routes_respect_the_dealt_family_in_cli_handoffs() {
+    let dir = Sandbox::new("route-fit");
+    for (kind, family, accepted, rejected) in [
+        ("game", "spatial", "unreal-5", "renpy"),
+        ("game", "spatial", "godot-4-gdscript", "rust-crossterm"),
+        ("game", "narrative", "renpy", "unreal-5"),
+        ("game", "grid", "rust-crossterm", "unreal-5"),
+        ("tool", "audio", "rust-cpal", "rust-std-cli"),
+    ] {
+        let args = format!("--platform windows --kind {kind} --family {family} --seed 8061");
+        let raw = cli(&format!("brief {args} --format json")).unwrap();
+        let card: Card = serde_json::from_str(&raw).unwrap();
+        let ways = card.ways();
+        assert!(ways.iter().any(|(r, _)| r.id == accepted), "{family}");
+        assert!(ways.iter().all(|(r, _)| r.id != rejected));
+        let file = dir.0.join("idea.json");
+        fs::write(&file, &raw).unwrap();
+        for route in [accepted, rejected, "unknown-stack"] {
+            let saved = serde_json::json!({"parent":card.id, "text":"Original finding",
+                "build":{"route":route, "why":"A specific rationale"}});
+            let notes = dir.0.join("notes.json");
+            fs::write(&notes, saved.to_string()).unwrap();
+            let result = Command::new(env!("CARGO_BIN_EXE_ideate"))
+                .current_dir(&dir.0)
+                .args(["handoff", "--idea", "idea.json", "--notes", "notes.json"])
+                .output()
+                .unwrap();
+            assert!(result.status.success(), "{:?}", result.stderr);
+            let text = String::from_utf8(result.stdout).unwrap();
+            assert!(text.contains("Original finding"));
+            assert_eq!(text.contains("Saved route "), route != accepted);
+            assert_eq!(text.contains("A specific rationale"), route == accepted);
+            let expected = if route == accepted {
+                accepted
+            } else {
+                &card.route.id
+            };
+            assert!(
+                text.contains(&format!("{expected} on Windows using")),
+                "{text}"
+            );
+            assert_eq!(fs::read_to_string(&notes).unwrap(), saved.to_string());
+            assert_eq!(fs::read_to_string(&file).unwrap(), raw);
+        }
+        card.validate().unwrap();
+    }
+}
+
+#[test]
 fn blood_cli_is_an_explicit_experimental_route() {
     assert_eq!(
         data("routes --language blood --format json")[0]["id"],
@@ -1145,4 +1194,45 @@ fn twists_split_cleanly_from_matched_cards() {
     }
     // About one card in six has a third concept.
     assert!((30..80).contains(&twisted), "{twisted}");
+}
+
+#[test]
+fn alternatives_keep_all_targets_languages_and_hardware() {
+    let deal = |filters: &str| -> Card {
+        serde_json::from_value(data(&format!("brief --seed 9217 --format json {filters}"))).unwrap()
+    };
+    let game =
+        deal("--kind game --family spatial --platform windows,macos,linux --language rust,cpp");
+    let ways = game.ways();
+    assert_eq!(
+        ways.iter()
+            .map(|(r, _)| r.id.as_str())
+            .collect::<BTreeSet<_>>(),
+        BTreeSet::from(["rust-bevy", "rust-bevy-rapier", "rust-fyrox", "unreal-5"])
+    );
+    let wrong = serde_json::json!({"build":{"route":"unreal-5","language":"rust"}});
+    assert!(game.resolve_build(Some(&wrong)).1.is_some());
+    let device = deal("--kind firmware --platform rp2040");
+    assert!(
+        device
+            .ways()
+            .iter()
+            .all(|(r, _)| r.targets.iter().any(|t| t == "rp2040"))
+    );
+    let web = serde_json::json!({"build":{"route":"phaser"}});
+    assert!(
+        device
+            .resolve_build(Some(&web))
+            .1
+            .unwrap()
+            .contains("rp2040")
+    );
+    assert_eq!(deal("--kind game --platform c64").ways().len(), 1);
+    let story = deal("--kind game --family narrative --platform windows");
+    assert_eq!(story.ways().len(), 1);
+    assert!(
+        cli("brief --kind game --family spatial --stack renpy --platform windows --seed 9217")
+            .unwrap_err()
+            .contains("No documented")
+    );
 }
