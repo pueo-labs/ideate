@@ -61,3 +61,17 @@ Sizes describe this fixture and compiler. They are not application size budgets.
 ## Not tried
 
 Swift, Kotlin, Java, Dart, C++, Unity, Unreal, Lua, Haxe and Fortran routes, consoles, cloud services and anything running on a phone. Their tools are not installed on that computer. The nine cc65 routes for retro machines were linked, and three of those were [played in an emulator](legacy.md).
+
+## Versioned evidence sidecar and offline trade-offs
+
+The machine-readable summary of these trials lives in [`catalog/route-evidence.json`](../../catalog/route-evidence.json) (`route-evidence-1`), kept separate from the route catalog so historical card digests and receipts stay unchanged. Routes without a recorded trial resolve to `documented_only`, and physical hardware and store acceptance remain empty until actually tested.
+
+Run `ideate routes` with `--priority` to separate hard constraint exclusions from qualitative trade-offs across feasible stacks, or call the read-only MCP `ideate_routes` tool with the same `priority` argument:
+
+```sh
+ideate routes --kind tool --family data --platform windows,macos,linux --priority minimal-setup,offline,footprint,evidence
+ideate routes --kind game --family spatial --platform c64 --priority auto --format json
+```
+
+Supported priorities are `auto`, `minimal-setup`, `reach`, `budget`, `accessibility`, `maintenance`, `offline`, `footprint`, and `evidence`. Handoffs also attach recorded evidence status, evidence gaps, and trade-offs when comparing a candidate route with a compatible alternative.
+

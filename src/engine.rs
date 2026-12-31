@@ -18,6 +18,12 @@ mod lab;
 pub use lab::Lab;
 mod mash;
 mod mix;
+mod route_fit;
+pub use route_fit::{
+    EvaluatedRoute, EvidenceStatus, ExclusionGroup, FitSignal, Priority, PriorityAssessment,
+    ROUTE_FIT_VERSION, RouteAdvice, RouteEvidence, RouteTradeoff, compare_routes, evaluate_routes,
+    evidence_record_ids, route_evidence,
+};
 mod seed;
 mod starters;
 pub use starters::Starters;
