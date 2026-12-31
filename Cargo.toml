@@ -25,7 +25,7 @@ vello_cpu = {version="0.4", default-features=false, features=["std","text","u8_p
 calamine = {version="0.41",optional=true}
 unword = {version="0.2",optional=true}
 zip = {version="9.1",optional=true,default-features=false,features=["deflate"]}
-quick-xml = {version="0.42",optional=true}
+quick-xml = {version="0.43",optional=true}
 lopdf = {version="0.48",optional=true,default-features=false}
 image = {version="0.25", optional=true, default-features=false, features=["png","jpeg"]}
 serde = {version="1", features=["derive"]}
