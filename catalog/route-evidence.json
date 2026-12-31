@@ -1,0 +1,751 @@
+{
+  "version": "route-evidence-1",
+  "default_checked": "2026-12-30",
+  "default_source": "catalog/README.md",
+  "records": {
+    "godot-4-gdscript": {
+      "status": "ran",
+      "checked": "2026-12-25",
+      "runtime_version": "Godot 4.8",
+      "host": "windows-x86_64",
+      "built_targets": ["windows", "linux", "macos", "web"],
+      "ran_targets": ["windows", "web"],
+      "emulated_targets": [],
+      "hardware_tested": [],
+      "store_tested": [],
+      "summary": "Exported one scene for Windows, Linux, macOS and web; ran on Windows and in Edge.",
+      "gaps": [
+        "Ubuntu 20.04 rejected the Linux export because it required glibc 2.34.",
+        "macOS export was not opened.",
+        "Android, iOS and store signing remain untested."
+      ],
+      "source": "docs/research/routes.md"
+    },
+    "phaser": {
+      "status": "ran",
+      "checked": "2026-12-25",
+      "runtime_version": "Phaser 4.3.0",
+      "host": "windows-x86_64",
+      "built_targets": ["web"],
+      "ran_targets": ["web"],
+      "emulated_targets": [],
+      "hardware_tested": [],
+      "store_tested": [],
+      "summary": "Opened its canvas in Edge on Windows.",
+      "gaps": [
+        "Single-browser smoke run only; mobile browsers, Safari and Firefox remain untested."
+      ],
+      "source": "docs/research/routes.md"
+    },
+    "pixijs": {
+      "status": "ran",
+      "checked": "2026-12-25",
+      "runtime_version": "PixiJS 8.24.0",
+      "host": "windows-x86_64",
+      "built_targets": ["web"],
+      "ran_targets": ["web"],
+      "emulated_targets": [],
+      "hardware_tested": [],
+      "store_tested": [],
+      "summary": "Started in Edge without an error.",
+      "gaps": [
+        "Rendered output was not visually inspected.",
+        "Cross-browser and mobile WebGL/WebGPU behavior remain untested."
+      ],
+      "source": "docs/research/routes.md"
+    },
+    "playcanvas": {
+      "status": "ran",
+      "checked": "2026-12-25",
+      "runtime_version": "PlayCanvas 2.25.0",
+      "host": "windows-x86_64",
+      "built_targets": ["web"],
+      "ran_targets": ["web"],
+      "emulated_targets": [],
+      "hardware_tested": [],
+      "store_tested": [],
+      "summary": "Started in Edge without an error.",
+      "gaps": [
+        "Rendered output was not visually inspected.",
+        "Cross-browser and mobile 3D performance remain untested."
+      ],
+      "source": "docs/research/routes.md"
+    },
+    "babylonjs": {
+      "status": "ran",
+      "checked": "2026-12-25",
+      "runtime_version": "Babylon.js 9.40.0",
+      "host": "windows-x86_64",
+      "built_targets": ["web"],
+      "ran_targets": ["web"],
+      "emulated_targets": [],
+      "hardware_tested": [],
+      "store_tested": [],
+      "summary": "Started in Edge without an error.",
+      "gaps": [
+        "Rendered output was not visually inspected.",
+        "Cross-browser and mobile 3D performance remain untested."
+      ],
+      "source": "docs/research/routes.md"
+    },
+    "ink-web": {
+      "status": "ran",
+      "checked": "2026-12-25",
+      "runtime_version": "inkjs 2.4.1",
+      "host": "windows-x86_64",
+      "built_targets": ["web"],
+      "ran_targets": ["web"],
+      "emulated_targets": [],
+      "hardware_tested": [],
+      "store_tested": [],
+      "summary": "Compiled a story and offered a choice in Node.",
+      "gaps": [
+        "Exercised in Node rather than a live browser DOM."
+      ],
+      "source": "docs/research/routes.md"
+    },
+    "blazor-wasm": {
+      "status": "ran",
+      "checked": "2026-12-25",
+      "runtime_version": ".NET 10",
+      "host": "windows-x86_64",
+      "built_targets": ["web"],
+      "ran_targets": ["web"],
+      "emulated_targets": [],
+      "hardware_tested": [],
+      "store_tested": [],
+      "summary": "Published WebAssembly page opened in Edge.",
+      "gaps": [
+        "Initial payload size and non-Edge browsers remain untested."
+      ],
+      "source": "docs/research/routes.md"
+    },
+    "go-cli": {
+      "status": "ran",
+      "checked": "2026-12-29",
+      "runtime_version": "Go 1.27.5",
+      "host": "windows-x86_64+wsl2-ubuntu",
+      "built_targets": ["windows", "linux"],
+      "ran_targets": ["windows", "linux"],
+      "emulated_targets": [],
+      "hardware_tested": [],
+      "store_tested": [],
+      "summary": "Built and ran UTF-8 stream checks on Windows amd64 and Linux amd64 under WSL2.",
+      "gaps": [
+        "Standalone Linux host and macOS runtime remain untested."
+      ],
+      "source": "docs/research/routes.md"
+    },
+    "go-http": {
+      "status": "ran",
+      "checked": "2026-12-25",
+      "runtime_version": "Go 1.27.5",
+      "host": "windows-x86_64",
+      "built_targets": ["windows", "linux"],
+      "ran_targets": ["windows"],
+      "emulated_targets": [],
+      "hardware_tested": [],
+      "store_tested": [],
+      "summary": "Answered a local HTTP request on Windows.",
+      "gaps": [
+        "Linux build was not executed; macOS remains untested."
+      ],
+      "source": "docs/research/routes.md"
+    },
+    "pygame": {
+      "status": "ran",
+      "checked": "2026-12-25",
+      "runtime_version": "Pygame 2.6.1",
+      "host": "windows-x86_64",
+      "built_targets": ["windows"],
+      "ran_targets": ["windows"],
+      "emulated_targets": [],
+      "hardware_tested": [],
+      "store_tested": [],
+      "summary": "Drew into an offscreen surface with no window.",
+      "gaps": [
+        "Interactive window, audio, Linux and macOS runs remain untested."
+      ],
+      "source": "docs/research/routes.md"
+    },
+    "c64-cc65": {
+      "status": "ran",
+      "checked": "2026-12-28",
+      "runtime_version": "cl65 V2.19 (Git 99b113d) + VICE 3.11",
+      "host": "windows-x86_64",
+      "built_targets": ["c64"],
+      "ran_targets": [],
+      "emulated_targets": ["c64"],
+      "hardware_tested": [],
+      "store_tested": [],
+      "summary": "Played in VICE 3.11 emulator (3,834-byte PRG) and linked updated interactive 3,851-byte PRG (103-byte BSS).",
+      "gaps": [
+        "Emulated in VICE only; never tested on physical Commodore 64 hardware.",
+        "Updated 3,851-byte PRG was linked and simulated in sim6502, not re-run in VICE."
+      ],
+      "source": "docs/research/legacy.md"
+    },
+    "plus4-cc65": {
+      "status": "ran",
+      "checked": "2026-12-29",
+      "runtime_version": "cl65 V2.19 (Git 99b113d) + VICE 3.11",
+      "host": "windows-x86_64",
+      "built_targets": ["plus4"],
+      "ran_targets": [],
+      "emulated_targets": ["plus4"],
+      "hardware_tested": [],
+      "store_tested": [],
+      "summary": "Played in VICE 3.11 emulator and linked updated 4,011-byte PRG with stock plus4.cfg.",
+      "gaps": [
+        "Emulated in VICE only; never tested on physical Commodore Plus/4 hardware."
+      ],
+      "source": "docs/research/legacy.md"
+    },
+    "pet-cc65": {
+      "status": "ran",
+      "checked": "2026-12-29",
+      "runtime_version": "cl65 V2.19 (Git 99b113d) + VICE 3.11",
+      "host": "windows-x86_64",
+      "built_targets": ["pet"],
+      "ran_targets": [],
+      "emulated_targets": ["pet"],
+      "hardware_tested": [],
+      "store_tested": [],
+      "summary": "Played in VICE 3.11 emulator and linked updated 3,867-byte PRG with stock pet.cfg.",
+      "gaps": [
+        "Emulated in VICE only; never tested on physical Commodore PET hardware."
+      ],
+      "source": "docs/research/legacy.md"
+    },
+    "nes-cc65": {
+      "status": "linked_only",
+      "checked": "2026-12-25",
+      "runtime_version": "cl65 V2.19",
+      "host": "windows-x86_64",
+      "built_targets": ["nes"],
+      "ran_targets": [],
+      "emulated_targets": [],
+      "hardware_tested": [],
+      "store_tested": [],
+      "summary": "Linked with cc65.",
+      "gaps": [
+        "Not executed in an NES emulator or on physical NES hardware."
+      ],
+      "source": "docs/research/routes.md"
+    },
+    "apple2-cc65": {
+      "status": "linked_only",
+      "checked": "2026-12-25",
+      "runtime_version": "cl65 V2.19",
+      "host": "windows-x86_64",
+      "built_targets": ["apple2"],
+      "ran_targets": [],
+      "emulated_targets": [],
+      "hardware_tested": [],
+      "store_tested": [],
+      "summary": "Linked with cc65.",
+      "gaps": [
+        "Not executed in an Apple II emulator or on physical hardware."
+      ],
+      "source": "docs/research/routes.md"
+    },
+    "atarixl-cc65": {
+      "status": "linked_only",
+      "checked": "2026-12-25",
+      "runtime_version": "cl65 V2.19",
+      "host": "windows-x86_64",
+      "built_targets": ["atari-xl"],
+      "ran_targets": [],
+      "emulated_targets": [],
+      "hardware_tested": [],
+      "store_tested": [],
+      "summary": "Linked with cc65.",
+      "gaps": [
+        "Not executed in an Atari 800XL emulator or on physical hardware."
+      ],
+      "source": "docs/research/routes.md"
+    },
+    "c128-cc65": {
+      "status": "linked_only",
+      "checked": "2026-12-25",
+      "runtime_version": "cl65 V2.19",
+      "host": "windows-x86_64",
+      "built_targets": ["c128"],
+      "ran_targets": [],
+      "emulated_targets": [],
+      "hardware_tested": [],
+      "store_tested": [],
+      "summary": "Linked with cc65; 80-column display output could not be captured.",
+      "gaps": [
+        "Emulator output could not be captured; runtime result is unknown and physical hardware is untested."
+      ],
+      "source": "docs/research/legacy.md"
+    },
+    "lynx-cc65": {
+      "status": "linked_only",
+      "checked": "2026-12-25",
+      "runtime_version": "cl65 V2.19",
+      "host": "windows-x86_64",
+      "built_targets": ["lynx"],
+      "ran_targets": [],
+      "emulated_targets": [],
+      "hardware_tested": [],
+      "store_tested": [],
+      "summary": "Linked with cc65.",
+      "gaps": [
+        "Not executed in an Atari Lynx emulator or on physical hardware."
+      ],
+      "source": "docs/research/routes.md"
+    },
+    "pce-cc65": {
+      "status": "linked_only",
+      "checked": "2026-12-25",
+      "runtime_version": "cl65 V2.19",
+      "host": "windows-x86_64",
+      "built_targets": ["pc-engine"],
+      "ran_targets": [],
+      "emulated_targets": [],
+      "hardware_tested": [],
+      "store_tested": [],
+      "summary": "Linked with cc65.",
+      "gaps": [
+        "Not executed in a PC Engine emulator or on physical hardware."
+      ],
+      "source": "docs/research/routes.md"
+    },
+    "avalonia-dotnet": {
+      "status": "built_only",
+      "checked": "2026-12-25",
+      "runtime_version": "12.2.2",
+      "host": "windows-x86_64",
+      "built_targets": ["windows", "macos", "linux"],
+      "ran_targets": [],
+      "emulated_targets": [],
+      "hardware_tested": [],
+      "store_tested": [],
+      "summary": "Compiled fixture for Windows, macOS and Linux.",
+      "gaps": [
+        "Built only; runtime behavior, mobile/web targets and assistive technology remain untested."
+      ],
+      "source": "docs/research/routes.md"
+    },
+    "monogame": {
+      "status": "built_only",
+      "checked": "2026-12-25",
+      "runtime_version": "3.8.6.1",
+      "host": "windows-x86_64",
+      "built_targets": ["windows"],
+      "ran_targets": [],
+      "emulated_targets": [],
+      "hardware_tested": [],
+      "store_tested": [],
+      "summary": "Compiled fixture for Windows.",
+      "gaps": [
+        "Built only; runtime and non-Windows targets remain untested."
+      ],
+      "source": "docs/research/routes.md"
+    },
+    "windows-wpf": {
+      "status": "built_only",
+      "checked": "2026-12-25",
+      "runtime_version": ".NET 10",
+      "host": "windows-x86_64",
+      "built_targets": ["windows"],
+      "ran_targets": [],
+      "emulated_targets": [],
+      "hardware_tested": [],
+      "store_tested": [],
+      "summary": "Compiled fixture for Windows.",
+      "gaps": [
+        "Built only; runtime behavior and screen-reader checks remain untested."
+      ],
+      "source": "docs/research/routes.md"
+    },
+    "rust-std-cli": {
+      "status": "built_only",
+      "checked": "2026-12-25",
+      "runtime_version": "Rust 1.99.1",
+      "host": "windows-x86_64",
+      "built_targets": ["windows"],
+      "ran_targets": [],
+      "emulated_targets": [],
+      "hardware_tested": [],
+      "store_tested": [],
+      "summary": "Compiled fixture for Windows.",
+      "gaps": [
+        "Built only in route trial; standalone fixture runtime on Linux and macOS not recorded."
+      ],
+      "source": "docs/research/routes.md"
+    },
+    "rust-crossterm": {
+      "status": "built_only",
+      "checked": "2026-12-25",
+      "runtime_version": "0.29.0",
+      "host": "windows-x86_64",
+      "built_targets": ["windows"],
+      "ran_targets": [],
+      "emulated_targets": [],
+      "hardware_tested": [],
+      "store_tested": [],
+      "summary": "Compiled fixture for Windows.",
+      "gaps": [
+        "Built only; raw-mode terminal resize and non-Windows terminals remain untested."
+      ],
+      "source": "docs/research/routes.md"
+    },
+    "rust-ratatui-crossterm": {
+      "status": "built_only",
+      "checked": "2026-12-25",
+      "runtime_version": "0.30.2",
+      "host": "windows-x86_64",
+      "built_targets": ["windows"],
+      "ran_targets": [],
+      "emulated_targets": [],
+      "hardware_tested": [],
+      "store_tested": [],
+      "summary": "Compiled fixture for Windows.",
+      "gaps": [
+        "Built only; interactive terminal rendering and Linux/macOS targets remain untested."
+      ],
+      "source": "docs/research/routes.md"
+    },
+    "rust-tokio-axum": {
+      "status": "built_only",
+      "checked": "2026-12-25",
+      "runtime_version": "0.8.9",
+      "host": "windows-x86_64",
+      "built_targets": ["windows"],
+      "ran_targets": [],
+      "emulated_targets": [],
+      "hardware_tested": [],
+      "store_tested": [],
+      "summary": "Compiled fixture for Windows.",
+      "gaps": [
+        "Built only; live request handling, Linux and macOS targets remain untested."
+      ],
+      "source": "docs/research/routes.md"
+    },
+    "rust-egui-eframe": {
+      "status": "built_only",
+      "checked": "2026-12-25",
+      "runtime_version": "0.38.1",
+      "host": "windows-x86_64",
+      "built_targets": ["windows"],
+      "ran_targets": [],
+      "emulated_targets": [],
+      "hardware_tested": [],
+      "store_tested": [],
+      "summary": "Compiled fixture for Windows.",
+      "gaps": [
+        "Built only; runtime rendering, Linux/macOS targets and screen-reader behavior remain untested."
+      ],
+      "source": "docs/research/routes.md"
+    },
+    "rust-iced": {
+      "status": "built_only",
+      "checked": "2026-12-25",
+      "runtime_version": "0.14.0",
+      "host": "windows-x86_64",
+      "built_targets": ["windows", "web"],
+      "ran_targets": [],
+      "emulated_targets": [],
+      "hardware_tested": [],
+      "store_tested": [],
+      "summary": "Compiled fixture for Windows and WebAssembly.",
+      "gaps": [
+        "Built only; WebAssembly file had no host page and runtime behavior remains untested."
+      ],
+      "source": "docs/research/routes.md"
+    },
+    "rust-slint": {
+      "status": "built_only",
+      "checked": "2026-12-25",
+      "runtime_version": "1.19.1",
+      "host": "windows-x86_64",
+      "built_targets": ["windows"],
+      "ran_targets": [],
+      "emulated_targets": [],
+      "hardware_tested": [],
+      "store_tested": [],
+      "summary": "Compiled fixture for Windows.",
+      "gaps": [
+        "Built only; runtime, mobile targets and licensing checks remain untested."
+      ],
+      "source": "docs/research/routes.md"
+    },
+    "rust-macroquad": {
+      "status": "built_only",
+      "checked": "2026-12-25",
+      "runtime_version": "0.4.16",
+      "host": "windows-x86_64",
+      "built_targets": ["windows", "web"],
+      "ran_targets": [],
+      "emulated_targets": [],
+      "hardware_tested": [],
+      "store_tested": [],
+      "summary": "Compiled fixture for Windows and WebAssembly.",
+      "gaps": [
+        "Built only; WebAssembly file had no host page and runtime/mobile targets remain untested."
+      ],
+      "source": "docs/research/routes.md"
+    },
+    "rust-miniquad": {
+      "status": "built_only",
+      "checked": "2026-12-25",
+      "runtime_version": "0.4.11",
+      "host": "windows-x86_64",
+      "built_targets": ["windows", "web"],
+      "ran_targets": [],
+      "emulated_targets": [],
+      "hardware_tested": [],
+      "store_tested": [],
+      "summary": "Compiled fixture for Windows and WebAssembly.",
+      "gaps": [
+        "Built only; WebAssembly file had no host page and runtime/mobile targets remain untested."
+      ],
+      "source": "docs/research/routes.md"
+    },
+    "rust-ggez": {
+      "status": "built_only",
+      "checked": "2026-12-25",
+      "runtime_version": "0.10.0",
+      "host": "windows-x86_64",
+      "built_targets": ["windows"],
+      "ran_targets": [],
+      "emulated_targets": [],
+      "hardware_tested": [],
+      "store_tested": [],
+      "summary": "Compiled fixture for Windows.",
+      "gaps": [
+        "Built only; runtime, audio and Linux/macOS targets remain untested."
+      ],
+      "source": "docs/research/routes.md"
+    },
+    "rust-pixels-winit": {
+      "status": "built_only",
+      "checked": "2026-12-25",
+      "runtime_version": "0.17.2",
+      "host": "windows-x86_64",
+      "built_targets": ["windows"],
+      "ran_targets": [],
+      "emulated_targets": [],
+      "hardware_tested": [],
+      "store_tested": [],
+      "summary": "Compiled fixture for Windows.",
+      "gaps": [
+        "Built only; runtime windowing and Linux/macOS targets remain untested."
+      ],
+      "source": "docs/research/routes.md"
+    },
+    "rust-cpal": {
+      "status": "built_only",
+      "checked": "2026-12-25",
+      "runtime_version": "0.18.2",
+      "host": "windows-x86_64",
+      "built_targets": ["windows", "web"],
+      "ran_targets": [],
+      "emulated_targets": [],
+      "hardware_tested": [],
+      "store_tested": [],
+      "summary": "Compiled fixture for Windows and WebAssembly.",
+      "gaps": [
+        "Built only; live audio devices and WebAssembly host page remain untested."
+      ],
+      "source": "docs/research/routes.md"
+    },
+    "rust-wgpu": {
+      "status": "built_only",
+      "checked": "2026-12-25",
+      "runtime_version": "31.0.1",
+      "host": "windows-x86_64",
+      "built_targets": ["windows", "web"],
+      "ran_targets": [],
+      "emulated_targets": [],
+      "hardware_tested": [],
+      "store_tested": [],
+      "summary": "Compiled fixture for Windows and WebAssembly.",
+      "gaps": [
+        "Built only; GPU shader execution and WebAssembly host page remain untested."
+      ],
+      "source": "docs/research/routes.md"
+    },
+    "rust-windows-rs": {
+      "status": "built_only",
+      "checked": "2026-12-25",
+      "runtime_version": "0.101.0",
+      "host": "windows-x86_64",
+      "built_targets": ["windows"],
+      "ran_targets": [],
+      "emulated_targets": [],
+      "hardware_tested": [],
+      "store_tested": [],
+      "summary": "Compiled fixture for Windows.",
+      "gaps": [
+        "Built only; runtime Win32 behavior and accessibility remain untested."
+      ],
+      "source": "docs/research/routes.md"
+    },
+    "rust-yew-trunk": {
+      "status": "built_only",
+      "checked": "2026-12-25",
+      "runtime_version": "0.23.0",
+      "host": "windows-x86_64",
+      "built_targets": ["web"],
+      "ran_targets": [],
+      "emulated_targets": [],
+      "hardware_tested": [],
+      "store_tested": [],
+      "summary": "Compiled WebAssembly artifact.",
+      "gaps": [
+        "Built only; no browser page was launched or tested."
+      ],
+      "source": "docs/research/routes.md"
+    },
+    "rust-bevy": {
+      "status": "built_only",
+      "checked": "2026-12-25",
+      "runtime_version": "0.20.1",
+      "host": "windows-x86_64",
+      "built_targets": ["windows", "web"],
+      "ran_targets": [],
+      "emulated_targets": [],
+      "hardware_tested": [],
+      "store_tested": [],
+      "summary": "Compiled fixture for Windows and WebAssembly.",
+      "gaps": [
+        "Built only; runtime rendering, WebAssembly host page and mobile targets remain untested."
+      ],
+      "source": "docs/research/routes.md"
+    },
+    "rust-bevy-rapier": {
+      "status": "built_only",
+      "checked": "2026-12-25",
+      "runtime_version": "0.37.0 with Bevy 0.20.1",
+      "host": "windows-x86_64",
+      "built_targets": ["windows"],
+      "ran_targets": [],
+      "emulated_targets": [],
+      "hardware_tested": [],
+      "store_tested": [],
+      "summary": "Compiled fixture for Windows.",
+      "gaps": [
+        "Built only; physics simulation runtime and non-Windows targets remain untested."
+      ],
+      "source": "docs/research/routes.md"
+    },
+    "rust-fyrox": {
+      "status": "built_only",
+      "checked": "2026-12-25",
+      "runtime_version": "1.0.1",
+      "host": "windows-x86_64",
+      "built_targets": ["windows", "web"],
+      "ran_targets": [],
+      "emulated_targets": [],
+      "hardware_tested": [],
+      "store_tested": [],
+      "summary": "Compiled fixture for Windows and WebAssembly.",
+      "gaps": [
+        "Built only; runtime rendering, WebAssembly host page and Android remain untested."
+      ],
+      "source": "docs/research/routes.md"
+    },
+    "rust-rp2040-hal": {
+      "status": "built_only",
+      "checked": "2026-12-25",
+      "runtime_version": "0.12.0",
+      "host": "windows-x86_64",
+      "built_targets": ["rp2040"],
+      "ran_targets": [],
+      "emulated_targets": [],
+      "hardware_tested": [],
+      "store_tested": [],
+      "summary": "Compiled blink fixture for RP2040.",
+      "gaps": [
+        "Built only; never flashed or executed on physical RP2040 hardware."
+      ],
+      "source": "docs/research/routes.md"
+    },
+    "rust-embassy-rp": {
+      "status": "built_only",
+      "checked": "2026-12-25",
+      "runtime_version": "0.10.0",
+      "host": "windows-x86_64",
+      "built_targets": ["rp2040"],
+      "ran_targets": [],
+      "emulated_targets": [],
+      "hardware_tested": [],
+      "store_tested": [],
+      "summary": "Compiled blink fixture for RP2040.",
+      "gaps": [
+        "Built only; never flashed or executed on physical RP2040 hardware."
+      ],
+      "source": "docs/research/routes.md"
+    },
+    "rust-esp-hal": {
+      "status": "built_only",
+      "checked": "2026-12-25",
+      "runtime_version": "1.3.0",
+      "host": "windows-x86_64",
+      "built_targets": ["esp32-c3"],
+      "ran_targets": [],
+      "emulated_targets": [],
+      "hardware_tested": [],
+      "store_tested": [],
+      "summary": "Compiled blink fixture for ESP32-C3.",
+      "gaps": [
+        "Built only; never flashed or executed on physical ESP32-C3 hardware."
+      ],
+      "source": "docs/research/routes.md"
+    },
+    "rust-android-ndk": {
+      "status": "checked_only",
+      "checked": "2026-12-25",
+      "runtime_version": "0.9.0",
+      "host": "windows-x86_64",
+      "built_targets": [],
+      "ran_targets": [],
+      "emulated_targets": [],
+      "hardware_tested": [],
+      "store_tested": [],
+      "summary": "Checked Android native library code only; no Android app was packaged.",
+      "gaps": [
+        "Checked only; shared-core component requires a host Android app and device testing."
+      ],
+      "source": "docs/research/routes.md"
+    },
+    "blood-cli": {
+      "status": "documented_only",
+      "checked": "2026-12-30",
+      "runtime_version": "Blood v0.0.27 (documented)",
+      "host": "",
+      "built_targets": [],
+      "ran_targets": [],
+      "emulated_targets": [],
+      "hardware_tested": [],
+      "store_tested": [],
+      "summary": "Opt-in experimental terminal route documented from official Blood v0.0.27 references.",
+      "gaps": [
+        "Pre-alpha compiler; no native Blood application has been compiled or tested by Ideate.",
+        "No backward compatibility guarantee and unaudited cryptography/TLS."
+      ],
+      "source": "catalog/README.md"
+    },
+    "unity-console": {
+      "status": "documented_only",
+      "checked": "2026-12-30",
+      "runtime_version": "",
+      "host": "",
+      "built_targets": [],
+      "ran_targets": [],
+      "emulated_targets": [],
+      "hardware_tested": [],
+      "store_tested": [],
+      "summary": "Opt-in console export route documented from Unity and platform-holder references.",
+      "gaps": [
+        "Requires platform-holder approval, NDA, devkit hardware and certification.",
+        "No build, runtime, hardware or store check recorded."
+      ],
+      "source": "catalog/README.md"
+    }
+  }
+}

@@ -131,17 +131,37 @@ pub(crate) fn checks(
     } else if include_candidate {
         out.push_str(&links);
     }
-    let mut describe = |label: &str, route: &crate::Route, language: &str| {
-        out.push_str(&format!("\n\n### {label} for {} | {} in {}\n\n{} {}\n\nTest to try: {}\n\nCatalog references:\n",
-            crate::display_name(&card.platform), route.id, crate::display_name(language),
-            route.requires.join(" "), route.limits.join(" "), route.test));
+    let describe = |out: &mut String, label: &str, route: &crate::Route, language: &str| {
+        let ev = crate::route_evidence(&route.id);
+        out.push_str(&format!(
+            "\n\n### {label} for {} | {} in {}\n\n{} {}\n\nRecorded evidence ({}): {}. {}\n\nTest to try: {}\n\nCatalog references:\n",
+            crate::display_name(&card.platform),
+            route.id,
+            crate::display_name(language),
+            route.requires.join(" "),
+            route.limits.join(" "),
+            ev.version,
+            ev.line(),
+            ev.gaps.first().map(String::as_str).unwrap_or_default(),
+            route.test
+        ));
         for url in &route.sources {
             out.push_str(&format!("\n- <{url}>"));
         }
     };
-    // The inline brief already contains this block. RESEARCH.md stands alone.
+    // The inline brief already contains the candidate requirements and test.
+    // RESEARCH.md stands alone; inline handoff still notes candidate evidence gaps.
     if include_candidate {
-        describe("Candidate", &built.route, &built.language);
+        describe(&mut out, "Candidate", &built.route, &built.language);
+    } else {
+        let ev = crate::route_evidence(&built.route.id);
+        out.push_str(&format!(
+            "\n\nCandidate evidence ({}, {}): {}. {}",
+            built.route.id,
+            ev.version,
+            ev.line(),
+            ev.gaps.first().map(String::as_str).unwrap_or_default()
+        ));
     }
     // A matching OS alone can pair a command-line tool with an audio driver.
     let shared = |route: &crate::Route| {
@@ -164,8 +184,22 @@ pub(crate) fn checks(
         .filter(|(_, _, tags)| !tags.is_empty())
         .max_by_key(|(r, lang, tags)| (tags.len(), *lang == built.language, r.id == card.route.id));
     if let Some((other, language, tags)) = alternative {
-        describe("Alternative", other, language);
-        out.push_str(&format!("\n\nShared capabilities: {}. Compare the same interaction on both routes. Which requirement or failure would rule one out?", tags.join(", ")));
+        describe(&mut out, "Alternative", other, language);
+        let platforms: Vec<&str> = card
+            .platform
+            .split(',')
+            .map(str::trim)
+            .filter(|p| !p.is_empty())
+            .collect();
+        let diff =
+            crate::compare_routes(&built.route, other, &platforms, &crate::Priority::DEFAULT);
+        out.push_str(&format!(
+            "\n\nShared capabilities: {}. Trade-offs vs {}: gains ({}); sacrifices ({}). Compare the same interaction on both routes. Which requirement or failure would rule one out?",
+            tags.join(", "),
+            built.route.id,
+            diff.gains.join("; "),
+            diff.sacrifices.join("; ")
+        ));
     } else {
         out.push_str("\n\nNo second route found with matching constraints and a shared project capability. Keep the constraints fixed unless the owner changes them.");
     }

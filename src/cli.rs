@@ -11,7 +11,7 @@ brief --lab auto|ID,ID [filters] | pitch --view lab | handoff --idea CARD.json -
 batch --path DIR --seed N --count 1000 --top 12    --era mixed|modern|retro --family grid
 curate --path DIR --model NAME:TAG --max-new 0 inspects saved reviews offline. A positive cap limits fresh text workshops.\ncurate --path DIR --take 3 [--model NAME:TAG] [--images N] [--locale TAG] works up every finalist and ranks them. Run it again to go on
 With local-ai: assist --idea CARD.json [--model NAME:TAG] [--port N] [--locale TAG] [--research docs] [--writer ID] or preview --idea CARD.json --output NEW.png [--scene TEXT | --notes RESULT.json]
---kind game|app|tool|service|firmware --topic puzzle|story|productivity|money|... --runs local|cloud --platform ios,android --language rust,swift\nExperimental Blood terminal route: routes --language blood; roll --language blood --kind tool --runs local
+--kind game|app|tool|service|firmware --topic puzzle|story|productivity|money|... --runs local|cloud --platform ios,android --language rust,swift\nroutes [filters] --priority auto|minimal-setup,reach,budget,accessibility,maintenance,offline,footprint,evidence compares feasible stacks and evidence gaps offline\nExperimental Blood terminal route: routes --language blood; roll --language blood --kind tool --runs local
 --scope quick|complex --die d6|d20 --prefer FAMILY --favorites LIST --exclude LIST --tone grounded|twisted|wild --stack ID --capability TAG --start language|platform|stack|name|constraint
 --seed N --index N --count 1..100 --format text|markdown|json|jsonl
 audit [filters] --seed N --count 200 checks for repeats and broken sentences
@@ -266,14 +266,16 @@ pub fn dispatch(args: &[String]) -> Result<String, String> {
     }
     for &key in opts.keys() {
         let ok = match key {
-            "era" | "kind" | "platform" | "language" | "stack" | "capability" | "family" => {
+            "era" | "kind" | "platform" | "language" | "stack" | "capability" | "family"
+            | "runs" => {
                 matches!(
                     cmd,
                     "routes" | "roll" | "review" | "hunt" | "brief" | "pitch" | "batch" | "audit"
                 )
             }
-            "topic" | "runs" | "scope" | "die" | "favorites" | "exclude" | "prefer" | "seed"
-            | "tone" | "start" => {
+            "priority" => cmd == "routes",
+            "topic" | "scope" | "die" | "favorites" | "exclude" | "prefer" | "seed" | "tone"
+            | "start" => {
                 matches!(
                     cmd,
                     "roll" | "review" | "hunt" | "brief" | "pitch" | "batch" | "audit"
@@ -486,6 +488,14 @@ pub fn dispatch(args: &[String]) -> Result<String, String> {
     };
     filter.check()?;
     if cmd == "routes" {
+        if opts.contains_key("priority") {
+            let priorities = crate::Priority::parse_list(get("priority"))?;
+            let advice = crate::evaluate_routes(&filter, &priorities)?;
+            return match fmt {
+                "json" | "jsonl" => json(&advice),
+                _ => Ok(advice.text()),
+            };
+        }
         let rows: Vec<_> = routes().iter().filter(|r| filter.lists(r)).collect();
         return match fmt {
             "json" => json(&rows),

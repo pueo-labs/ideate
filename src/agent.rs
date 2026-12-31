@@ -65,7 +65,7 @@ const TOOLS: &[(&str, &str, &[&str])] = &[
     ),
     (
         "routes",
-        "List available implementation routes.",
+        "List available implementation routes, or pass priority (e.g. auto or minimal-setup,offline) for offline evidence and trade-off decision support.",
         &[
             "kind",
             "platform",
@@ -74,6 +74,8 @@ const TOOLS: &[(&str, &str, &[&str])] = &[
             "capability",
             "era",
             "family",
+            "runs",
+            "priority",
         ],
     ),
     (
