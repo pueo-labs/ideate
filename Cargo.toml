@@ -21,7 +21,7 @@ required-features = ["desktop"]
 # Reuse the desktop's bundled typeface and CPU renderer for headless service previews.
 epaint_default_fonts = {version="0.38.1", optional=true}
 skrifa = {version="0.50", optional=true}
-vello_cpu = {version="0.4", default-features=false, features=["std","text","u8_pipeline"], optional=true}
+vello_cpu = {version="0.5", default-features=false, features=["std","text","u8_pipeline"], optional=true}
 calamine = {version="0.41",optional=true}
 unword = {version="0.2",optional=true}
 zip = {version="9.1",optional=true,default-features=false,features=["deflate"]}
