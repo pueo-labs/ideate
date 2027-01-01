@@ -59,7 +59,7 @@ Leave off `--pair` for new ingredients. Run `ideate roll --count 5` to leave the
 - **Reroll d6** or **Reroll d20** asks the local team for another pitch from the same ingredients, format, platform and language. The d6 favors a recognizable interpretation. The d20 pushes for a different audience or setting. Use **Refine > Undo the last change** to go back one step.
 - **Copy pitch** takes just the ingredients, constraints, name, pitch, audience and payoff as Markdown. Use **Details** for the walkthrough and full image, **Team notes** for the decision and alternatives, and **Open questions** for risks and the first experiment. Under **Refine**, type feedback or use **Dictate feedback** on Windows. Review it, then send it to the local writer or choose **Copy for agent** to continue in a separate chat. Paste the JSON under **Review an agent reply** in Refine, compare the changed fields and accept or discard the revision.
 - **More like this** (M) keeps one concept and the kind of project, and swaps the other concept.
-- The **die** decides how often a third concept turns up. A d6 is steadier, a d20 is stranger.
+- For a new offline roll with an explicit **die**, D6 deals exactly two concepts; D20 deals exactly two concepts plus one typed constraint. This is separate from angle browsing and local-team rerolls above. With no explicit die, the CLI retains historical edition-5 behavior; saved receipts keep their original edition.
 - **Filters** (F) narrow things down. Choose a kind, then what it's for, such as puzzle, story, productivity or music, and whether it runs on your own machine or in the cloud. You can also pin a platform, language, stack, tone or size, or pick a preset such as Games, Native apps, Cloud services or Retro games.
 - [Seventeen writers](docs/writers.md) lean toward different ideas. Try the same ingredients with **Open for business** to find a costly workaround or **Public good** to explore privacy and cooperation. The original four cover all six strengths. Choose a Discover lead under **Settings > Lead**. Use **Appearance > Hide mascots** for a text-only team. Each remembers its own die, favorites and exclusions.
 
@@ -94,7 +94,7 @@ ideate batch --path overnight --seed 42 --count 1000 --top 12
 ideate audit --platform nes
 ```
 
-Text rolls give one line per idea. Use `--format markdown` for the full workshop brief. JSON and JSONL retain receipts. `--pair` takes two catalog IDs from unrelated worlds and skips the third ingredient. Use it with `roll`, `brief` or `pitch`. Save the JSON brief to pass exactly that card to `assist` or `handoff`.
+Text rolls give one line per idea. Use `--format markdown` for the full workshop brief. JSON and JSONL retain receipts. `--pair` takes two catalog IDs from unrelated worlds. Explicit D6 has no added modifier; explicit D20 retains its typed constraint even with a chosen pair. Use it with `roll`, `brief` or `pitch`. Save the JSON brief to pass exactly that card to `assist` or `handoff`.
 
 For a read-only inventory of saved reviews, use [bounded review](docs/models.md#check-before-starting-a-workshop) with `--max-new 0` and an explicit model name. For a long run, repeat the same `batch` command to resume. See the [batch workflow](docs/models.md#batch-workflow) for saved finalists, optional local review and recovery after a failed workshop.
 

@@ -1067,7 +1067,7 @@ fn stable_receipts_on_every_host() {
         let card = cli(&format!("brief --format json {args}")).unwrap();
         let dealt: Card = serde_json::from_str(&card).unwrap();
         let seed = u64::from_str_radix(&dealt.seed, 16).unwrap();
-        let previous = Deck::edition_four(dealt.filter, seed)
+        let previous = Deck::edition_four(dealt.filter.clone(), seed)
             .unwrap()
             .at(dealt.index);
         assert_eq!(
@@ -1078,10 +1078,48 @@ fn stable_receipts_on_every_host() {
             archived,
             "edition four {args}"
         );
+        // Preserve every original edition-5 golden, including the historical
+        // explicit d20 row. New explicit dice intentionally change receipts.
+        let legacy = Deck::edition_five(dealt.filter.clone(), seed)
+            .unwrap()
+            .at(dealt.index);
+        legacy.validate().unwrap();
+        let legacy_json = serde_json::to_string(&legacy).unwrap();
         assert_eq!(
-            format!("{:x}", Sha256::digest(card.as_bytes())),
+            format!("{:x}", Sha256::digest(legacy_json.as_bytes())),
             expected,
-            "{args}"
+            "edition five {args}"
+        );
+        if dealt.filter.die.is_empty() {
+            assert_eq!(card, legacy_json, "unchanged implicit deal {args}");
+        } else {
+            assert_ne!(card, legacy_json, "new explicit dice {args}");
+            assert_ne!(dealt.catalog, legacy.catalog);
+            assert_eq!(dealt.concepts().len(), 2);
+            assert!(dealt.modifier().is_some());
+            dealt.validate().unwrap();
+        }
+    }
+}
+
+#[test]
+fn explicit_dice_cli_retains_typed_modifier_and_lab_receipt() {
+    for die in ["d6", "d20"] {
+        let opts = format!("--seed 30 --kind game --family grid --platform c64 --die {die}");
+        let raw = cli(&format!("brief --format json {opts}")).unwrap();
+        let card: Card = serde_json::from_str(&raw).unwrap();
+        assert_eq!(card.concepts().len(), 2);
+        assert_eq!(card.variation.is_empty(), die == "d6");
+        assert_eq!(card.modifier().is_some(), die == "d20");
+        card.validate().unwrap();
+        let report = card.lab("auto").unwrap();
+        let lab = data(&format!("brief --lab auto --format json {opts}"));
+        assert_eq!(lab, serde_json::to_value(&report).unwrap());
+        assert_eq!(lab["dice"]["modifier"].is_null(), die == "d6");
+        assert_eq!(lab["receipt"], card.id);
+        assert_eq!(
+            cli(&format!("brief --lab auto {opts}")).unwrap(),
+            report.text()
         );
     }
 }

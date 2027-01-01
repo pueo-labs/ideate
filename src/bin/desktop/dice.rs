@@ -16,7 +16,7 @@ pub(super) fn show(ui: &mut Ui, wide: &mut bool, value: usize, progress: f32) {
     if response.clicked() {
         *wide = !*wide;
     }
-    response.on_hover_text("Change the next roll. D6 adds fewer twists. D20 takes bigger swings.");
+    response.on_hover_text("Next offline roll: D6 deals two concepts. D20 deals two concepts and one typed constraint.");
     let edge = ui.visuals().text_color();
     let paper = ui.visuals().panel_fill;
     let paint = ui.painter();

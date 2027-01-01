@@ -2226,7 +2226,7 @@ impl Desktop {
                 }
                 SettingsPage::Rolls => {
                     self.roll_style(ui);
-                    ui.weak("Constraint-first rolls always add a twist.");
+                    ui.weak("Both dice use two concepts; only D20 adds a typed constraint.");
                     ui.separator();
                     self.categories(ui);
                 }
@@ -2238,9 +2238,9 @@ impl Desktop {
             ui.selectable_value(&mut self.wide, false, "Steady");
             ui.selectable_value(&mut self.wide, true, "Adventurous");
             ui.weak(if self.wide {
-                "A third concept 2 in 5"
+                "Two concepts + one typed constraint"
             } else {
-                "A third concept 1 in 6"
+                "Two concepts"
             });
         });
     }

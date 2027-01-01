@@ -1,5 +1,5 @@
 //! Independent offline hypotheses. Never write a recipe into a dealt card.
-use super::{Card, display_name, seed};
+use super::{Card, dice, display_name, seed};
 use serde::Serialize;
 use sha2::{Digest, Sha256};
 use std::{collections::BTreeMap, sync::LazyLock};
@@ -80,12 +80,16 @@ pub struct Lab {
     pub receipt: String,
     pub target: String,
     pub requested_pair: bool,
+    /// Legacy beach/picnic study indicator; not the new dice full-model coverage flag.
     pub authored_study: bool,
     pub route_check: String,
     pub limits: Vec<String>,
     pub ingredients: [Ingredient; 2],
     pub omitted: Option<String>,
     pub directions: Vec<Direction>,
+    // Omitted for historical lab-2 reports: keep their exact serialized bytes.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub dice: Option<dice::DiceReport>,
     pub digest: String,
 }
 
@@ -627,8 +631,77 @@ impl Card {
             (Some(x), Some(y)) => Some(format!("{x} {y}")),
             (x, y) => x.or(y),
         };
+        let dice_report = if self.engine == super::DICE_ENGINE_VERSION {
+            let modifier = self.modifier();
+            let wide = self.filter.die == "d20";
+            if !matches!(self.filter.die.as_str(), "d6" | "d20")
+                || modifier.is_some() != wide
+                || (!wide && !self.variation.is_empty())
+                || self.concepts().len() != 2
+            {
+                return Err("Invalid dice composition receipt".into());
+            }
+            let seed_value = u64::from_str_radix(&self.seed, 16).map_err(|_| "Invalid seed")?;
+            let rolled = super::face(seed_value, self.index, wide);
+            if wide && modifier != dice::Modifier::from_face(rolled) {
+                return Err("Dice modifier does not match the receipt".into());
+            }
+            // The existing route qualification remains authoritative. Full
+            // authored game design covers one concrete pair, not every draw.
+            let complete = (self.kind == "game"
+                && self.family == "grid"
+                && pair.contains(&"origami")
+                && pair.contains(&"lighthouse keepers"))
+            .then(|| dice::fold_light(modifier, &self.route.id, &self.route.test));
+            if let Some(m) = modifier {
+                for d in &mut directions {
+                    d.connection
+                        .push_str(&format!(" Modifier hypothesis: {}", m.constraint()));
+                    d.test.push_str(" Compare the same decisions with and without that constraint; do not call it qualified from prose alone.");
+                }
+            }
+            if let Some(full) = &complete {
+                directions.push(Direction {
+                    name: full.title.into(),
+                    mode: "Authored full concept (abstract model, unplaytested)",
+                    pitch: full.description(),
+                    connection: "Origami toggles the modeled orientation; lighthouse illumination attempts delivery. Removing either action prevents completing the voyage; no geometric optics or grid simulation is implemented.".into(),
+                    experiment: format!("Follow the modeled three-voyage action witness: {}. A separate implementation experiment is proposed, not executed: {experiment}", full.witness_text()),
+                    test: format!("The model witness must deliver all three vessels within its lamp budget. A wrong attempt spends one lamp without delivering. Separate route qualification (not executed by the model): {}", full.route_test),
+                });
+            } else {
+                // UI renders these same Direction strings in CLI, TUI, desktop
+                // and copy/export; no fabricated complete recipe or capability.
+                directions.push(Direction {
+                    name: "Full concept coverage".into(),
+                    mode: "Not yet authored",
+                    pitch: "These directions are hypotheses, not a complete authored experience for this pair and route.".into(),
+                    connection: modifier.map_or_else(|| "No extra constraint on d6.".into(), |m| format!("Retain the typed d20 constraint: {}", m.constraint())),
+                    experiment: "Develop a goal, repeated choices, consequences, progression and a finite ending before calling this a full concept.".into(),
+                    test: "A playable or executable full-loop witness is still missing.".into(),
+                });
+            }
+            Some(dice::DiceReport {
+                version: dice::VERSION,
+                die: self.filter.die.clone(),
+                face: rolled,
+                modifier,
+                coverage: if complete.is_some() {
+                    "authored-state-model-not-playtested"
+                } else {
+                    "hypotheses-only"
+                },
+                complete,
+            })
+        } else {
+            None
+        };
         let mut output = Lab {
-            version: VERSION,
+            version: if dice_report.is_some() {
+                "lab-3-dice"
+            } else {
+                VERSION
+            },
             receipt: self.id.clone(),
             target: format!(
                 "{} · {} · {} · {}",
@@ -644,6 +717,7 @@ impl Card {
             ingredients: [a, b],
             omitted,
             directions,
+            dice: dice_report,
             digest: String::new(),
         };
         let mut hash = Sha256::new();
@@ -657,6 +731,50 @@ impl Card {
 mod tests {
     use super::*;
     use crate::{Deck, Filter};
+
+    #[test]
+    fn dice_lab_full_concept_is_shared_and_versioned() {
+        for die in ["d6", "d20"] {
+            let filter = Filter {
+                die: die.into(),
+                pair: "origami,lighthouse-keepers".into(),
+                kind: "game".into(),
+                family: "grid".into(),
+                platform: "c64".into(),
+                ..Default::default()
+            };
+            let card = Deck::new(filter, 42).unwrap().at(0);
+            let lab = card.lab("auto").unwrap();
+            let report = lab.dice.as_ref().unwrap();
+            assert_eq!(lab.version, "lab-3-dice");
+            assert!(!lab.authored_study, "legacy study indicator only");
+            assert_eq!(report.modifier, card.modifier());
+            assert_eq!(
+                report
+                    .complete
+                    .as_ref()
+                    .unwrap()
+                    .witness
+                    .last()
+                    .unwrap()
+                    .after
+                    .voyage,
+                3
+            );
+            assert!(lab.text().contains("Fold the Light"));
+            assert!(lab.text().contains("Voyage one"));
+            assert_eq!(lab.digest, card.lab("auto").unwrap().digest);
+            let json = serde_json::to_value(&lab).unwrap();
+            assert_eq!(
+                json["dice"]["coverage"],
+                "authored-state-model-not-playtested"
+            );
+            assert_eq!(json["dice"]["modifier"].is_null(), die == "d6");
+            if let Some(m) = report.modifier {
+                assert!(lab.text().contains(m.constraint()));
+            }
+        }
+    }
 
     #[test]
     fn lab_pack_covers_each_known_angle_once() {

@@ -43,7 +43,7 @@ Take **Pickpockets × old photographs, a mobile app.**
 1. The filters decide what can be built. A watch rules out a dance game, and Windows with productivity leaves planners, trackers and launchers. Each family gets only as many places in the deal as it has things that fit.
 2. The place in the deal has a tone. Grounded takes two ordinary concepts, twisted takes one ordinary and one odd, and wild takes two odd ones.
 3. The first concept is whichever has gone longest without being used. The second must come from a distant world. Edition 5 favors unused pairs, groups last-use positions into 32-draw intervals and favors less frequent world combinations within each interval. Unused ingredients have their own group.
-4. The die may add a third concept, about one card in six on a d6.
+4. Historical edition 5 may add a third concept, about one card in six on a d6. The new explicit dice catalog uses exactly two concepts; D6 adds nothing, D20 adds one typed constraint.
 
 No model is involved, and the card adds no premise of its own. Working out what the concepts have to do with each other is the part worth doing yourself, or with the workshop.
 
@@ -67,7 +67,7 @@ A published edition never changes, because saved cards depend on it. Put later c
 
 ## Replay and review
 
-Editions 3 through 5 use engine `0.1.5`. The catalog digest on a saved card or batch identifies the edition and route pack, including the separate console and Go desktop packs. No conversion is needed. New deals use edition 5, so the same seed and filter can now produce different ingredients. For older seeds use `Deck::edition_three(filter, seed)` or `Deck::edition_four(filter, seed)` in Rust.
+Editions 3 through 5 use engine `0.1.5`. The catalog digest on a saved card or batch identifies the edition and route pack, including the separate console and Go desktop packs. No conversion is needed. Implicit deals still use edition 5. New explicit d6/d20 deals use engine `0.1.6` and a distinct dice catalog digest. For historical seeds use `Deck::edition_three(filter, seed)`, `Deck::edition_four(filter, seed)`, or `Deck::edition_five(filter, seed)` in Rust. Saved receipts continue selecting their recorded edition.
 
 The history/0.1.0 and history/0.1.1 directories freeze previous writing packs for old receipts. These packs share the five unchanged route files. Preserve those files too before changing their content. The original digest seeds the shuffle. The active digest identifies the exact edition of a card. See the [review method](../docs/research/quality.md).
 

@@ -51,20 +51,39 @@ fn long_sessions_keep_their_constraints_and_find_new_pairs() {
             start: "constraint".into(),
             ..lane("app", "web", "")
         },
+        Filter {
+            die: "d6".into(),
+            ..lane("game", "web", "")
+        },
     ];
     for (i, filter) in filters.into_iter().enumerate() {
-        audit_session(filter, 731 + i as u64);
+        audit_session(filter, 731 + i as u64, false);
     }
+    // Preserve the former explicit D20 contract as a separate historical
+    // session, including its original seed and every diversity check.
+    audit_session(
+        Filter {
+            die: "d20".into(),
+            ..lane("game", "web", "")
+        },
+        733,
+        true,
+    );
 }
 
-fn audit_session(filter: Filter, seed: u64) {
-    let deck = Deck::new(filter.clone(), seed)
-        .unwrap_or_else(|error| panic!("seed {seed}, {filter:?}: {error}"));
+fn audit_session(filter: Filter, seed: u64, historical: bool) {
+    let deck = if historical {
+        Deck::edition_five(filter.clone(), seed)
+    } else {
+        Deck::new(filter.clone(), seed)
+    }
+    .unwrap_or_else(|error| panic!("seed {seed}, {filter:?}: {error}"));
     let mut first_seen = BTreeMap::new();
     let mut last_seen = BTreeMap::new();
     let mut worlds = BTreeSet::new();
     let mut matches = BTreeMap::new();
     let wide = filter.die == "d20";
+    let explicit = !historical && matches!(filter.die.as_str(), "d6" | "d20");
     for index in 0..DRAWS {
         let card = deck.at(index);
         let route = &card.route;
@@ -88,14 +107,31 @@ fn audit_session(filter: Filter, seed: u64) {
         );
 
         let parts = card.concepts();
-        let extra =
-            filter.start == "constraint" || face(seed, index, wide) > if wide { 12 } else { 5 };
+        let extra = !explicit
+            && (filter.start == "constraint"
+                || face(seed, index, wide) > if wide { 12 } else { 5 });
         assert_eq!(
             parts.len(),
             2 + usize::from(extra),
             "seed {seed}, index {index}, {filter:?} dealt {}",
             card.title
         );
+        if explicit && wide {
+            let expected = match face(seed, index, true) {
+                1..=5 => "dice-v1:budget-5",
+                6..=10 => "dice-v1:range-2",
+                11..=15 => "dice-v1:cadence-2",
+                16..=20 => "dice-v1:verify-first",
+                _ => unreachable!("d20 roll"),
+            };
+            assert_eq!(card.modifier().map(|m| m.id()), Some(expected));
+            assert_eq!(card.variation, expected);
+        } else {
+            assert!(card.modifier().is_none());
+            if explicit {
+                assert!(card.variation.is_empty());
+            }
+        }
         for (n, part) in parts.iter().enumerate() {
             assert!(
                 parts[..n].iter().all(|other| part.world != other.world),
