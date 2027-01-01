@@ -191,7 +191,7 @@ ideate brief --seed 42 --index 0 --format json > idea.json
 ideate init --idea idea.json --path my-new-project
 ```
 
-It pushes nothing and installs nothing. The [portable skill](skills/ideate/SKILL.md) tells a coding agent how to refine it and leave checked notes under it, and a read-only MCP server lets one deal cards. For Claude Code there is a plugin with both skills: `/plugin install ideate --marketplace pueo-labs/ideate`. Work with specific agents is [still being tested](docs/harness-adapters.md).
+It pushes nothing and installs nothing. The [portable skill](skills/ideate/SKILL.md) tells a coding agent how to refine it and leave checked notes under it, and a read-only MCP server lets one deal cards. The plugin packages the discovery, character and [loop-test](skills/ideate-loop-test/SKILL.md) skills: `/plugin install ideate --marketplace pueo-labs/ideate`. Work with specific agents is [still being tested](docs/harness-adapters.md).
 
 ## Build from source
 

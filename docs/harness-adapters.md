@@ -1,8 +1,8 @@
 # Connecting Ideate to a coding agent
 
-[Portable skill](../skills/ideate/SKILL.md) | [Build workflow](harness-workflow.md) | [Integration research](research/integrations.md)
+[Portable skill](../skills/ideate/SKILL.md) | [Loop test skill](../skills/ideate-loop-test/SKILL.md) | [Build workflow](harness-workflow.md) | [Integration research](research/integrations.md)
 
-Use one skill for the workflow and the Rust engine for reproducible results. The skill directory in this repository is source material. A host must discover it and be able to reach the executable, server or a selected card file. A remote agent may have none of the files on your laptop.
+Use the main Ideate skill for discovery and the Rust engine for reproducible results. The focused loop-test skill starts from a selected brief and checks a causal model, failure and one-variable constraint experiment; no engine or additional model call is required for a paper witness. The skill does not claim a completed game or a real playtest. The skill directory in this repository is source material. A host must discover it and be able to reach the executable, server or a selected card file. A remote agent may have none of the files on your laptop.
 
 ## Cold start
 
@@ -19,7 +19,7 @@ A fictional game club asked for eight C64 draws and chose draw 5, counting from 
 | Executable discovery | The installed command on PATH rejected `version`. The current build at a trusted absolute path returned a capability object. | Check exit status before parsing. Keep the same executable for CLI and MCP. No changes to the installed copy. |
 | Ideate subprocesses | Both transports returned identical cards, a seven-attempt hunt with no shiny, and the same selected receipt. The CLI wrote the selected handoff to stdout. | Direct stdio fixture. No model, billing check or proof of network isolation. |
 
-Run `cargo test --locked --test contracts portable_marketplace` to check the manifest paths and both skill headers. Run `cargo test --locked --test contracts cold_mcp` to replay the subprocess test. The latter sends an unsupported protocol version, recovers with discovery, lists tools, deals the deck, rejects a zero-attempt hunt, retries with seven attempts and replays the selection on the same connection. It compares structured results and JSON text with CLI output. Neither test requires a host account. No other harness was qualified in this check.
+Run `cargo test --locked --test contracts portable_marketplace` to check the manifest paths and all packaged skill headers. The recorded host discovery receipts cover the original two skills only; the added loop-test skill needs separate invocation and behavior validation. Run `cargo test --locked --test contracts cold_mcp` to replay the subprocess test. The latter sends an unsupported protocol version, recovers with discovery, lists tools, deals the deck, rejects a zero-attempt hunt, retries with seven attempts and replays the selection on the same connection. It compares structured results and JSON text with CLI output. Neither test requires a host account. No other harness was qualified in this check.
 
 ## What has been tried
 
@@ -62,7 +62,7 @@ Documentation reviewed December 23, 2026. A documented path only tells you how t
 | [Claude Code](https://code.claude.com/docs/en/skills) | Project `.claude/skills/` | `/ideate` or the plugin's namespaced command |
 | [Grok Build terminal](https://docs.grok.com/build/features/skills-plugins-marketplaces) | Project `.grok/skills/` | `/ideate` with user invocation enabled |
 
-**As a plugin.** The repository is also a plugin marketplace with both skills, `ideate` and `ideate-character`. The same files work in Claude Code 2.1.358 and Codex CLI 0.179.0, where they were installed from a local copy into empty settings folders on 2026-12-25.
+**As a plugin.** The repository is also a plugin marketplace with three packaged skills: `ideate`, `ideate-character` and `ideate-loop-test`. The original two skills were installed from a local copy into empty settings folders in Claude Code 2.1.358 and Codex CLI 0.179.0 on 2026-12-25. Host discovery and behavior for the added loop-test skill remain unqualified.
 
 ```sh
 claude plugin marketplace add pueo-labs/ideate && claude plugin install ideate@ideate

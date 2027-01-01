@@ -277,7 +277,7 @@ fn inspection_and_cached_reopen_never_probe_the_provider() {
 }
 
 #[test]
-fn portable_marketplace_resolves_both_skills() {
+fn portable_marketplace_resolves_all_skills() {
     let market: Value =
         serde_json::from_str(include_str!("../.claude-plugin/marketplace.json")).unwrap();
     let plugin = &market["plugins"][0];
@@ -292,7 +292,10 @@ fn portable_marketplace_resolves_both_skills() {
         .iter()
         .map(|p| p.as_str().unwrap())
         .collect();
-    assert_eq!(paths, BTreeSet::from(["./ideate", "./ideate-character"]));
+    assert_eq!(
+        paths,
+        BTreeSet::from(["./ideate", "./ideate-character", "./ideate-loop-test"])
+    );
     for path in paths {
         let body = fs::read_to_string(
             std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
