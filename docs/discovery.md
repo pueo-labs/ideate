@@ -34,7 +34,7 @@ The answers stay local. Removing a card hides it from results and counts. Undo c
 
 ![First-run controls above a live pitch](screenshots/first-run.png)
 
-**Steady** uses a six-sided die, and one face adds a third concept. **Adventurous** uses twenty sides, and eight of them do. Asking to start with a constraint always adds one. The die does not control rarity, tone or compatibility. [Writer profiles](writers.md) have a separate, smaller influence.
+**Steady** uses a six-sided die (D6) and deals exactly two concepts. **Adventurous** uses twenty sides (D20) and deals exactly two concepts plus one typed constraint: resource budget, signal range, action cadence or inspection before delivery. Starting with a constraint does not add a third concept to either explicit die. The die does not control rarity, tone or compatibility. [Writer profiles](writers.md) have a separate, smaller influence. The CLI without an explicit die retains edition-5 behavior, and saved cards replay their recorded edition. These offline rolls are separate from angle browsing and local-team rerolls.
 
 ![Category favorites and exclusions](screenshots/rolls.png)
 
