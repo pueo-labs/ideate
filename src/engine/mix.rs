@@ -61,7 +61,8 @@ static PACKS: LazyLock<BTreeMap<&str, Pack>> = LazyLock::new(|| {
         .collect()
 });
 
-/// The die changes the frequency of optional twists independently of shiny draws.
+/// Deterministic die face, independently of shiny draws. Historical editions
+/// use thresholds for optional twists; explicit dice-v1 uses typed d20 modifiers.
 pub fn face(seed: u64, index: u64, wide: bool) -> usize {
     1 + Rng(seed ^ 0x64696365 ^ Rng(index).next()).pick(if wide { 20 } else { 6 })
 }
@@ -203,10 +204,10 @@ mod tests {
     }
 
     #[test]
-    fn dice_change_twists_without_changing_shiny_or_targets() {
+    fn historical_dice_change_twists_without_changing_shiny_or_targets() {
         use crate::{Deck, Filter};
         let build = |die: &str, prefer: &str| {
-            Deck::new(
+            Deck::edition_five(
                 Filter {
                     die: die.into(),
                     prefer: prefer.into(),
@@ -235,6 +236,45 @@ mod tests {
             }
         }
         assert!(extras[1] > extras[0] + 25, "{extras:?}");
+    }
+
+    #[test]
+    fn explicit_dice_change_modifier_not_concept_count_or_shiny() {
+        use crate::{Deck, Filter};
+        let build = |die: &str, prefer: &str| {
+            Deck::new(
+                Filter {
+                    die: die.into(),
+                    prefer: prefer.into(),
+                    platform: "ios,android".into(),
+                    start: "name".into(),
+                    ..Default::default()
+                },
+                71,
+            )
+            .unwrap()
+        };
+        let steady = build("d6", "");
+        let wild = build("d20", "arcade,grid");
+        for index in 0..200 {
+            assert_eq!(steady.shiny(index), wild.shiny(index));
+            let a = steady.at(index);
+            let b = wild.at(index);
+            assert_eq!(a.platform, "ios,android");
+            assert_eq!(b.platform, "ios,android");
+            assert_eq!(a.concepts().len(), 2);
+            assert_eq!(b.concepts().len(), 2);
+            assert!(a.variation.is_empty() && a.modifier().is_none());
+            assert_eq!(
+                b.modifier(),
+                super::super::dice::Modifier::from_face(face(71, index, true))
+            );
+            assert!(b.modifier().is_some());
+            if index % 20 == 0 {
+                a.validate().unwrap();
+                b.validate().unwrap();
+            }
+        }
     }
 
     #[test]

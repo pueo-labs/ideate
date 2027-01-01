@@ -418,7 +418,12 @@ pub(super) fn concepts(card: &Card) -> Vec<&'static Concept> {
 }
 
 pub(super) fn split(card: &Card) -> Option<(&str, Option<&str>)> {
-    let at = card.premise.find(" Also on the table: ")?;
+    let delimiter = if card.engine == super::DICE_ENGINE_VERSION {
+        " Modifier: "
+    } else {
+        " Also on the table: "
+    };
+    let at = card.premise.find(delimiter)?;
     Some((&card.premise[..at], Some(&card.premise[at + 1..])))
 }
 

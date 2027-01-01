@@ -13,7 +13,16 @@ const MIX_VERSION: &str = "0.1.2";
 const WOVEN_VERSION: &str = "0.1.3";
 const MASH_VERSION: &str = "0.1.4";
 const ENGINE_VERSION: &str = "0.1.5";
+const DICE_ENGINE_VERSION: &str = "0.1.6";
+fn seed_engine(version: &str) -> bool {
+    matches!(version, ENGINE_VERSION | DICE_ENGINE_VERSION)
+}
 mod deal;
+mod dice;
+pub use dice::{
+    Action as ConceptAction, DiceReport, FullConcept, Modifier, Outcome as ConceptOutcome,
+    Stage as ConceptStage, State as ConceptState, Step as ConceptStep,
+};
 mod lab;
 pub use lab::Lab;
 mod mash;
@@ -265,6 +274,27 @@ static SEEDED_CONSOLES: LazyLock<Catalog> = LazyLock::new(|| with_consoles(seede
 static SEEDED_GO: LazyLock<Catalog> = LazyLock::new(|| with_go(seeded(seed::SOURCES)));
 // Blood is explicit opt-in. Preserve every earlier route pool and catalog digest.
 static SEEDED_BLOOD: LazyLock<Catalog> = LazyLock::new(|| with_blood(seeded(seed::SOURCES)));
+// Explicit dice rolls have different replay semantics. Distinct catalog
+// digests preserve every earlier receipt without changing catalog data.
+fn with_dice(mut catalog: Catalog) -> Catalog {
+    let mut hash = Sha256::new();
+    hash.update(&catalog.digest);
+    hash.update(dice::VERSION);
+    catalog.digest = format!("{:x}", hash.finalize());
+    catalog
+}
+static DICE: LazyLock<Catalog> = LazyLock::new(|| with_dice(seeded(seed::SOURCES)));
+static DICE_CONSOLES: LazyLock<Catalog> =
+    LazyLock::new(|| with_dice(with_consoles(seeded(seed::SOURCES))));
+static DICE_GO: LazyLock<Catalog> = LazyLock::new(|| with_dice(with_go(seeded(seed::SOURCES))));
+static DICE_BLOOD: LazyLock<Catalog> =
+    LazyLock::new(|| with_dice(with_blood(seeded(seed::SOURCES))));
+fn is_dice(catalog: &Catalog) -> bool {
+    [&DICE, &DICE_CONSOLES, &DICE_GO, &DICE_BLOOD]
+        .iter()
+        .any(|c| is_edition(catalog, c))
+}
+
 fn with_blood(mut catalog: Catalog) -> Catalog {
     let mut hash = Sha256::new();
     hash.update(&catalog.digest);
@@ -284,7 +314,8 @@ fn is_third(catalog: &Catalog) -> bool {
         || is_edition(catalog, &THIRD_CONSOLES)
 }
 fn is_seeded(catalog: &Catalog) -> bool {
-    is_edition(catalog, &SEEDED_BLOOD)
+    is_dice(catalog)
+        || is_edition(catalog, &SEEDED_BLOOD)
         || is_edition(catalog, &SEEDED_GO)
         || is_edition(catalog, &SEEDED)
         || is_edition(catalog, &SEEDED_CONSOLES)
@@ -342,6 +373,16 @@ fn edition(console: bool, digest: &str) -> Option<(&'static Catalog, &'static st
     for &catalog in editions {
         if catalog.digest == digest {
             return Some((catalog, ENGINE_VERSION));
+        }
+    }
+    let dice_editions = if console {
+        &[&DICE_CONSOLES][..]
+    } else {
+        &[&DICE, &DICE_GO, &DICE_BLOOD][..]
+    };
+    for &catalog in dice_editions {
+        if catalog.digest == digest {
+            return Some((catalog, DICE_ENGINE_VERSION));
         }
     }
     let mashed = if console { &*MASHED_CONSOLES } else { &*MASHED };
@@ -781,7 +822,7 @@ impl Card {
     }
 
     fn parts(&self) -> Option<(&str, Option<&str>)> {
-        if self.engine == ENGINE_VERSION {
+        if seed_engine(&self.engine) {
             return seed::split(self);
         }
         if self.engine == MASH_VERSION {
@@ -790,9 +831,18 @@ impl Card {
         mix::split(self).or_else(|| weave::split(self))
     }
 
-    /// The two or three concepts a card is made of. Cards from older editions have none.
+    /// Typed modifier is present only on a dice-v1 D20 card, never a third concept.
+    pub fn modifier(&self) -> Option<Modifier> {
+        if self.engine == DICE_ENGINE_VERSION && self.filter.die == "d20" {
+            Modifier::from_id(&self.variation)
+        } else {
+            None
+        }
+    }
+
+    /// The concepts of a card. Historical receipts may have three; new dice cards have two.
     pub fn concepts(&self) -> Vec<&'static Concept> {
-        if self.engine == ENGINE_VERSION {
+        if seed_engine(&self.engine) {
             seed::concepts(self)
         } else {
             vec![]
@@ -913,7 +963,7 @@ impl Card {
 
     /// Whether the card is only a starting point, with the idea itself still to be worked out.
     pub fn is_seed(&self) -> bool {
-        matches!(self.engine.as_str(), ENGINE_VERSION | MASH_VERSION)
+        seed_engine(&self.engine) || self.engine == MASH_VERSION
     }
 
     /// Form, theme, rule and limit, for cards from edition 2.
@@ -925,7 +975,7 @@ impl Card {
 
     /// What someone does, whatever the setting. Two cards that share this feel alike.
     pub fn activity(&self) -> String {
-        if self.engine == ENGINE_VERSION {
+        if seed_engine(&self.engine) {
             return self.idea.split('+').nth(1).unwrap_or_default().into();
         }
         if let Some(play) = self.idea.split('+').nth(1) {
@@ -954,7 +1004,7 @@ impl Card {
 
     pub fn markdown(&self) -> String {
         let (concept, twist) = self.concept();
-        if self.engine == ENGINE_VERSION {
+        if seed_engine(&self.engine) {
             return self.workshop();
         }
         if self.engine == MASH_VERSION {
@@ -1109,8 +1159,12 @@ impl Card {
             }
             _ => format!("How could you {y} without losing the chance to {x}?"),
         };
-        match rest.first() {
+        let question = match rest.first() {
             Some(c) => format!("{question} One more twist. Could you also {}?", c.angle),
+            None => question,
+        };
+        match self.modifier() {
+            Some(m) => format!("{question} Modifier: {}", m.constraint()),
             None => question,
         }
     }
@@ -1169,6 +1223,9 @@ impl Card {
         }
         if !self.filter.stack.is_empty() {
             constraint.push_str(&format!(" Keep the {} stack.", self.route.id));
+        }
+        if let Some(m) = self.modifier() {
+            constraint.push_str(&format!(" Modifier: {}", m.constraint()));
         }
         let article = if kind.starts_with(['a', 'e', 'i', 'o', 'u']) {
             "an"
@@ -1355,16 +1412,35 @@ pub struct Deck {
 }
 impl Deck {
     pub fn new(filter: Filter, seed: u64) -> Result<Self, String> {
+        let typed = matches!(filter.die.as_str(), "d6" | "d20");
         if filter.admits_blood_route() {
-            return Self::for_catalog(filter, seed, &SEEDED_BLOOD.digest);
+            let digest = if typed {
+                &DICE_BLOOD.digest
+            } else {
+                &SEEDED_BLOOD.digest
+            };
+            return Self::for_catalog(filter, seed, digest);
         }
-        Self::from_sources(filter, seed, [&SEEDED, &SEEDED_CONSOLES, &SEEDED_GO])
+        if typed {
+            Self::from_sources(filter, seed, [&DICE, &DICE_CONSOLES, &DICE_GO])
+        } else {
+            Self::from_sources(filter, seed, [&SEEDED, &SEEDED_CONSOLES, &SEEDED_GO])
+        }
     }
 
     /// Repeat a pre-expansion deal when only the seed and filter are known.
     /// Saved cards and batches select their own edition from their catalog digest.
     pub fn edition_three(filter: Filter, seed: u64) -> Result<Self, String> {
         Self::from_sources(filter, seed, [&THIRD, &THIRD_CONSOLES, &THIRD_GO])
+    }
+
+    /// Replay edition 5 exactly, including its historical optional third concept
+    /// for explicit d6/d20 filters. New explicit dice use the distinct dice catalog.
+    pub fn edition_five(filter: Filter, seed: u64) -> Result<Self, String> {
+        if filter.admits_blood_route() {
+            return Self::for_catalog(filter, seed, &SEEDED_BLOOD.digest);
+        }
+        Self::from_sources(filter, seed, [&SEEDED, &SEEDED_CONSOLES, &SEEDED_GO])
     }
 
     pub fn edition_four(filter: Filter, seed: u64) -> Result<Self, String> {
@@ -1393,7 +1469,12 @@ impl Deck {
         let console = filter.requests_consoles();
         let (catalog, engine) = edition(console, digest).ok_or("Unknown catalog revision")?;
         filter.check()?;
-        let blood = is_edition(catalog, &SEEDED_BLOOD) || is_edition(catalog, &FOURTH_BLOOD);
+        if is_dice(catalog) && !matches!(filter.die.as_str(), "d6" | "d20") {
+            return Err("Dice catalog requires d6 or d20".into());
+        }
+        let blood = is_edition(catalog, &DICE_BLOOD)
+            || is_edition(catalog, &SEEDED_BLOOD)
+            || is_edition(catalog, &FOURTH_BLOOD);
         let pair = if filter.pair.is_empty() {
             None
         } else {
@@ -1425,6 +1506,7 @@ impl Deck {
             .filter(|r| {
                 (console || r.id != "unity-console")
                     && (r.id != "go-fyne"
+                        || is_edition(catalog, &DICE_GO)
                         || is_edition(catalog, &SEEDED_GO)
                         || is_edition(catalog, &FOURTH_GO)
                         || is_edition(catalog, &THIRD_GO))
@@ -1491,7 +1573,7 @@ impl Deck {
         let key = make_key(&ORIGINAL.digest, ORIGINAL_VERSION, &base);
         let order = if matches!(
             engine,
-            ENGINE_VERSION | MASH_VERSION | WOVEN_VERSION | MIX_VERSION
+            DICE_ENGINE_VERSION | ENGINE_VERSION | MASH_VERSION | WOVEN_VERSION | MIX_VERSION
         ) {
             let mut plan = deal::plan(&pool, key);
             if !filter.favorites.is_empty() {
@@ -1830,10 +1912,33 @@ impl Deck {
             };
             let extra = start == "constraint" || face(self.seed, index, f.die == "d20") > 4;
             if let Some(schedule) = &self.seeds {
-                // Two concepts pull against each other. A third is a treat, or it is noise.
-                let extra = f.start == "constraint"
-                    || face(self.seed, index, f.die == "d20") > if f.die == "d20" { 12 } else { 5 };
-                schedule.compose(&mut card, f, visit, extra);
+                if self.engine == DICE_ENGINE_VERSION {
+                    // New dice semantics: exactly two primaries, including explicit
+                    // pairs and constraint-first deals. D20 adds one typed constraint.
+                    schedule.compose(&mut card, f, visit, false);
+                    card.variation.clear();
+                    card.slice = "Develop the complete experience from first decision to ending: repeated choices, consequences, progression and a reason to return.".into();
+                    card.test = "Remove either primary ingredient; the full loop should change. Test a successful and a failing sequence, not just a first scene.".into();
+                    if f.die == "d20" {
+                        let m =
+                            Modifier::from_face(face(self.seed, index, true)).expect("d20 face");
+                        card.variation = m.id().into();
+                        card.premise
+                            .push_str(&format!(" Modifier: {}", m.constraint()));
+                        card.test.push_str(
+                            " Compare the same full loop with and without the typed modifier.",
+                        );
+                        if start == "constraint" {
+                            card.start = format!("Started with modifier · {}", m.constraint());
+                        }
+                    }
+                } else {
+                    // Historical replay semantics, untouched.
+                    let extra = f.start == "constraint"
+                        || face(self.seed, index, f.die == "d20")
+                            > if f.die == "d20" { 12 } else { 5 };
+                    schedule.compose(&mut card, f, visit, extra);
+                }
                 return (card, i);
             }
             if let Some(schedule) = &self.mash {
@@ -1870,6 +1975,47 @@ impl Deck {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn explicit_dice_keep_two_concepts_and_legacy_self_consistency() {
+        for die in ["d6", "d20"] {
+            for start in ["", "constraint"] {
+                for pair in ["", "origami,lighthouse-keepers"] {
+                    let filter = Filter {
+                        die: die.into(),
+                        start: start.into(),
+                        pair: pair.into(),
+                        kind: "game".into(),
+                        family: "grid".into(),
+                        platform: "c64".into(),
+                        ..Default::default()
+                    };
+                    let historical = Deck::for_catalog(filter.clone(), 42, &SEEDED.digest).unwrap();
+                    let old = historical.at(0);
+                    // Self-consistency only, not a pre-change executable golden.
+                    let old_bytes = serde_json::to_vec(&old).unwrap();
+                    let deck = Deck::new(filter.clone(), 42).unwrap();
+                    for index in 0..12 {
+                        let card = deck.at(index);
+                        assert_eq!(card.engine, DICE_ENGINE_VERSION);
+                        assert_ne!(card.catalog, old.catalog);
+                        assert_eq!(card.concepts().len(), 2);
+                        assert_eq!(card.modifier().is_some(), die == "d20");
+                        assert_eq!(card.variation.is_empty(), die == "d6");
+                        assert_eq!(card, Deck::new(filter.clone(), 42).unwrap().at(index));
+                        assert!(card.validate().is_ok());
+                        if let Some(m) = card.modifier() {
+                            assert!(card.premise.contains(m.constraint()));
+                            assert!(card.markdown().contains(m.constraint()));
+                            assert!(card.angle(7).contains(m.constraint()));
+                        }
+                    }
+                    assert_eq!(old_bytes, serde_json::to_vec(&historical.at(0)).unwrap());
+                    assert!(old.validate().is_ok());
+                }
+            }
+        }
+    }
+
     #[test]
     fn blood_route_is_explicit_and_receipt_bound() {
         let route = routes().iter().find(|r| r.id == "blood-cli").unwrap();
